@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Créer mon animation (démo) — Kadolio</title>
+<meta name="description" content="Démonstration de l'assistant de création Kadolio : établissement, jeux, niveaux, lots, mode concours, participation et anti-triche.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600|playfair-display:700|nunito:700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1f1b2e; --ink-2:#4a4560; --muted:#6e6984;
+  --cream:#fff8f0; --paper:#fff; --line:#ece4da;
+  --coral:#ff5a4e; --coral-d:#d93d32; --sun:#ffb547; --mint:#1fae93; --plum:#6b4bd6;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --brand:#ff5a4e; --brand2:#ffb547;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--cream);line-height:1.5;font-size:16px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0 0 .4em}
+h2{font-size:1.6rem}h3{font-size:1.08rem}
+p{margin:0 0 .8em}
+a{color:var(--plum)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* En-tête */
+header{position:sticky;top:0;z-index:30;background:rgba(255,248,240,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hd{max-width:1280px;margin:0 auto;padding:0 20px;height:62px;display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:.5em;font:800 1.3rem var(--display);text-decoration:none;color:var(--ink)}
+.logo-mark{width:28px;height:28px;border-radius:8px;background:var(--coral);position:relative;flex:none}
+.logo-mark::before{content:"";position:absolute;left:0;right:0;top:11.5px;height:5px;background:var(--sun)}
+.logo-mark::after{content:"";position:absolute;top:0;bottom:0;left:11.5px;width:5px;background:var(--sun)}
+.hd .demo{font-size:.78rem;font-weight:600;background:#efeafd;color:#4b32a8;padding:3px 10px;border-radius:999px}
+.hd .sp{flex:1}
+.saved{font-size:.82rem;color:var(--muted)}
+.mode{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.mode button{border:0;background:none;border-radius:999px;padding:.35em .9em;font-size:.85rem;font-weight:600;cursor:pointer;color:var(--ink-2)}
+.mode button[aria-pressed="true"]{background:var(--ink);color:#fff}
+@media (max-width:760px){.hd .demo,.saved{display:none}}
+
+/* Étapes */
+.steps{max-width:1280px;margin:0 auto;padding:14px 20px 0;display:flex;gap:6px;overflow-x:auto}
+.steps button{flex:1 0 auto;border:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:.55em .8em;font-size:.84rem;font-weight:600;cursor:pointer;color:var(--ink-2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.steps button .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--cream);font-size:.75rem}
+.steps button[aria-current="step"]{border-color:var(--ink);color:var(--ink)}
+.steps button[aria-current="step"] .n{background:var(--ink);color:#fff}
+.steps button.done .n{background:var(--mint);color:#fff}
+
+/* Mise en page */
+.layout{max-width:1280px;margin:0 auto;padding:18px 20px 60px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:26px;align-items:start}
+@media (max-width:1020px){.layout{grid-template-columns:1fr}.side{position:static!important}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:0 10px 30px rgba(31,27,46,.06)}
+.lead{color:var(--ink-2);margin-bottom:1.2em}
+.side{position:sticky;top:80px}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;border:0;border-radius:999px;padding:.75em 1.3em;font-weight:600;cursor:pointer;text-decoration:none}
+.btn-primary{background:var(--coral);color:#fff}.btn-primary:hover{background:var(--coral-d)}
+.btn-ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btn-soft{background:#efeafd;color:#4b32a8}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-sm{padding:.45em .9em;font-size:.85rem}
+
+/* Formulaires */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+.f{margin-bottom:14px}
+label.l{display:block;font-weight:600;font-size:.88rem;margin-bottom:5px}
+label.l small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=email],input[type=tel],input[type=url],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;padding:.62em .85em;border:2px solid var(--line);border-radius:10px;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:var(--plum);outline:none}
+textarea{min-height:70px;resize:vertical}
+input[type=color]{width:46px;height:40px;border:2px solid var(--line);border-radius:10px;padding:2px;background:#fff;cursor:pointer}
+.help{font-size:.82rem;color:var(--muted);margin-top:4px}
+.tip{background:#fff8e6;border:1px solid #f6dfa6;border-radius:12px;padding:12px 14px;font-size:.88rem;margin:14px 0;color:#6b4a00}
+.tip.info{background:#efeafd;border-color:#d9cff8;color:#3b2a85}
+.tip.ok{background:#e6f7f3;border-color:#bfe8de;color:#0f5e4e}
+.tip.warn{background:#ffecea;border-color:#ffc9c3;color:#8f2119}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:700;font-family:var(--display);font-size:1.05rem;margin-bottom:8px;padding:0}
+.adv{display:none}
+body.advanced .adv{display:block}
+body.advanced .adv-grid{display:grid}
+.adv-tag{font-size:.7rem;font-weight:700;color:#4b32a8;background:#efeafd;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+
+/* Choix */
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.choice{position:relative;border:2px solid var(--line);border-radius:14px;padding:14px;background:#fff;cursor:pointer;text-align:left;display:block}
+.choice:hover{border-color:#cfc6f2}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice .t{font-weight:700;display:block;margin-bottom:3px}
+.choice .d{font-size:.84rem;color:var(--ink-2);display:block}
+.choice .i{font-size:1.5rem;display:block;margin-bottom:6px}
+.choice.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(31,27,46,.08)}
+.choice.on::after{content:"✓";position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.75rem;font-weight:700}
+.choice.dis{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:.4em .95em;font-size:.88rem;font-weight:500;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.seg{display:inline-flex;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:9px;padding:.4em .8em;font-size:.85rem;font-weight:600;cursor:pointer;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.badge{display:inline-block;font-size:.68rem;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.b-pts{background:#fff1d6;color:#8a5a00}.b-luck{background:#e6f7f3;color:#0f7a64}
+
+/* Interrupteur */
+.switch{display:flex;align-items:center;gap:12px;font-weight:600;cursor:pointer;margin:6px 0 10px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .sw{width:48px;height:28px;border-radius:999px;background:#d8d1c8;position:relative;transition:background .2s;flex:none}
+.switch .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked + .sw{background:var(--mint)}
+.switch input:checked + .sw::after{transform:translateX(20px)}
+.switch input:disabled + .sw{opacity:.4}
+.switch input:focus-visible + .sw{outline:3px solid var(--plum);outline-offset:2px}
+
+/* Images */
+.drop{border:2px dashed #d8cfc3;border-radius:14px;padding:16px;text-align:center;background:var(--cream);cursor:pointer;display:block}
+.drop:hover{border-color:var(--plum)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.thumb{position:relative;width:86px;height:86px;border-radius:12px;overflow:hidden;background:#eee;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(31,27,46,.75);color:#fff;cursor:pointer;font-size:.8rem}
+.logo-prev{width:86px;height:86px;border-radius:16px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;overflow:hidden}
+.logo-prev img{max-width:100%;max-height:100%}
+.gres{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;display:flex;gap:12px;align-items:center;background:#fff}
+.gres .gi{width:54px;height:54px;border-radius:10px;background:var(--cream);display:grid;place-items:center;font-size:1.6rem;flex:none}
+.gres .gt{flex:1;font-size:.9rem}
+.stars{color:#e6a700}
+
+/* Jeux */
+.gcfg{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;background:#fffdfa}
+.gcfg h3{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.gcfg .lvl-d{font-size:.84rem;color:var(--ink-2);margin:8px 0 0}
+.ptable{width:100%;border-collapse:collapse;font-size:.88rem}
+.ptable th,.ptable td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.ptable th{font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.ptable input,.ptable select{padding:.4em .55em;border-radius:8px}
+.ptable .x{border:0;background:none;cursor:pointer;color:var(--coral-d);font-size:1.1rem}
+.tablewrap{overflow-x:auto}
+
+/* Récapitulatif */
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.sum{grid-template-columns:1fr}}
+.sum .card{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
+.sum .card h3{font-size:.95rem;display:flex;justify-content:space-between}
+.sum .card h3 button{font:600 .8rem var(--body);background:none;border:0;color:var(--plum);cursor:pointer}
+.sum .card ul{margin:0;padding-left:18px;font-size:.88rem;color:var(--ink-2)}
+.check{list-style:none;padding:0;margin:0}
+.check li{padding:6px 0 6px 30px;position:relative;font-size:.92rem}
+.check li::before{position:absolute;left:0;top:5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:700;color:#fff}
+.check li.ok::before{content:"✓";background:var(--mint)}
+.check li.ko::before{content:"!";background:var(--coral)}
+.check li.opt::before{content:"i";background:#b7b0c7}
+.cust{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.cust summary{cursor:pointer;font-weight:700;color:#4b32a8;list-style:none;padding:4px 0}
+.cust summary::-webkit-details-marker{display:none}
+.cust summary::after{content:" ▾"}
+.cust[open] summary::after{content:" ▴"}
+.cust h4{font:700 .95rem var(--display);margin:16px 0 8px}
+.outbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:.88rem}
+.okc{color:var(--mint)}.koc{color:var(--coral-d)}
+.reg{font-size:.82rem;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:220px;overflow:auto;white-space:pre-wrap}
+
+/* Aperçu téléphone */
+.prev-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.prev-h h3{margin:0}
+.phone{background:var(--ink);border-radius:36px;padding:11px;box-shadow:0 24px 50px rgba(31,27,46,.22);max-width:330px;margin:0 auto}
+.screen{border-radius:27px;overflow:hidden;background:#fff;min-height:560px;display:flex;flex-direction:column;font-family:var(--pfont, var(--body))}
+.p-top{background:var(--brand);color:#fff;padding:16px 16px 14px;display:flex;align-items:center;gap:10px}
+.p-logo{width:42px;height:42px;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden;color:var(--brand);font-weight:800;font-size:1.1rem;flex:none}
+.p-logo img{max-width:100%;max-height:100%}
+.p-name{font-weight:800;font-size:1.02rem;line-height:1.2}
+.p-sub{font-size:.75rem;opacity:.9}
+.p-banner{height:110px;background:linear-gradient(135deg,var(--brand2),var(--brand));display:grid;place-items:center;font-size:2.6rem;position:relative}
+.p-banner img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.p-body{padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:10px}
+.p-title{font-weight:800;font-size:1.08rem;color:var(--ink)}
+.p-contest{background:#1f1b2e;color:#fff;border-radius:10px;padding:8px 10px;font-size:.78rem}
+.p-game{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:12px;padding:9px 11px;font-size:.88rem;font-weight:600;color:var(--ink)}
+.p-game .gi{width:32px;height:32px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:1rem;flex:none}
+.p-game small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.p-cta{background:var(--brand);color:#fff;text-align:center;border-radius:999px;padding:10px;font-weight:700;font-size:.92rem}
+.p-login{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fafafa;font-size:.8rem}
+.p-login b{display:block;margin-bottom:6px;font-size:.85rem}
+.p-lbtn{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d6d6d6;background:#fff;border-radius:999px;padding:7px;margin:5px 0;font-weight:600;font-size:.78rem;color:#222}
+.p-lbtn.dark{background:#111;color:#fff;border-color:#111}
+.p-foot{padding:8px 16px 12px;font-size:.68rem;color:var(--muted);text-align:center;border-top:1px solid #f0f0f0}
+.p-empty{color:var(--muted);font-size:.82rem;text-align:center;padding:10px;border:2px dashed var(--line);border-radius:12px}
+.side .mini{margin-top:16px}
+.prog{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin:6px 0 4px}
+.prog span{display:block;height:100%;background:var(--mint);width:0;transition:width .3s}
+.modal{position:fixed;inset:0;background:rgba(31,27,46,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.modal.open{display:flex}
+.modal .box{background:#fff;border-radius:18px;max-width:520px;width:100%;padding:26px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <a class="logo" href="index.html" aria-label="Kadolio, retour à l'accueil"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a>
+    <span class="demo">Démo de l'assistant</span>
+    <span class="sp"></span>
+    <span class="saved" id="saved" aria-live="polite"></span>
+    <div class="mode" role="group" aria-label="Niveau de détail">
+      <button type="button" id="mSimple" aria-pressed="true">Simple</button>
+      <button type="button" id="mAdv" aria-pressed="false">Avancé</button>
+    </div>
+  </div>
+</header>
+
+<nav class="steps" id="steps" aria-label="Étapes de création"></nav>
+
+<div class="layout">
+  <main class="panel" id="main" tabindex="-1"></main>
+  <aside class="side" aria-label="Aperçu en direct">
+    <div class="panel" style="padding:18px">
+      <div class="prev-h"><h3>Aperçu joueur</h3><span class="help" style="margin:0">mis à jour en direct</span></div>
+      <div class="phone"><div class="screen" id="phone"></div></div>
+      <div class="mini">
+        <div style="display:flex;justify-content:space-between;font-size:.85rem;font-weight:600"><span>Configuration</span><span id="pct">0 %</span></div>
+        <div class="prog"><span id="progBar"></span></div>
+        <div class="help" id="progTxt"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="box">
+    <h2 id="mTitle">Prêt à publier 🎉</h2>
+    <p>Dans la version réelle de Kadolio, ce bouton :</p>
+    <ul>
+      <li>vous propose le paiement de l'offre choisie ;</li>
+      <li>génère votre lien, votre QR code, votre affiche et votre règlement ;</li>
+      <li>programme l'ouverture à la date choisie.</li>
+    </ul>
+    <p class="help">Cette démo n'enregistre rien en ligne : votre configuration reste uniquement dans ce navigateur.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <a class="btn btn-ghost" href="index.html#liste">Être prévenu du lancement</a>
+      <button class="btn btn-primary" type="button" id="mClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Données de référence
+   ========================================================= */
+const UNIVERS = {
+  boulangerie:{icon:"🥐", label:"Boulangerie, pâtisserie", gains:["−5 %","Café offert","Cookie","Croissant","−10 %","Galette"], good:"🥐", bad:"🪨", mem:["🥐","🥖","🍰","🧁","🍪","☕","🥨","🍩"], color:"#c8742a", product:"le panier du dimanche", price:18.4},
+  fleuriste:{icon:"💐", label:"Fleuriste", gains:["−5 %","Une rose","−10 %","Mini-bouquet","Plante verte","Bouquet XL"], good:"🌷", bad:"🐛", mem:["🌹","🌷","🌻","🌸","💐","🪴","🌼","🌺"], color:"#c2185b", product:"le bouquet de saison", price:34.9},
+  restaurant:{icon:"🍽️", label:"Restaurant, café, hôtel", gains:["Café offert","−10 %","Dessert","Boisson","Plat du jour","Repas pour 2"], good:"🍕", bad:"🌶️", mem:["🍕","🍝","🥗","🍰","☕","🍔","🍣","🥘"], color:"#2e7d32", product:"le menu du midi", price:21.5},
+  mode:{icon:"👗", label:"Mode, boutique", gains:["−5 %","Tote bag","−10 %","Accessoire","−20 %","Bon 50 €"], good:"👜", bad:"🧦", mem:["👗","👠","👜","🧣","🕶️","👒","👟","🧥"], color:"#1f1b2e", product:"la tenue de la semaine", price:89},
+  beaute:{icon:"💅", label:"Beauté, coiffure", gains:["−5 %","Échantillons","−10 %","Pose vernis","Soin visage","Soin complet"], good:"💄", bad:"🌵", mem:["💅","💄","🧴","🪞","🌸","🧖","🛁","🧼"], color:"#ad5c8a", product:"le forfait mains et vernis", price:39},
+  librairie:{icon:"📚", label:"Librairie, culture", gains:["Marque-page","−5 %","Carte postale","−10 %","Livre de poche","Bon 30 €"], good:"📖", bad:"💧", mem:["📚","📖","✏️","🖋️","🔖","📰","📕","🖍️"], color:"#3949ab", product:"la sélection de la rentrée", price:42.5},
+  commerce:{icon:"🛍️", label:"Autre commerce", gains:["−5 %","Goodies","−10 %","Cadeau surprise","−15 %","Bon 30 €"], good:"🎁", bad:"🪨", mem:["🎁","🛍️","🏷️","💳","🧾","⭐","🎀","📦"], color:"#ff5a4e", product:"le panier découverte", price:25},
+  cse:{icon:"🏢", label:"Entreprise, CSE", gains:["Goodies","Place de ciné","Chèque 20 €","Panier gourmand","Carte 50 €","Box week-end"], good:"🎁", bad:"⏰", mem:["🎟️","🎁","🍿","🎳","🎬","🏖️","🎤","🎮"], color:"#1565c0", product:"la sortie ciné pour 2 au tarif CSE", price:15.8},
+  ville:{icon:"🏛️", label:"Mairie, collectivité", gains:["Goodies de la ville","Entrée piscine","Visite guidée","Bon commerçant 10 €","Place de spectacle","Panier local"], good:"🎁", bad:"🌧️", mem:["🏛️","⛲","🎭","🌳","🚲","🎡","🧺","🎨"], color:"#00695c", product:"le panier des producteurs locaux", price:30},
+  club:{icon:"⚽", label:"Association, club", gains:["Goodies","Écharpe","Place de match","Photo d'équipe","Maillot","Ballon signé"], good:"⚽", bad:"🟥", mem:["⚽","🏆","👟","🧤","🥅","📣","🏅","🎽"], color:"#d32f2f", product:"le pack supporter", price:49}
+};
+const GAMES = [
+  {id:"roue", icon:"🎡", name:"La roue des cadeaux", type:"luck", desc:"Un tour de roue, un gain immédiat… ou pas."},
+  {id:"grattage", icon:"🪙", name:"La carte à gratter", type:"luck", desc:"On gratte pour découvrir son gain."},
+  {id:"cadeau", icon:"🎁", name:"Le cadeau à déballer", type:"luck", desc:"Cinq tapes pour ouvrir le paquet."},
+  {id:"coffre", icon:"🧰", name:"Le coffre à code", type:"luck", desc:"Le code est à trouver sur place."},
+  {id:"quiz", icon:"❓", name:"Le quiz", type:"points", desc:"Des questions sur votre métier."},
+  {id:"chrono", icon:"⏱️", name:"Le chrono parfait", type:"points", desc:"S'arrêter pile à 10,00 s."},
+  {id:"memory", icon:"🃏", name:"Le memory", type:"points", desc:"Retrouver les paires de produits."},
+  {id:"prix", icon:"🏷️", name:"Le juste prix", type:"points", desc:"Deviner le prix d'un produit."},
+  {id:"attrape", icon:"🧺", name:"Attrape les objets", type:"points", desc:"Jeu d'adresse de 15 secondes."}
+];
+const G = Object.fromEntries(GAMES.map(g=>[g.id,g]));
+/* Réglages par niveau : [facile, moyen, difficile] */
+const LEVELS = {
+  roue:{win:[60,40,20], zones:[8,12,16]},
+  grattage:{win:[70,45,20]},
+  cadeau:{win:[80,55,30]},
+  coffre:{hint:["Code affiché en clair","Indice simple","Code uniquement sur place"]},
+  quiz:{answers:[2,3,4], time:[0,20,10], questions:[3,5,8], pass:[2,3,6]},
+  chrono:{tol:[0.3,0.1,0.05], hide:[5,3,1]},
+  memory:{pairs:[4,6,8], moves:[8,10,14]},
+  prix:{tol:[3,1,0.5], tries:[5,3,2]},
+  attrape:{goal:[6,10,15], speed:[0.8,1,1.3], badPct:[15,25,35]}
+};
+const LV_NAMES = ["Facile","Moyen","Difficile"];
+const OCCASIONS = ["Noël / Avent","Saint-Valentin","Pâques","Fête des mères","Fête des pères","Soldes","Rentrée","Halloween","Black Friday","Anniversaire","Fête locale","Toute l'année"];
+const GOALS = ["Faire revenir les clients","Récolter des contacts","Faire découvrir des produits","Attirer en boutique","Animer les salariés","Fidéliser une communauté","Faire connaître des partenaires"];
+const PROTECT = {
+  leger:{name:"Léger", icon:"🍃", desc:"Aucune connexion. 1 partie par appareil et par jour, protection anti-robots invisible.", login:["none"], plays:"1j"},
+  standard:{name:"Standard", icon:"🛡️", desc:"Connexion en un clic avec Google ou Apple, ou code reçu par e-mail. 1 partie par personne et par jour.", login:["google","apple","emailcode"], plays:"1j"},
+  renforce:{name:"Renforcé", icon:"🔒", desc:"Connexion obligatoire (Google, Apple, Microsoft ou SMS). 1 seule participation par personne sur toute l'opération, contrôle des doublons et vérification des gagnants.", login:["google","apple","microsoft","sms"], plays:"1t"}
+};
+const LOGINS = {
+  none:["Sans connexion","Le plus simple. Limite par appareil, contournable en changeant de navigateur."],
+  emailcode:["E-mail + code à 6 chiffres","Sans mot de passe. Vérifie que l'adresse existe."],
+  google:["Continuer avec Google","Un clic sur la plupart des téléphones Android et ordinateurs."],
+  apple:["Continuer avec Apple","Un clic sur iPhone, adresse masquable par le joueur."],
+  microsoft:["Continuer avec Microsoft","Pratique pour les salariés équipés Microsoft 365."],
+  facebook:["Continuer avec Facebook","Utile pour les publics très présents sur Facebook."],
+  sms:["Code par SMS","Un numéro par personne : très efficace contre les doublons. Coût par SMS."],
+  sso:["Connexion d'entreprise (SSO)","Réservé à vos salariés via l'annuaire de l'entreprise."],
+  invite:["Code d'invitation ou liste","Seules les personnes de votre liste peuvent jouer."]
+};
+const FONTS = {moderne:["Moderne","Inter, system-ui, sans-serif"], elegant:["Élégante","'Playfair Display', Georgia, serif"], ronde:["Ronde et ludique","Nunito, system-ui, sans-serif"]};
+
+/* =========================================================
+   État (sauvegardé dans ce navigateur uniquement)
+   ========================================================= */
+const KEY = "kadolio_demo_config_v2";
+const today = new Date(), iso = d => d.toISOString().slice(0,10);
+const plus = n => { const d = new Date(today); d.setDate(d.getDate()+n); return iso(d); };
+function freshState(){
+  return {
+    step:0, advanced:false,
+    org:{source:"", name:"", univers:"", address:"", phone:"", website:"", hours:"", logo:"", photos:[], color:"#ff5a4e", color2:"#ffb547", font:"moderne", tone:"Chaleureux", googleRating:""},
+    campaign:{occasion:"", goals:[], start:plus(7), end:plus(21), format:"un"},
+    games:{selected:[], cfg:{}},
+    lots:{items:[], redeem:"qr", onEmpty:"perdu", validity:30},
+    contest:{on:false, games:[], start:plus(7), end:plus(21), rankBy:"personne", names:"pseudo", podium:["","",""], topN:3, playsPerDay:3, tie:"premier"},
+    access:{preset:"standard", logins:["google","apple","emailcode"], plays:"1j", playsN:3, fields:{prenom:true, nom:false, email:true, tel:false, cp:false, age:false}, minAge:"", marketing:true, captcha:true, geo:false}
+  };
+}
+let S;
+try { S = Object.assign(freshState(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch(e){ S = freshState(); }
+let saveTimer = 0;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    const el = document.getElementById("saved");
+    try { localStorage.setItem(KEY, JSON.stringify(S)); el.textContent = "✓ Enregistré dans ce navigateur"; }
+    catch(e){ el.textContent = "Images trop lourdes pour la sauvegarde de démo"; }
+  }, 300);
+  renderPreview(); renderProgress(); renderSteps();
+}
+const U = () => UNIVERS[S.org.univers] || UNIVERS.commerce;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtNum = v => String(v).replace(".", ",");
+const fmtDate = d => d ? new Date(d+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long"}) : "";
+
+/* =========================================================
+   Étapes
+   ========================================================= */
+const STEPS = [
+  {t:"Établissement", r:stepOrg, ok:()=>!!(S.org.name && S.org.univers)},
+  {t:"Occasion", r:stepCampaign, ok:()=>!!S.campaign.occasion},
+  {t:"Jeux", r:stepGames, ok:()=>S.games.selected.length>0},
+  {t:"Lots", r:stepLots, ok:()=>S.lots.items.some(l=>l.name)},
+  {t:"Concours", r:stepContest, ok:()=>true},
+  {t:"Participation", r:stepAccess, ok:()=>S.access.logins.length>0},
+  {t:"Récapitulatif", r:stepSummary, ok:()=>false}
+];
+function renderSteps(){
+  const nav = document.getElementById("steps");
+  nav.innerHTML = STEPS.map((s,i)=>"<button type='button' data-i='"+i+"' class='"+(i<STEPS.length-1 && s.ok() ? "done" : "")+"'"+(i===S.step?" aria-current='step'":"")+"><span class='n'>"+(i<STEPS.length-1 && s.ok() && i!==S.step ? "✓" : i+1)+"</span>"+s.t+"</button>").join("");
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
+}
+function go(i){ S.step = Math.max(0, Math.min(STEPS.length-1, i)); render(); window.scrollTo({top:0}); document.getElementById("main").focus({preventScroll:true}); }
+function navButtons(nextLabel){
+  return "<div class='nav'>" + (S.step>0 ? "<button class='btn btn-ghost' type='button' data-go='-1'>← Précédent</button>" : "<span></span>") +
+    (S.step<STEPS.length-1 ? "<button class='btn btn-primary' type='button' data-go='1'>"+(nextLabel||"Étape suivante →")+"</button>" : "") + "</div>";
+}
+function render(){
+  document.body.classList.toggle("advanced", S.advanced);
+  document.getElementById("mSimple").setAttribute("aria-pressed", !S.advanced);
+  document.getElementById("mAdv").setAttribute("aria-pressed", S.advanced);
+  const main = document.getElementById("main");
+  main.innerHTML = STEPS[S.step].r();
+  main.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(S.step + +b.dataset.go));
+  bindAll(main);
+  if(STEPS[S.step].after) STEPS[S.step].after();
+  save();
+}
+/* Liaison générique : data-k="org.name" */
+function getK(k){ return k.split(".").reduce((o,p)=>o?.[p], S); }
+function setK(k,v){ const ps = k.split("."), last = ps.pop(); ps.reduce((o,p)=>o[p], S)[last] = v; }
+function bindAll(root){
+  root.querySelectorAll("[data-k]").forEach(el=>{
+    const k = el.dataset.k, v = getK(k);
+    if(el.type === "checkbox") el.checked = !!v; else el.value = v ?? "";
+    const ev = (el.tagName === "SELECT" || el.type === "checkbox" || el.type === "color" || el.type === "date") ? "change" : "input";
+    el.addEventListener(ev, ()=>{
+      let val = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? "" : +el.value) : el.value;
+      setK(k, val);
+      if(el.dataset.rerender !== undefined) render(); else save();
+    });
+    if(ev === "input" && el.type === "color") el.addEventListener("input", ()=>{ setK(k, el.value); renderPreview(); });
+  });
+}
+function choice(name, value, current, icon, title, desc, multi, disabled){
+  const on = multi ? current.includes(value) : current === value;
+  return "<label class='choice"+(on?" on":"")+(disabled?" dis":"")+"'><input type='"+(multi?"checkbox":"radio")+"' name='"+name+"' value='"+esc(value)+"'"+(on?" checked":"")+(disabled?" disabled":"")+">"+
+    (icon?"<span class='i' aria-hidden='true'>"+icon+"</span>":"")+"<span class='t'>"+title+"</span>"+(desc?"<span class='d'>"+desc+"</span>":"")+"</label>";
+}
+function seg(attr, current, items){
+  return "<div class='seg' role='group'>" + items.map(([v,l])=>"<button type='button' "+attr+"='"+esc(v)+"' aria-pressed='"+(String(current)===String(v))+"'>"+l+"</button>").join("") + "</div>";
+}
+function onChoices(name, fn){ document.querySelectorAll("input[name='"+name+"']").forEach(i=>i.addEventListener("change", ()=>fn(i))); }
+
+/* ---------- Étape 1 : établissement ---------- */
+function stepOrg(){
+  const o = S.org;
+  let h = "<h2>Votre établissement</h2><p class='lead'>Ces informations personnalisent automatiquement vos jeux, vos textes et l'apparence de la page joueur.</p>";
+  h += "<fieldset><legend>Comment voulez-vous commencer ?</legend><div class='choices'>" +
+    choice("src","google",o.source,"🔎","Importer ma fiche Google","Nom, adresse, horaires, téléphone, site et photos récupérés en un clic.") +
+    choice("src","manuel",o.source,"✍️","Saisir moi-même","Je renseigne mes informations et j'ajoute mon logo et mes photos.") + "</div></fieldset>";
+  if(o.source === "google"){
+    h += "<div class='f'><label class='l' for='gq'>Nom de votre établissement et ville</label><div style='display:flex;gap:8px'><input type='text' id='gq' placeholder='ex. Boulangerie du Marché, La Garenne-Colombes'><button class='btn btn-soft' type='button' id='gSearch'>Rechercher</button></div>" +
+      "<div class='help'>Au lancement, vous pourrez aussi connecter directement votre compte Google Business Profile : vos informations resteront synchronisées.</div></div><div id='gRes'></div>";
+  }
+  if(o.source){
+    h += "<fieldset style='margin-top:18px'><legend>Informations"+(o.source==="google"&&o.name?" importées (modifiables)":"")+"</legend>" +
+      "<div class='grid2'><div class='f'><label class='l' for='oName'>Nom affiché *</label><input type='text' id='oName' data-k='org.name' maxlength='60'></div>" +
+      "<div class='f'><label class='l' for='oUni'>Type d'organisation *</label><select id='oUni' data-k='org.univers' data-rerender><option value=''>Choisir…</option>" +
+      Object.entries(UNIVERS).map(([k,u])=>"<option value='"+k+"'>"+u.icon+" "+u.label+"</option>").join("") + "</select><div class='help'>Sert à proposer les bons objets, lots et questions.</div></div></div>" +
+      "<div class='grid2'><div class='f'><label class='l' for='oAddr'>Adresse</label><input type='text' id='oAddr' data-k='org.address'></div>" +
+      "<div class='f'><label class='l' for='oTel'>Téléphone</label><input type='tel' id='oTel' data-k='org.phone'></div></div>" +
+      "<div class='adv adv-grid grid2'><div class='f'><label class='l' for='oWeb'>Site web</label><input type='url' id='oWeb' data-k='org.website' placeholder='https://'></div>" +
+      "<div class='f'><label class='l' for='oHours'>Horaires</label><input type='text' id='oHours' data-k='org.hours' placeholder='Mar.–sam. 7h–19h30'></div></div>" +
+      "</fieldset>";
+    h += "<fieldset><legend>Logo et photos</legend><div class='grid2'>" +
+      "<div><label class='l'>Logo <small>(PNG ou JPG)</small></label><div style='display:flex;gap:12px;align-items:center'><div class='logo-prev' id='logoPrev'>"+(o.logo?"<img alt='Logo' src='"+o.logo+"'>":"<span style='color:var(--muted);font-size:.8rem'>Aucun</span>")+"</div>" +
+      "<div><label class='btn btn-soft btn-sm' style='position:relative'>Choisir un logo<input type='file' id='logoIn' accept='image/*' class='sr-only'></label>"+(o.logo?" <button class='btn btn-ghost btn-sm' type='button' id='logoDel'>Retirer</button>":"")+"<div class='help'>Les couleurs de la page sont proposées à partir du logo.</div></div></div></div>" +
+      "<div><label class='l'>Photos <small>(jusqu'à 6)</small></label><label class='drop'>📷 Ajouter des photos<input type='file' id='photoIn' accept='image/*' multiple></label><div class='thumbs' id='thumbs'>" +
+      o.photos.map((p,i)=>"<div class='thumb'><img alt='Photo "+(i+1)+"' src='"+p+"'><button type='button' data-del='"+i+"' aria-label='Retirer la photo "+(i+1)+"'>✕</button></div>").join("") + "</div></div></div></fieldset>";
+    h += "<fieldset><legend>Apparence</legend><div class='grid3'>" +
+      "<div class='f'><label class='l' for='c1'>Couleur principale</label><input type='color' id='c1' data-k='org.color'></div>" +
+      "<div class='f'><label class='l' for='c2'>Couleur secondaire</label><input type='color' id='c2' data-k='org.color2'></div>" +
+      "<div class='f'><label class='l' for='font'>Style d'écriture</label><select id='font' data-k='org.font'>"+Object.entries(FONTS).map(([k,f])=>"<option value='"+k+"'>"+f[0]+"</option>").join("")+"</select></div></div>" +
+      "<div class='adv f'><label class='l' for='tone'>Ton des textes proposés par l'IA</label><select id='tone' data-k='org.tone'><option>Chaleureux</option><option>Professionnel</option><option>Fun et décalé</option><option>Élégant</option></select></div></fieldset>";
+  }
+  return h + navButtons();
+}
+STEPS[0].after = function(){
+  onChoices("src", i=>{ S.org.source = i.value; render(); });
+  const gs = document.getElementById("gSearch");
+  if(gs){
+    const run = ()=>{
+      const q = document.getElementById("gq").value.trim();
+      const name = (q.split(",")[0] || "Boulangerie du Marché").trim() || "Boulangerie du Marché";
+      document.getElementById("gRes").innerHTML =
+        "<div class='tip info'>Démonstration : la recherche Google n'est pas encore branchée. Voici un résultat d'exemple pour voir le fonctionnement.</div>" +
+        "<div class='gres'><div class='gi'>🏪</div><div class='gt'><strong>"+esc(name)+"</strong><br>12 place du Marché, 92250 La Garenne-Colombes · <span class='stars'>★ 4,7</span> (124 avis)<br><span class='help'>Exemple fictif</span></div><button class='btn btn-primary btn-sm' type='button' id='gImport'>Importer</button></div>";
+      document.getElementById("gImport").onclick = ()=>{
+        Object.assign(S.org, {name, address:"12 place du Marché, 92250 La Garenne-Colombes", phone:"01 23 45 67 89", website:"https://exemple.fr", hours:"Mar.–sam. 7h–19h30, dim. 7h–13h", googleRating:"4,7 (124 avis)"});
+        if(!S.org.univers){ const ql = q.toLowerCase(); S.org.univers = Object.keys(UNIVERS).find(k=>ql.includes(k.slice(0,5))) || (ql.includes("fleur")?"fleuriste":ql.includes("resto")||ql.includes("café")?"restaurant":"boulangerie"); }
+        S.org.color = U().color; render();
+      };
+    };
+    gs.onclick = run; document.getElementById("gq").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); run(); } });
+  }
+  const li = document.getElementById("logoIn");
+  if(li) li.onchange = ()=>{ const f = li.files[0]; if(!f) return; shrink(f, 256, "image/png", url=>{ S.org.logo = url; colorFrom(url, c=>{ if(c){ S.org.color = c; } render(); }); }); };
+  const ld = document.getElementById("logoDel"); if(ld) ld.onclick = ()=>{ S.org.logo = ""; render(); };
+  const pi = document.getElementById("photoIn");
+  if(pi) pi.onchange = ()=>{ const fs = [...pi.files].slice(0, 6 - S.org.photos.length); let n = fs.length; if(!n) return; fs.forEach(f=>shrink(f, 640, "image/jpeg", url=>{ S.org.photos.push(url); if(--n === 0) render(); })); };
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ S.org.photos.splice(+b.dataset.del,1); render(); });
+  const uni = document.getElementById("oUni");
+  if(uni) uni.addEventListener("change", ()=>{ if(S.org.univers && !S.org.logo) S.org.color = U().color; });
+};
+function shrink(file, max, type, cb){
+  const r = new FileReader();
+  r.onload = ()=>{ const img = new Image(); img.onload = ()=>{
+    const k = Math.min(1, max/Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL(type, .82));
+  }; img.src = r.result; };
+  r.readAsDataURL(file);
+}
+function colorFrom(url, cb){
+  const img = new Image(); img.onload = ()=>{
+    const c = document.createElement("canvas"); c.width = c.height = 40; const x = c.getContext("2d");
+    x.drawImage(img, 0, 0, 40, 40); const d = x.getImageData(0,0,40,40).data;
+    let r=0,g=0,b=0,n=0;
+    for(let i=0;i<d.length;i+=4){ const R=d[i],Gc=d[i+1],B=d[i+2],A=d[i+3]; const mx=Math.max(R,Gc,B), mn=Math.min(R,Gc,B);
+      if(A<200 || mx>240&&mn>240 || mx-mn<35) continue; r+=R; g+=Gc; b+=B; n++; }
+    cb(n ? "#"+[r,g,b].map(v=>Math.round(v/n).toString(16).padStart(2,"0")).join("") : null);
+  }; img.src = url;
+}
+
+/* ---------- Étape 2 : occasion ---------- */
+function stepCampaign(){
+  const c = S.campaign;
+  let h = "<h2>L'occasion et l'objectif</h2><p class='lead'>Kadolio adapte les jeux, les textes et le calendrier à votre occasion.</p>";
+  h += "<fieldset><legend>Quelle occasion ?</legend><div class='chips'>" + OCCASIONS.map(o=>"<button type='button' class='chip' data-occ='"+esc(o)+"' aria-pressed='"+(c.occasion===o)+"'>"+o+"</button>").join("") + "</div></fieldset>";
+  h += "<fieldset><legend>Vos objectifs <small style='font:400 .85rem var(--body);color:var(--muted)'>(plusieurs choix possibles)</small></legend><div class='chips'>" + GOALS.map(o=>"<button type='button' class='chip' data-goal='"+esc(o)+"' aria-pressed='"+c.goals.includes(o)+"'>"+o+"</button>").join("") + "</div></fieldset>";
+  h += "<fieldset><legend>Dates</legend><div class='grid2'><div class='f'><label class='l' for='cs'>Début</label><input type='date' id='cs' data-k='campaign.start'></div><div class='f'><label class='l' for='ce'>Fin</label><input type='date' id='ce' data-k='campaign.end'></div></div></fieldset>";
+  h += "<fieldset><legend>Format</legend><div class='choices'>" +
+    choice("fmt","un",c.format,"🎯","Un seul jeu","Le plus simple : un jeu, une page.") +
+    choice("fmt","plusieurs",c.format,"🎮","Plusieurs jeux au choix","Le joueur choisit parmi vos jeux.") +
+    choice("fmt","calendrier",c.format,"📅","Calendrier","Une case par jour, avec un jeu différent chaque jour.") + "</div></fieldset>";
+  h += "<div class='tip'>💡 Vous hésitez ? <button type='button' class='btn btn-soft btn-sm' id='suggest'>Me proposer une configuration</button> Kadolio choisit les jeux, les niveaux et les réglages adaptés à votre occasion et à vos objectifs. Vous pourrez tout modifier.</div>";
+  return h + navButtons();
+}
+STEPS[1].after = function(){
+  document.querySelectorAll("[data-occ]").forEach(b=>b.onclick=()=>{ S.campaign.occasion = b.dataset.occ; render(); });
+  document.querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>{ const g = b.dataset.goal, a = S.campaign.goals; a.includes(g) ? a.splice(a.indexOf(g),1) : a.push(g); render(); });
+  onChoices("fmt", i=>{ S.campaign.format = i.value; if(i.value==="un" && S.games.selected.length>1) S.games.selected = S.games.selected.slice(0,1); render(); });
+  document.getElementById("suggest").onclick = suggest;
+};
+function suggest(){
+  const c = S.campaign, goals = c.goals.join(" ");
+  let sel;
+  if(c.format === "calendrier") sel = ["roue","quiz","grattage","memory","coffre","cadeau"];
+  else if(/salariés|communauté/.test(goals)) sel = ["quiz","attrape"];
+  else if(/boutique/.test(goals)) sel = ["coffre","roue"];
+  else if(/produits/.test(goals)) sel = ["prix","memory"];
+  else sel = ["roue"];
+  if(c.format === "un") sel = sel.slice(0,1);
+  if(c.format === "plusieurs" && sel.length < 2) sel.push("grattage");
+  S.games.selected = sel; sel.forEach(id=>ensureCfg(id));
+  if(/salariés|communauté/.test(goals)){ S.contest.on = true; S.contest.games = sel.filter(id=>G[id].type==="points"); S.access.preset = "renforce"; applyPreset(); }
+  autoLots();
+  S.step = 2; render();
+}
+
+/* ---------- Étape 3 : jeux ---------- */
+const LOSE = "__perdu", REPLAY = "__rejouer";
+const openCust = new Set();
+const r1 = v => Math.round(v*10)/10;
+const gName = id => (S.games.cfg[id] && S.games.cfg[id].title) || G[id].name;
+function lotsAvail(){ autoLots(); return S.lots.items.filter(l=>l.name); }
+function outLabel(lot){ return lot===LOSE ? "Perdu" : lot===REPLAY ? "Rejouez !" : lot; }
+function sumW(rows){ return rows.reduce((a,r)=>a+(+r.w||0),0); }
+function winPct(cfg){ return (cfg.outcomes||[]).filter(r=>r.lot!==LOSE && r.lot!==REPLAY).reduce((a,r)=>a+(+r.w||0),0); }
+function fix100(rows){
+  if(!rows.length) return rows;
+  const d = r1(100 - sumW(rows));
+  if(d){
+    const lose = rows.map((r,j)=>j).filter(j=>rows[j].lot===LOSE), pool = lose.length ? lose : rows.map((r,j)=>j);
+    const i = pool.reduce((b,j)=>(+rows[j].w > +rows[b].w ? j : b), pool[0]); rows[i].w = r1(+rows[i].w + d);
+  }
+  return rows;
+}
+function buildOutcomes(id, cfg){
+  const lots = lotsAvail().filter(l=>+l.qty>0), pool = lots.length ? lots : [{name:"Cadeau", qty:1}];
+  const win = cfg.allowLose ? Math.min(100, Math.max(0, +cfg.win||0)) : 100;
+  let rows;
+  if(id === "roue"){
+    const n = Math.max(4, Math.min(16, +cfg.zones||12));
+    const nLose = cfg.allowLose && win < 100 ? Math.min(n-1, Math.max(1, Math.round(n*(100-win)/100))) : 0;
+    const kinds = [];
+    for(let i=0;i<n;i++) kinds.push(Math.floor((i+1)*nLose/n) > Math.floor(i*nLose/n) ? LOSE : null);
+    let k = 0; kinds.forEach((v,i)=>{ if(v === null){ kinds[i] = pool[k % pool.length].name; k++; } });
+    const occ = {}; kinds.forEach(v=>{ if(v !== LOSE) occ[v] = (occ[v]||0) + 1; });
+    const q = nm => +(pool.find(l=>l.name===nm)||{}).qty || 1;
+    const tot = Object.keys(occ).reduce((a,nm)=>a+q(nm), 0);
+    rows = kinds.map(v=>({lot:v, label:outLabel(v), w: v===LOSE ? r1((100-win)/nLose) : r1(win*q(v)/occ[v]/tot)}));
+  } else {
+    const tot = pool.reduce((a,l)=>a+(+l.qty||1), 0);
+    rows = pool.map(l=>({lot:l.name, label:l.name, w:r1(win*(+l.qty||1)/tot)}));
+    if(cfg.allowLose && win < 100) rows.push({lot:LOSE, label:"Perdu", w:r1(100-win)});
+  }
+  cfg.outcomes = fix100(rows); cfg.custom = false;
+}
+function defaultQuiz(){
+  const u = U(), n = S.org.name || "notre établissement";
+  return [
+    "En quelle année "+n+" a-t-il ouvert ? | 2015 | 2021 | 1990 | 2008",
+    "Quel est notre produit phare ? | "+u.product+" | Aucun | Je ne sais pas | Tout",
+    "Combien coûte "+u.product+" ? | "+fmtNum(u.price)+" € | "+fmtNum(r1(u.price*1.6))+" € | "+fmtNum(r1(u.price*0.5))+" € | "+fmtNum(r1(u.price*2.2))+" €"
+  ].join("\n");
+}
+function ensureCfg(id){
+  let cfg = S.games.cfg[id];
+  if(!cfg){
+    const u = U();
+    cfg = {level:1, custom:false, title:"", button:"", winMsg:"Bravo ! Vous gagnez : {lot}", loseMsg:"Pas de chance cette fois… À bientôt !"};
+    if(id==="grattage") Object.assign(cfg, {mode:"zone", cover:"#b8b8c4"});
+    if(id==="cadeau") Object.assign(cfg, {taps:5, wrap:S.org.color||"#ff5a4e"});
+    if(id==="coffre") Object.assign(cfg, {code:"1987", where:"En vitrine", win:100});
+    if(id==="prix") Object.assign(cfg, {product:u.product, price:u.price});
+    if(id==="attrape") Object.assign(cfg, {good:u.good, bad:u.bad, duration:15});
+    if(id==="memory") cfg.symbols = u.mem.join(" ");
+    if(id==="quiz") Object.assign(cfg, {source:"ia", qlist:defaultQuiz()});
+    applyLevel(id, cfg);
+    S.games.cfg[id] = cfg;
+  }
+  if(G[id].type === "luck"){
+    if(cfg.allowLose === undefined) cfg.allowLose = id !== "coffre";
+    if(!cfg.outcomes) buildOutcomes(id, cfg);
+  } else {
+    if(!cfg.perf){ const ln = lotsAvail().map(l=>l.name); cfg.perf = [ln[Math.min(2, ln.length-1)] || LOSE, ln[0] || LOSE, LOSE]; }
+    if(cfg.draw === undefined){ cfg.draw = false; cfg.drawPct = 50; }
+  }
+  return cfg;
+}
+function applyLevel(id, cfg){
+  const L = LEVELS[id], i = cfg.level;
+  if(!L) return;
+  Object.keys(L).forEach(k=>{ cfg[k] = L[k][i]; });
+}
+function levelText(id, cfg){
+  const wp = ()=>fmtNum(r1(winPct(cfg)));
+  const nLots = ()=>new Set((cfg.outcomes||[]).filter(r=>r.lot!==LOSE && r.lot!==REPLAY).map(r=>r.lot)).size;
+  const t = {
+    roue: ()=>(cfg.outcomes||[]).length+" zones, "+wp()+" % de chances de gagner",
+    grattage: ()=>wp()+" % de cartes gagnantes, "+nLots()+" gain(s) différent(s) possible(s)",
+    cadeau: ()=>wp()+" % de paquets gagnants, "+nLots()+" gain(s) différent(s)",
+    coffre: ()=>cfg.hint+", gain tiré parmi "+nLots()+" lot(s)"+(cfg.allowLose?" ("+wp()+" % de chances)":""),
+    quiz: ()=>cfg.questions+" questions, "+cfg.answers+" réponses proposées, "+cfg.pass+" bonnes pour réussir"+(cfg.time?", "+cfg.time+" s par question":", sans limite de temps"),
+    chrono: ()=>"réussir à ±"+fmtNum(cfg.tol)+" s, compteur masqué après "+cfg.hide+" s",
+    memory: ()=>cfg.pairs+" paires, "+cfg.moves+" coups maximum",
+    prix: ()=>"trouver à "+fmtNum(cfg.tol)+" € près en "+cfg.tries+" essais",
+    attrape: ()=>"objectif "+cfg.goal+" points, vitesse ×"+fmtNum(cfg.speed)+", "+cfg.badPct+" % d'objets à éviter"
+  };
+  let s = t[id] ? t[id]() : "";
+  if(G[id].type === "points" && cfg.draw) s += ", puis tirage au sort ("+cfg.drawPct+" %)";
+  return s;
+}
+function perfText(id, cfg){
+  return {
+    quiz:["Toutes les bonnes réponses", "Au moins "+cfg.pass+" bonne(s) réponse(s) sur "+cfg.questions, "Moins de "+cfg.pass+" bonne(s) réponse(s)"],
+    chrono:["Pile 10,00 s", "À ±"+fmtNum(cfg.tol)+" s de 10,00 s", "Au-delà de la tolérance"],
+    memory:["Sans aucune erreur ("+cfg.pairs+" coups)", "En "+cfg.moves+" coups ou moins", "Plus de "+cfg.moves+" coups"],
+    prix:["Trouvé du premier coup", "Trouvé en "+cfg.tries+" essai(s) maximum", "Pas trouvé"],
+    attrape:["Au moins "+Math.ceil(cfg.goal*1.5)+" points", "Au moins "+cfg.goal+" points", "Moins de "+cfg.goal+" points"]
+  }[id];
+}
+function lotOptions(cur, loseLabel){
+  const lots = lotsAvail().map(l=>l.name);
+  const list = lots.map(n=>[n,"🎁 "+n]).concat([[LOSE,loseLabel||"✖ Perdu"],[REPLAY,"↻ Rejouer"]]);
+  if(cur && !lots.includes(cur) && cur!==LOSE && cur!==REPLAY) list.push([cur,"⚠ "+cur+" (lot supprimé)"]);
+  return list.map(([v,l])=>"<option value='"+esc(v)+"'"+(v===cur?" selected":"")+">"+esc(l)+"</option>").join("");
+}
+function outcomesTable(id, cfg){
+  const isR = id === "roue", n = cfg.outcomes.length, tot = r1(sumW(cfg.outcomes));
+  return "<div class='tablewrap'><table class='ptable'><thead><tr><th>"+(isR?"Zone":"N°")+"</th><th>Résultat</th><th>Texte affiché</th><th>Chances (%)</th><th></th></tr></thead><tbody>" +
+    cfg.outcomes.map((r,i)=>"<tr><td>"+(i+1)+"</td><td><select data-out='"+id+"."+i+".lot' aria-label='Résultat "+(i+1)+"'>"+lotOptions(r.lot)+"</select></td>" +
+      "<td><input type='text' maxlength='18' data-out='"+id+"."+i+".label' value='"+esc(r.label)+"' aria-label='Texte affiché "+(i+1)+"'></td>" +
+      "<td style='width:96px'><input type='number' min='0' max='100' step='0.1' data-out='"+id+"."+i+".w' value='"+esc(r.w)+"' aria-label='Chances du résultat "+(i+1)+"'></td>" +
+      "<td style='width:34px'><button class='x' type='button' data-outdel='"+id+"."+i+"'"+((isR&&n<=4)||n<=1?" disabled":"")+" aria-label='Supprimer le résultat "+(i+1)+"'>✕</button></td></tr>").join("") +
+    "</tbody></table></div><div class='outbar'><span>Total : <strong data-tot='"+id+"' class='"+(Math.abs(tot-100)<0.05?"okc":"koc")+"'>"+fmtNum(tot)+" %</strong> · gagnant : <span data-winp='"+id+"'>"+fmtNum(r1(winPct(cfg)))+"</span> %</span>" +
+    "<span style='display:flex;gap:6px;flex-wrap:wrap'><button class='btn btn-soft btn-sm' type='button' data-outadd='"+id+"'"+(isR&&n>=16?" disabled":"")+">+ "+(isR?"Zone":"Résultat")+"</button>" +
+    "<button class='btn btn-soft btn-sm' type='button' data-out100='"+id+"'>Ajuster à 100 %</button>" +
+    "<button class='btn btn-ghost btn-sm' type='button' data-outreset='"+id+"'>Recalculer depuis mes lots</button></span></div>";
+}
+function gameCustom(id, cfg){
+  const num = (k,l,step,min,max,rb)=>"<div class='f'><label class='l'>"+l+"</label><input type='number' data-gk='"+id+"."+k+"' value='"+esc(cfg[k])+"' step='"+(step||1)+"' min='"+(min??0)+"'"+(max!=null?" max='"+max+"'":"")+(rb?" data-rebuild":"")+"></div>";
+  const txt = (k,l,ph,max)=>"<div class='f'><label class='l'>"+l+"</label><input type='text' data-gk='"+id+"."+k+"' value='"+esc(cfg[k])+"' placeholder='"+esc(ph||"")+"'"+(max?" maxlength='"+max+"'":"")+"></div>";
+  const sel = (k,l,opts)=>"<div class='f'><label class='l'>"+l+"</label><select data-gk='"+id+"."+k+"'>"+opts.map(([v,t])=>"<option value='"+esc(v)+"'"+(String(cfg[k])===String(v)?" selected":"")+">"+esc(t)+"</option>").join("")+"</select></div>";
+  const color = (k,l)=>"<div class='f'><label class='l'>"+l+"</label><input type='color' data-gk='"+id+"."+k+"' value='"+esc(cfg[k]||S.org.color)+"'></div>";
+  const full = s=>"<div class='f' style='grid-column:1/-1'>"+s+"</div>";
+  const rules = {
+    roue: ()=>num("zones","Nombre de zones (4 à 16)",1,4,16,1)+num("win","Chances de gagner (%)",1,0,100,1)+"<p class='help' style='grid-column:1/-1'>Modifier ces deux valeurs recalcule les zones. Vous pouvez ensuite régler chaque zone dans le tableau des gains.</p>",
+    grattage: ()=>sel("mode","Type de carte",[["zone","Une zone à gratter"],["symboles","3 symboles identiques sur 9 cases"],["choix","Choisir 1 case sur 3"]])+color("cover","Couleur de la couche à gratter")+num("win","Chances de gagner (%)",1,0,100,1),
+    cadeau: ()=>num("taps","Tapes pour ouvrir le paquet",1,1,20)+color("wrap","Couleur du papier cadeau")+num("win","Chances de gagner (%)",1,0,100,1),
+    coffre: ()=>txt("code","Code à 4 chiffres","1987",4)+txt("where","Où le code est-il affiché ?","En vitrine, sur le ticket…")+sel("hint","Aide affichée au joueur",LEVELS.coffre.hint.map(x=>[x,x])),
+    quiz: ()=>num("questions","Nombre de questions",1,1,20)+num("pass","Bonnes réponses pour réussir",1,1,20)+num("answers","Réponses proposées",1,2,4)+num("time","Temps par question (s, 0 = illimité)",5,0,120)+
+      sel("source","Origine des questions",[["ia","Proposées par l'IA (à valider)"],["manuel","Je les écris moi-même"],["csv","Import d'un fichier"]])+
+      full("<label class='l'>Vos questions <small>(une par ligne : question | bonne réponse | mauvaise | mauvaise)</small></label><textarea data-gk='"+id+".qlist' rows='5'>"+esc(cfg.qlist)+"</textarea>"),
+    chrono: ()=>num("tol","Tolérance (secondes)",0.01,0.01,1)+num("hide","Compteur masqué après (s)",1,0,9),
+    memory: ()=>num("pairs","Nombre de paires (3 à 12)",1,3,12)+num("moves","Coups maximum pour réussir",1,3,40)+
+      full("<label class='l'>Objets des cartes <small>(emojis séparés par des espaces ; vos photos au lancement)</small></label><input type='text' data-gk='"+id+".symbols' value='"+esc(cfg.symbols)+"'>"),
+    prix: ()=>txt("product","Produit à deviner")+num("price","Prix réel (€)",0.1,0)+num("tol","Tolérance (€)",0.1,0)+num("tries","Nombre d'essais",1,1,10),
+    attrape: ()=>txt("good","Objet à attraper","",8)+txt("bad","Objet à éviter","",8)+num("goal","Points pour réussir",1,1,99)+num("duration","Durée (s)",5,5,60)+num("speed","Vitesse (×)",0.1,0.5,2)+num("badPct","Objets à éviter (%)",5,0,60)
+  }[id];
+  const texts = txt("title","Nom du jeu affiché",G[id].name,40)+txt("button","Texte du bouton","Jouer",20)+txt("winMsg","Message en cas de gain","Bravo ! Vous gagnez : {lot}",120)+txt("loseMsg","Message en cas de perte","Pas de chance…",120);
+  let gains;
+  if(G[id].type === "luck"){
+    gains = "<label class='switch'><input type='checkbox' data-lose='"+id+"'"+(cfg.allowLose?" checked":"")+"> <span class='sw' aria-hidden='true'></span> Le joueur peut perdre (parties perdantes tirées au hasard)</label>" +
+      (id==="grattage"?"<p class='help'>Chaque carte tire au sort un résultat dans cette liste : plusieurs gains différents sont possibles, avec les chances que vous fixez.</p>":"") +
+      (id==="coffre"?"<p class='help'>Une fois le coffre ouvert, le gain est tiré au sort dans cette liste.</p>":"") +
+      (id==="cadeau"?"<p class='help'>Chaque paquet contient un résultat tiré au sort dans cette liste.</p>":"") +
+      outcomesTable(id, cfg);
+  } else {
+    const pt = perfText(id, cfg);
+    gains = "<div class='tablewrap'><table class='ptable'><thead><tr><th>Résultat du joueur</th><th>Ce qu'il gagne</th></tr></thead><tbody>" +
+      ["🌟 Parfait","✅ Réussi","❌ Raté"].map((n,i)=>"<tr><td><strong>"+n+"</strong><br><span class='help'>"+pt[i]+"</span></td><td><select data-perf='"+id+"."+i+"' aria-label='Gain si "+n.slice(2)+"'>"+lotOptions(cfg.perf[i],"✖ Rien (perdu)")+"</select></td></tr>").join("") +
+      "</tbody></table></div>" +
+      "<label class='switch'><input type='checkbox' data-draw='"+id+"'"+(cfg.draw?" checked":"")+"> <span class='sw' aria-hidden='true'></span> Ajouter une part de hasard : même en cas de réussite, le lot est tiré au sort</label>" +
+      (cfg.draw?"<div class='f' style='max-width:300px'><label class='l'>Chances d'obtenir le lot après une réussite (%)</label><input type='number' min='1' max='100' data-gk='"+id+".drawPct' value='"+esc(cfg.drawPct)+"'></div>":"") +
+      (S.contest.on && S.contest.games.includes(id)?"<p class='help'>Mode concours actif : en plus de ces gains immédiats, les meilleurs scores remportent les lots du podium.</p>":"");
+  }
+  return "<h4>Gains"+(G[id].type==="luck"?" et chances":" selon le résultat")+"</h4>"+gains+
+    "<h4>Règles et objets</h4><div class='grid2'>"+rules()+"</div>"+
+    "<h4>Textes</h4><div class='grid2'>"+texts+"</div><p class='help'>{lot} est remplacé par le nom du lot gagné.</p>";
+}
+function stepGames(){
+  const sel = S.games.selected, multi = S.campaign.format !== "un";
+  let h = "<h2>Vos jeux</h2><p class='lead'>"+(multi ? "Choisissez un ou plusieurs jeux." : "Choisissez votre jeu. (Pour en proposer plusieurs, changez le format à l'étape Occasion.)")+" Un niveau règle tout en un clic ; « Personnaliser ce jeu » vous laisse décider de chaque détail.</p>";
+  h += "<div class='tip info'><strong>Jeux de hasard</strong> <span class='badge b-luck'>gain immédiat</span> : le résultat est tiré au sort selon les chances que vous fixez, gains multiples et parties perdantes compris. <strong>Jeux à points</strong> <span class='badge b-pts'>à points</span> : le gain dépend de l'adresse du joueur ; ils peuvent devenir un concours avec classement.</div>";
+  h += "<div class='choices'>" + GAMES.map(g=>choice("game", g.id, sel, g.icon, g.name+" <span class='badge "+(g.type==="points"?"b-pts'>à points":"b-luck'>hasard")+"</span>", g.desc, true)).join("") + "</div>";
+  sel.forEach(id=>{
+    const g = G[id], cfg = ensureCfg(id);
+    h += "<div class='gcfg'><h3><span aria-hidden='true'>"+g.icon+"</span><span class='gname'>"+esc(gName(id))+"</span></h3>" +
+      "<div style='display:flex;align-items:center;gap:12px;flex-wrap:wrap'><span class='l' style='margin:0'>Niveau</span>" + seg("data-lvl='"+id+"' data-v", cfg.level, LV_NAMES.map((n,i)=>[i,n])) +
+      (cfg.custom?"<span class='badge b-pts'>réglages personnalisés</span>":"") + "</div>" +
+      "<p class='lvl-d'>"+levelText(id, cfg)+"</p>" +
+      "<details class='cust' data-cust='"+id+"'"+(openCust.has(id)?" open":"")+"><summary>🎨 Personnaliser ce jeu</summary>"+gameCustom(id, cfg)+"</details></div>";
+  });
+  return h + navButtons();
+}
+function refreshTot(id){
+  const cfg = S.games.cfg[id], tot = r1(sumW(cfg.outcomes)), el = document.querySelector("[data-tot='"+id+"']");
+  if(el){ el.textContent = fmtNum(tot)+" %"; el.className = Math.abs(tot-100)<0.05 ? "okc" : "koc"; }
+  const w = document.querySelector("[data-winp='"+id+"']"); if(w) w.textContent = fmtNum(r1(winPct(cfg)));
+  const d = document.querySelector("[data-cust='"+id+"']")?.closest(".gcfg").querySelector(".lvl-d"); if(d) d.textContent = levelText(id, cfg);
+}
+STEPS[2].after = function(){
+  onChoices("game", i=>{
+    const a = S.games.selected;
+    if(i.checked){ if(S.campaign.format === "un") a.splice(0, a.length); if(!a.includes(i.value)) a.push(i.value); ensureCfg(i.value); }
+    else a.splice(a.indexOf(i.value),1);
+    S.contest.games = S.contest.games.filter(x=>a.includes(x));
+    render();
+  });
+  document.querySelectorAll("[data-lvl]").forEach(b=>b.onclick=()=>{
+    const id = b.dataset.lvl, cfg = ensureCfg(id); cfg.level = +b.dataset.v; applyLevel(id, cfg); cfg.custom = false;
+    if(G[id].type === "luck") buildOutcomes(id, cfg);
+    render();
+  });
+  document.querySelectorAll("details[data-cust]").forEach(d=>d.addEventListener("toggle", ()=>{ d.open ? openCust.add(d.dataset.cust) : openCust.delete(d.dataset.cust); }));
+  document.querySelectorAll("[data-gk]").forEach(el=>{
+    const [id,k] = el.dataset.gk.split("."), cfg = S.games.cfg[id];
+    const apply = ()=>{ cfg[k] = el.type==="number" ? (el.value===""?"":+el.value) : el.value; if(LEVELS[id] && k in LEVELS[id]) cfg.custom = true; };
+    if(el.hasAttribute("data-rebuild")) el.addEventListener("change", ()=>{ apply(); buildOutcomes(id, cfg); cfg.custom = true; render(); });
+    else el.addEventListener(el.tagName==="SELECT" || el.type==="color" ? "change" : "input", ()=>{
+      apply();
+      const box = el.closest(".gcfg"), d = box.querySelector(".lvl-d"); if(d) d.textContent = levelText(id, cfg);
+      if(k === "title") box.querySelector(".gname").textContent = gName(id);
+      save();
+    });
+  });
+  document.querySelectorAll("[data-out]").forEach(el=>{
+    const [id,i,k] = el.dataset.out.split("."), cfg = S.games.cfg[id], row = cfg.outcomes[+i];
+    if(k === "lot") el.addEventListener("change", ()=>{ const def = row.label === outLabel(row.lot); row.lot = el.value; if(def) row.label = outLabel(el.value); cfg.custom = true; render(); });
+    else el.addEventListener("input", ()=>{ row[k] = k==="w" ? (+el.value||0) : el.value; cfg.custom = true; if(k==="w") refreshTot(id); save(); });
+  });
+  const byId = (attr, fn)=>document.querySelectorAll("["+attr+"]").forEach(b=>b.onclick=()=>{ const [id,i] = b.getAttribute(attr).split("."); fn(id, S.games.cfg[id], +i); if(id==="roue") S.games.cfg.roue.zones = S.games.cfg.roue.outcomes.length; render(); });
+  byId("data-outdel", (id,cfg,i)=>{ cfg.outcomes.splice(i,1); cfg.custom = true; });
+  byId("data-outadd", (id,cfg)=>{ cfg.outcomes.push({lot:LOSE, label:"Perdu", w:0}); cfg.custom = true; });
+  byId("data-out100", (id,cfg)=>{ const s = sumW(cfg.outcomes); if(s > 0){ cfg.outcomes.forEach(r=>r.w = r1(+r.w*100/s)); fix100(cfg.outcomes); } cfg.custom = true; });
+  byId("data-outreset", (id,cfg)=>buildOutcomes(id, cfg));
+  document.querySelectorAll("[data-lose]").forEach(el=>el.addEventListener("change", ()=>{ const id = el.dataset.lose, cfg = S.games.cfg[id]; cfg.allowLose = el.checked; if(el.checked && +cfg.win >= 100) cfg.win = LEVELS[id]?.win?.[cfg.level] ?? 50; buildOutcomes(id, cfg); cfg.custom = true; render(); }));
+  document.querySelectorAll("[data-perf]").forEach(el=>el.addEventListener("change", ()=>{ const [id,i] = el.dataset.perf.split("."); S.games.cfg[id].perf[+i] = el.value; save(); }));
+  document.querySelectorAll("[data-draw]").forEach(el=>el.addEventListener("change", ()=>{ S.games.cfg[el.dataset.draw].draw = el.checked; render(); }));
+};
+
+/* ---------- Étape 4 : lots ---------- */
+function autoLots(){
+  if(S.lots.items.some(l=>l.name)) return;
+  const u = U(), q = [200,120,60,30,10,2];
+  S.lots.items = u.gains.map((g,i)=>({name:g, qty:q[i], value:"", chance:""}));
+}
+function stepLots(){
+  autoLots();
+  const L = S.lots, luck = S.games.selected.some(id=>G[id].type==="luck");
+  let h = "<h2>Vos lots</h2><p class='lead'>Ce que vos joueurs peuvent gagner. Les quantités sont respectées automatiquement : un lot épuisé n'est plus attribué.</p>";
+  h += "<div class='tablewrap'><table class='ptable'><thead><tr><th>Lot</th><th>Quantité</th><th class='adv' style='display:table-cell'>Valeur (€)</th><th></th></tr></thead><tbody>" +
+    L.items.map((l,i)=>"<tr><td><input type='text' data-lot='"+i+".name' value='"+esc(l.name)+"' aria-label='Nom du lot "+(i+1)+"'></td><td style='width:110px'><input type='number' min='0' data-lot='"+i+".qty' value='"+esc(l.qty)+"' aria-label='Quantité du lot "+(i+1)+"'></td><td style='width:110px'><input type='number' min='0' step='0.5' data-lot='"+i+".value' value='"+esc(l.value)+"' placeholder='—' aria-label='Valeur du lot "+(i+1)+"'></td><td style='width:36px'><button class='x' type='button' data-lotdel='"+i+"' aria-label='Supprimer le lot "+(i+1)+"'>✕</button></td></tr>").join("") +
+    "</tbody></table></div><button class='btn btn-soft btn-sm' type='button' id='lotAdd' style='margin-top:10px'>+ Ajouter un lot</button>";
+  if(luck) h += "<p class='help'>Pour les jeux de hasard, les chances de gagner se règlent à l'étape Jeux (par niveau ou zone par zone pour la roue).</p>";
+  h += "<fieldset style='margin-top:18px'><legend>Comment le gagnant récupère son lot ?</legend><div class='choices'>" +
+    choice("redeem","qr",L.redeem,"📲","QR code à présenter","Vous le scannez avec votre téléphone : le lot passe à « utilisé ».") +
+    choice("redeem","code",L.redeem,"🏷️","Code promo","À saisir en caisse ou sur votre boutique en ligne.") +
+    choice("redeem","email",L.redeem,"✉️","Envoi par e-mail","Bon cadeau ou lien envoyé au gagnant.") + "</div></fieldset>";
+  h += "<div class='adv'><div class='grid2'><div class='f'><label class='l' for='val'>Validité des gains (jours)</label><input type='number' id='val' min='1' data-k='lots.validity'></div>" +
+    "<div class='f'><label class='l' for='oe'>Quand un lot est épuisé</label><select id='oe' data-k='lots.onEmpty'><option value='perdu'>La zone devient « perdu »</option><option value='suivant'>On attribue le lot suivant disponible</option><option value='stop'>On met le jeu en pause et je suis prévenu</option></select></div></div></div>";
+  return h + navButtons();
+}
+STEPS[3].after = function(){
+  document.querySelectorAll("[data-lot]").forEach(el=>el.addEventListener("input", ()=>{
+    const [i,k] = el.dataset.lot.split("."), it = S.lots.items[+i], old = it[k];
+    it[k] = el.type==="number" && el.value!=="" ? +el.value : el.value;
+    if(k === "name" && old) Object.values(S.games.cfg).forEach(c=>{
+      (c.outcomes||[]).forEach(r=>{ if(r.lot === old){ if(r.label === old) r.label = it.name; r.lot = it.name; } });
+      if(c.perf) c.perf = c.perf.map(x=>x === old ? it.name : x);
+    });
+    save(); }));
+  document.querySelectorAll("[data-lotdel]").forEach(b=>b.onclick=()=>{ S.lots.items.splice(+b.dataset.lotdel,1); render(); });
+  document.getElementById("lotAdd").onclick = ()=>{ S.lots.items.push({name:"", qty:10, value:""}); render(); };
+  onChoices("redeem", i=>{ S.lots.redeem = i.value; render(); });
+  document.querySelectorAll(".ptable .adv").forEach(th=>th.style.display = S.advanced ? "table-cell" : "none");
+  document.querySelectorAll(".ptable tbody tr").forEach(tr=>{ tr.children[2].style.display = S.advanced ? "" : "none"; });
+};
+
+/* ---------- Étape 5 : concours ---------- */
+function stepContest(){
+  const C = S.contest, pts = S.games.selected.filter(id=>G[id].type==="points");
+  let h = "<h2>Mode concours</h2><p class='lead'>Facultatif. Les jeux à points deviennent un concours : chacun rejoue pour améliorer son score, et les meilleurs gagnent à la fin. Le classement ne contient que <strong>vos</strong> participants.</p>";
+  if(!pts.length){
+    h += "<div class='tip'>Aucun jeu à points sélectionné. Le mode concours s'applique au quiz, au chrono, au memory, au juste prix et au jeu d'adresse. <button class='btn btn-soft btn-sm' type='button' data-go-step='2'>Choisir un jeu à points</button></div>";
+    return h + navButtons();
+  }
+  h += "<label class='switch'><input type='checkbox' id='cOn' data-k='contest.on' data-rerender> <span class='sw' aria-hidden='true'></span> "+(C.on?"Mode concours activé":"Mode concours désactivé (gain immédiat uniquement)")+"</label>";
+  if(C.on){
+    if(!C.games.length) C.games = pts.slice();
+    h += "<fieldset><legend>Jeux concernés</legend><div class='chips'>" + pts.map(id=>"<button type='button' class='chip' data-cg='"+id+"' aria-pressed='"+C.games.includes(id)+"'>"+G[id].icon+" "+G[id].name+"</button>").join("") + "</div></fieldset>";
+    h += "<fieldset><legend>Période du concours</legend><div class='grid2'><div class='f'><label class='l' for='kS'>Début</label><input type='date' id='kS' data-k='contest.start'></div><div class='f'><label class='l' for='kE'>Fin et désignation des gagnants</label><input type='date' id='kE' data-k='contest.end'></div></div></fieldset>";
+    h += "<fieldset><legend>Lots du classement</legend><div class='grid3'>" + ["1er","2e","3e"].map((r,i)=>"<div class='f'><label class='l'>"+r+"</label><input type='text' data-pod='"+i+"' value='"+esc(C.podium[i])+"' placeholder='"+esc(U().gains[5-i]||"")+"'></div>").join("") + "</div></fieldset>";
+    h += "<div class='grid2'><div class='f'><label class='l' for='kR'>Classement</label><select id='kR' data-k='contest.rankBy'><option value='personne'>Par personne</option><option value='equipe'>Par équipe</option><option value='service'>Par service</option><option value='magasin'>Par magasin / site</option></select></div>" +
+      "<div class='f'><label class='l' for='kP'>Parties par jour et par personne</label><input type='number' id='kP' min='1' max='50' data-k='contest.playsPerDay'></div></div>";
+    h += "<div class='adv'><div class='grid2'><div class='f'><label class='l' for='kN'>Affichage des noms</label><select id='kN' data-k='contest.names'><option value='pseudo'>Prénom + initiale (Camille R.)</option><option value='prenom'>Prénom seulement</option><option value='masque'>Masqué (Joueur 1, 2…)</option></select></div>" +
+      "<div class='f'><label class='l' for='kT'>En cas d'égalité</label><select id='kT' data-k='contest.tie'><option value='premier'>Le premier à avoir atteint le score</option><option value='departage'>Une partie de départage</option><option value='tirage'>Un tirage au sort entre ex æquo</option></select></div>" +
+      "<div class='f'><label class='l' for='kTop'>Nombre de gagnants</label><input type='number' id='kTop' min='1' max='100' data-k='contest.topN'></div></div></div>";
+    h += "<div class='tip ok'>🛡️ En mode concours, les scores sont recalculés par le serveur et chaque joueur doit être identifié. Nous vous conseillons la protection <strong>Renforcée</strong> à l'étape suivante.</div>";
+  }
+  return h + navButtons();
+}
+STEPS[4].after = function(){
+  document.querySelectorAll("[data-go-step]").forEach(b=>b.onclick=()=>go(+b.dataset.goStep));
+  document.querySelectorAll("[data-cg]").forEach(b=>b.onclick=()=>{ const a = S.contest.games, id = b.dataset.cg; a.includes(id) ? a.splice(a.indexOf(id),1) : a.push(id); render(); });
+  document.querySelectorAll("[data-pod]").forEach(el=>el.addEventListener("input", ()=>{ S.contest.podium[+el.dataset.pod] = el.value; save(); }));
+};
+
+/* ---------- Étape 6 : participation et anti-triche ---------- */
+function applyPreset(){
+  const p = PROTECT[S.access.preset]; if(!p) return;
+  S.access.logins = p.login.slice(); S.access.plays = p.plays;
+}
+function recommended(){
+  const value = S.lots.items.reduce((a,l)=>a + (+l.value||0)*(+l.qty||0), 0);
+  if(S.contest.on) return ["renforce","le mode concours est activé"];
+  if(value > 500 || S.lots.items.some(l=>+l.value >= 50)) return ["renforce","vos lots ont une valeur importante"];
+  if(S.lots.items.some(l=>l.name)) return ["standard","vous offrez des lots"];
+  return ["leger","sans lots, la simplicité prime"];
+}
+function stepAccess(){
+  const A = S.access, rec = recommended();
+  let h = "<h2>Participation et anti-triche</h2><p class='lead'>Vous décidez du niveau de contrôle. Pour le joueur, tout reste simple : jamais de mot de passe ni de compte à créer.</p>";
+  h += "<fieldset><legend>Niveau de protection</legend><div class='choices'>" +
+    Object.entries(PROTECT).map(([k,p])=>choice("prot",k,A.preset,p.icon,p.name+(k===rec[0]?" <span class='badge b-luck'>conseillé</span>":""),p.desc)).join("") +
+    choice("prot","perso",A.preset,"⚙️","Personnalisé","Je choisis moi-même les méthodes de connexion et les limites.") + "</div>" +
+    "<p class='help'>Conseil Kadolio : <strong>"+(PROTECT[rec[0]].name)+"</strong>, car "+rec[1]+".</p></fieldset>";
+  const showDetail = A.preset === "perso" || S.advanced;
+  h += "<fieldset><legend>Connexion du joueur"+(A.preset!=="perso"?" <span class='adv-tag'>selon le niveau choisi</span>":"")+"</legend>";
+  if(showDetail){
+    h += "<div class='choices'>" + Object.entries(LOGINS).map(([k,l])=>choice("login",k,A.logins,"",l[0],l[1],true)).join("") + "</div>";
+  } else {
+    h += "<p>" + A.logins.map(k=>"✓ "+LOGINS[k][0]).join("<br>") + "</p><p class='help'>Choisissez « Personnalisé » ou passez en mode Avancé pour modifier.</p>";
+  }
+  h += "</fieldset>";
+  h += "<fieldset><legend>Nombre de parties</legend>" + seg("data-plays", A.plays, [["1t","1 seule au total"],["1j","1 par jour"],["nj","Plusieurs par jour"],["illimite","Illimité"]]) +
+    (A.plays==="nj" ? "<div class='f' style='max-width:220px;margin-top:10px'><label class='l' for='pn'>Parties par jour</label><input type='number' id='pn' min='2' max='50' data-k='access.playsN'></div>" : "") +
+    "<p class='help'>"+({ "1t":"Idéal pour un tirage ou des lots de valeur.", "1j":"Le bon équilibre : on revient chaque jour.", "nj":"Pour les jeux d'adresse où l'on veut s'améliorer.", "illimite":"Seulement sans lots ou pour s'entraîner : à éviter avec des gains." })[A.plays]+"</p></fieldset>";
+  h += "<fieldset><legend>Informations demandées au joueur</legend><div class='chips'>" +
+    [["prenom","Prénom"],["nom","Nom"],["email","E-mail"],["tel","Téléphone"],["cp","Code postal"],["age","Date de naissance"]].map(([k,l])=>"<button type='button' class='chip' data-field='"+k+"' aria-pressed='"+!!A.fields[k]+"'>"+l+"</button>").join("") + "</div>" +
+    "<p class='help'>Ne demandez que le nécessaire : chaque champ en plus fait baisser la participation (RGPD : minimisation des données).</p>" +
+    "<label class='switch'><input type='checkbox' data-k='access.marketing'> <span class='sw' aria-hidden='true'></span> Proposer l'inscription à vos actualités (case non cochée par défaut)</label></fieldset>";
+  h += "<div class='adv'><fieldset><legend>Protections supplémentaires</legend>" +
+    "<label class='switch'><input type='checkbox' data-k='access.captcha'> <span class='sw' aria-hidden='true'></span> Protection anti-robots invisible</label>" +
+    "<label class='switch'><input type='checkbox' data-k='access.geo'> <span class='sw' aria-hidden='true'></span> Réserver aux joueurs présents sur place (scan du QR code en boutique)</label>" +
+    "<div class='f' style='max-width:220px'><label class='l' for='ma'>Âge minimum <small>(facultatif)</small></label><input type='number' id='ma' min='0' max='99' data-k='access.minAge' placeholder='—'></div></fieldset></div>";
+  h += "<div class='tip info'>Ce qui se fait de mieux, en restant simple : connexion en un clic (Google, Apple) ou code à usage unique par e-mail, sans mot de passe. Les jeux et les tirages sont calculés par le serveur, une personne = un compte, et les participations suspectes (même appareil, même réseau, rafales) sont signalées.</div>";
+  return h + navButtons("Voir le récapitulatif →");
+}
+STEPS[5].after = function(){
+  onChoices("prot", i=>{ S.access.preset = i.value; if(i.value !== "perso") applyPreset(); render(); });
+  onChoices("login", i=>{ const a = S.access.logins; if(i.checked){ if(i.value==="none") a.splice(0,a.length); else if(a.includes("none")) a.splice(a.indexOf("none"),1); a.push(i.value); } else a.splice(a.indexOf(i.value),1); S.access.preset = "perso"; render(); });
+  document.querySelectorAll("[data-plays]").forEach(b=>b.onclick=()=>{ S.access.plays = b.dataset.plays; render(); });
+  document.querySelectorAll("[data-field]").forEach(b=>b.onclick=()=>{ const k = b.dataset.field; S.access.fields[k] = !S.access.fields[k]; render(); });
+};
+
+/* ---------- Étape 7 : récapitulatif ---------- */
+function checks(){
+  const o = S.org, out = [];
+  out.push([!!o.name, "Nom de l'établissement", 0]);
+  out.push([!!o.univers, "Type d'organisation", 0]);
+  out.push([!!o.logo, "Logo ajouté", 0, true]);
+  out.push([o.photos.length>0, "Au moins une photo", 0, true]);
+  out.push([!!S.campaign.occasion, "Occasion choisie", 1]);
+  out.push([S.campaign.end >= S.campaign.start, "Dates cohérentes", 1]);
+  out.push([S.games.selected.length>0, "Au moins un jeu", 2]);
+  S.games.selected.filter(id=>G[id].type==="luck" && S.games.cfg[id]?.outcomes).forEach(id=>out.push([Math.abs(sumW(S.games.cfg[id].outcomes)-100)<0.05, "Chances de « "+gName(id)+" » égales à 100 %", 2]));
+  out.push([S.lots.items.some(l=>l.name && +l.qty>0), "Au moins un lot disponible", 3]);
+  if(S.contest.on) out.push([S.contest.podium.some(x=>x), "Lots du podium renseignés", 4]);
+  if(S.contest.on) out.push([!S.access.logins.includes("none"), "Joueurs identifiés pour le concours", 5]);
+  out.push([S.access.logins.length>0, "Méthode de participation", 5]);
+  return out;
+}
+function reglement(){
+  const o = S.org, c = S.campaign, C = S.contest;
+  const games = S.games.selected.map(id=>G[id].name).join(", ") || "—";
+  const lots = S.lots.items.filter(l=>l.name).map(l=>"- "+l.name+" ("+(l.qty||0)+" exemplaires)").join("\n") || "- —";
+  return "RÈGLEMENT (projet généré automatiquement — démo)\n\n" +
+    "Article 1 — Organisateur\n"+(o.name||"[Nom de l'organisateur]")+(o.address?", "+o.address:"")+" organise une opération « "+(c.occasion||"[occasion]")+" » du "+fmtDate(c.start)+" au "+fmtDate(c.end)+".\n\n" +
+    "Article 2 — Participation\nParticipation gratuite et sans obligation d'achat. "+({ "1t":"Une seule participation par personne.", "1j":"Une participation par personne et par jour.", "nj":S.access.playsN+" participations maximum par personne et par jour.", "illimite":"Nombre de participations illimité." })[S.access.plays]+(S.access.minAge?" Réservé aux personnes de "+S.access.minAge+" ans et plus.":"")+"\n\n" +
+    "Article 3 — Jeux\n"+games+". "+(C.on?"Mode concours : les participants sont classés selon leur meilleur score du "+fmtDate(C.start)+" au "+fmtDate(C.end)+" ; en cas d'égalité, "+({premier:"le premier à avoir atteint le score l'emporte",departage:"une partie de départage est organisée",tirage:"un tirage au sort départage les ex æquo"})[C.tie]+".":"Les gains des jeux de hasard sont attribués aléatoirement par le serveur dans la limite des stocks.")+"\n" +
+    "Probabilités : "+(S.games.selected.filter(id=>G[id].type==="luck").map(id=>{ const g = {}; (S.games.cfg[id]?.outcomes||[]).forEach(r=>{ const l = outLabel(r.lot); g[l] = r1((g[l]||0)+(+r.w||0)); }); return gName(id)+" : "+Object.entries(g).map(([l,w])=>l+" "+fmtNum(w)+" %").join(", "); }).join(" ; ") || "sans objet")+".\n\n" +
+    "Article 4 — Lots\n"+lots+(C.on&&C.podium.some(x=>x)?"\nClassement : "+C.podium.map((p,i)=>p?(i+1)+(i?"e":"er")+" : "+p:"").filter(Boolean).join(" ; "):"")+"\nLes lots sont à retirer dans un délai de "+S.lots.validity+" jours.\n\n" +
+    "Article 5 — Données personnelles\nDonnées collectées : "+(Object.entries(S.access.fields).filter(([,v])=>v).map(([k])=>({prenom:"prénom",nom:"nom",email:"e-mail",tel:"téléphone",cp:"code postal",age:"date de naissance"})[k]).join(", ")||"aucune")+". Responsable du traitement : l'organisateur. Kadolio agit comme sous-traitant.";
+}
+function stepSummary(){
+  const o = S.org, c = S.campaign, ck = checks(), missing = ck.filter(x=>!x[0] && !x[3]);
+  let h = "<h2>Récapitulatif</h2><p class='lead'>Vérifiez votre animation. Cliquez sur « Modifier » pour revenir à une étape.</p>";
+  h += "<ul class='check' style='margin-bottom:18px'>" + ck.map(([ok,t,st,opt])=>"<li class='"+(ok?"ok":opt?"opt":"ko")+"'>"+t+(ok?"":opt?" <span class='help'>(conseillé)</span>":" — <a href='#' data-goto='"+st+"'>compléter</a>")+"</li>").join("") + "</ul>";
+  const card = (t, st, items)=>"<div class='card'><h3>"+t+"<button type='button' data-goto='"+st+"'>Modifier</button></h3><ul>"+items.map(x=>"<li>"+x+"</li>").join("")+"</ul></div>";
+  h += "<div class='sum'>" +
+    card("Établissement",0,[esc(o.name||"—"), (UNIVERS[o.univers]?.label||"—"), o.source==="google"?"Importé depuis Google (exemple)":"Saisi manuellement", (o.photos.length)+" photo(s), logo "+(o.logo?"✓":"—")]) +
+    card("Occasion",1,[esc(c.occasion||"—"), "Du "+fmtDate(c.start)+" au "+fmtDate(c.end), ({un:"Un seul jeu",plusieurs:"Plusieurs jeux au choix",calendrier:"Calendrier"})[c.format], c.goals.length?c.goals.join(", "):"Objectifs non précisés"]) +
+    card("Jeux",2, S.games.selected.length ? S.games.selected.map(id=>G[id].icon+" "+G[id].name+" — "+LV_NAMES[S.games.cfg[id].level]) : ["—"]) +
+    card("Lots",3, S.lots.items.filter(l=>l.name).map(l=>esc(l.name)+" × "+(l.qty||0)).concat(["Retrait : "+({qr:"QR code",code:"code promo",email:"e-mail"})[S.lots.redeem]])) +
+    card("Concours",4, S.contest.on ? ["Activé sur : "+S.contest.games.map(id=>G[id].name).join(", "), "Jusqu'au "+fmtDate(S.contest.end), "Podium : "+(S.contest.podium.filter(Boolean).join(" / ")||"à compléter")] : ["Désactivé"]) +
+    card("Participation",5, ["Protection : "+(PROTECT[S.access.preset]?.name||"Personnalisée"), S.access.logins.map(k=>LOGINS[k][0]).join(", "), ({ "1t":"1 participation au total","1j":"1 par jour","nj":S.access.playsN+" par jour","illimite":"Illimité"})[S.access.plays]]) +
+    "</div>";
+  h += "<h3 style='margin-top:20px'>Règlement généré</h3><div class='reg'>"+esc(reglement())+"</div><p class='help'>Le règlement définitif est généré à votre nom au moment de la publication.</p>";
+  h += "<div class='nav'><button class='btn btn-ghost' type='button' data-go='-1'>← Précédent</button><div style='display:flex;gap:10px;flex-wrap:wrap'><button class='btn btn-ghost' type='button' id='reset'>Tout recommencer</button><button class='btn btn-primary' type='button' id='publish'"+(missing.length?" disabled title='Complétez les éléments obligatoires'":"")+">Publier mon animation</button></div></div>";
+  return h;
+}
+STEPS[6].after = function(){
+  document.querySelectorAll("[data-goto]").forEach(a=>a.onclick=e=>{ e.preventDefault(); go(+a.dataset.goto); });
+  document.getElementById("publish").onclick = ()=>{ document.getElementById("modal").classList.add("open"); document.getElementById("mClose").focus(); };
+  document.getElementById("reset").onclick = ()=>{ if(confirm("Effacer toute la configuration de démo ?")){ const adv = S.advanced; S = freshState(); S.advanced = adv; render(); } };
+};
+
+/* =========================================================
+   Aperçu en direct
+   ========================================================= */
+function renderPreview(){
+  const o = S.org, ph = document.getElementById("phone");
+  document.documentElement.style.setProperty("--brand", o.color || "#ff5a4e");
+  document.documentElement.style.setProperty("--brand2", o.color2 || "#ffb547");
+  ph.style.setProperty("--pfont", (FONTS[o.font]||FONTS.moderne)[1]);
+  const name = o.name || "Votre établissement", initial = esc((o.name||"K").trim().charAt(0).toUpperCase());
+  const occ = S.campaign.occasion, games = S.games.selected;
+  const title = games.length===1 ? gName(games[0]).replace(/^(La|Le|L')\s?/,"")+(occ?" · "+occ:"") : (S.campaign.format==="calendrier" ? "Le calendrier"+(occ?" "+occ:"") : (occ ? "Les jeux · "+occ : "Nos jeux"));
+  let h = "<div class='p-top'><div class='p-logo'>"+(o.logo?"<img alt='' src='"+o.logo+"'>":initial)+"</div><div><div class='p-name'>"+esc(name)+"</div><div class='p-sub'>"+(occ?esc(occ):"Animation")+(S.campaign.end?" · jusqu'au "+fmtDate(S.campaign.end):"")+"</div></div></div>";
+  h += "<div class='p-banner'>"+(o.photos[0]?"<img alt='' src='"+o.photos[0]+"'>":U().icon)+"</div><div class='p-body'>";
+  h += "<div class='p-title'>"+esc(title.charAt(0).toUpperCase()+title.slice(1))+"</div>";
+  if(S.contest.on && S.contest.games.length) h += "<div class='p-contest'>🏆 Concours jusqu'au "+fmtDate(S.contest.end)+(S.contest.podium[0]?" · 1er prix : "+esc(S.contest.podium[0]):"")+"</div>";
+  if(S.step === 5 && !S.access.logins.includes("none")){
+    h += "<div class='p-login'><b>Pour jouer, identifiez-vous</b>" + S.access.logins.filter(k=>k!=="invite").slice(0,4).map(k=>{
+      const lab = {google:"G  Continuer avec Google", apple:" Continuer avec Apple", microsoft:"⊞ Continuer avec Microsoft", facebook:"f  Continuer avec Facebook", emailcode:"✉️ Recevoir un code par e-mail", sms:"📱 Recevoir un code par SMS", sso:"🏢 Connexion entreprise"}[k];
+      return lab ? "<div class='p-lbtn"+(k==="apple"?" dark":"")+"'>"+lab+"</div>" : "";
+    }).join("") + "<div style='text-align:center;margin-top:4px;color:#888'>Sans mot de passe · 10 secondes</div></div>";
+  }
+  if(!games.length) h += "<div class='p-empty'>Vos jeux apparaîtront ici</div>";
+  else {
+    games.slice(0,4).forEach(id=>{ const cfg = S.games.cfg[id]||{level:1};
+      h += "<div class='p-game'><span class='gi'>"+G[id].icon+"</span><span>"+esc(gName(id))+"<small>"+(S.contest.on && S.contest.games.includes(id)?"🏆 Concours · ":"")+"Niveau "+LV_NAMES[cfg.level].toLowerCase()+"</small></span></div>"; });
+    if(games.length > 4) h += "<div class='help' style='text-align:center'>+ "+(games.length-4)+" autre(s) jeu(x)</div>";
+    h += "<div class='p-cta'>"+(games.length===1?esc(S.games.cfg[games[0]]?.button||"Jouer"):"Choisir un jeu")+"</div>";
+  }
+  const lot = S.lots.items.find(l=>l.name);
+  if(lot) h += "<div class='help' style='text-align:center;margin:0'>🎁 À gagner : "+esc(S.lots.items.filter(l=>l.name).slice(0,3).map(l=>l.name).join(", "))+"…</div>";
+  h += "</div><div class='p-foot'>"+esc(name)+" · Règlement · Confidentialité"+(o.address?"<br>"+esc(o.address):"")+"</div>";
+  ph.innerHTML = h;
+}
+function renderProgress(){
+  const ck = checks(), req = ck.filter(x=>!x[3]), ok = req.filter(x=>x[0]).length, p = Math.round(ok/req.length*100);
+  document.getElementById("pct").textContent = p + " %";
+  document.getElementById("progBar").style.width = p + "%";
+  const next = req.find(x=>!x[0]);
+  document.getElementById("progTxt").textContent = next ? "Prochaine étape : " + next[1].toLowerCase() : "Tout est prêt, vous pouvez publier.";
+}
+
+/* =========================================================
+   Démarrage
+   ========================================================= */
+document.getElementById("mSimple").onclick = ()=>{ S.advanced = false; render(); };
+document.getElementById("mAdv").onclick = ()=>{ S.advanced = true; render(); };
+document.getElementById("mClose").onclick = ()=>document.getElementById("modal").classList.remove("open");
+document.getElementById("modal").addEventListener("click", e=>{ if(e.target.id==="modal") e.currentTarget.classList.remove("open"); });
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getElementById("modal").classList.remove("open"); });
+render();
+</script>
+</body>
+</html>

@@ -194,6 +194,15 @@ ul.check li::before{content:"✓";position:absolute;left:0;top:0;width:21px;heig
 .zones-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:.85rem;color:var(--ink-2)}
 .zones-foot .warn{color:var(--coral-d)}
 .btn-link{background:none;border:0;color:var(--plum);font:600 .85rem var(--body);cursor:pointer;text-decoration:underline;padding:0}
+/* Interrupteur */
+.switch{display:inline-flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;margin:4px 0 14px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .sw{width:46px;height:26px;border-radius:999px;background:#d8d1c8;position:relative;transition:background .2s;flex:none}
+.switch .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked + .sw{background:var(--mint)}
+.switch input:checked + .sw::after{transform:translateX(20px)}
+.switch input:focus-visible + .sw{outline:3px solid var(--plum);outline-offset:2px}
+.board.off{opacity:.35;filter:grayscale(1)}
 /* Pour qui */
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
 .who-c{padding:22px}
@@ -276,6 +285,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+[hidden]{display:none!important}
+.cta-config{margin:28px auto 8px;max-width:760px;background:#fff;border:1px solid var(--line, #ece4da);border-radius:18px;padding:20px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;text-align:left}
+.cta-config p{margin:0;flex:1 1 320px}
 </style>
 </head>
 <body>
@@ -307,9 +319,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <p class="lead">Calendriers de l'Avent, roues, cartes à gratter, quiz, jeux-concours : Kadolio prépare votre animation en 5 minutes grâce à l'IA, à votre nom et à vos couleurs. Votre public joue sur son téléphone via un lien ou un QR code, sans application. Vous suivez tout, jusqu'à l'utilisation des gains.</p>
       <div class="ctas">
         <a class="btn btn-primary" href="#liste">Rejoindre la liste d'attente</a>
-        <a class="btn btn-ghost" href="#jeux">Essayer les démos</a>
+        <a class="btn btn-ghost" href="creer.html">Créer mon animation (démo)</a>
       </div>
-      <small>Lancement prévu au printemps 2027 · Démos jouables ci-dessous, sans inscription</small>
+      <small>Lancement prévu au printemps 2027 · <a href="#jeux">Démos jouables</a> sans inscription</small>
     </div>
 
     <div class="phone" aria-label="Démonstration : calendrier d'une boulangerie">
@@ -369,6 +381,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <span class="themes-l">Votre univers :</span>
       <div class="themes-list" id="themes"></div>
     </div>
+    <div class="themes" role="group" aria-label="Choisissez le niveau de difficulté" hidden>
+      <span class="themes-l">Niveau :</span>
+      <div class="themes-list" id="levels"></div>
+    </div>
 
     <div class="games">
       <!-- Roue -->
@@ -383,7 +399,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
         </div>
         <button class="btn btn-primary" id="spin" type="button">Tourner la roue</button>
         <div class="result" id="wheelResult" aria-live="polite"></div>
-        <details class="zones" id="zones">
+        <details class="zones" id="zones" hidden>
           <summary>⚙️ Paramétrer les zones</summary>
           <div class="zones-head">
             <label for="zoneCount">Nombre de zones</label>
@@ -458,7 +474,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="card game">
         <span class="badge soon">Bientôt</span>
         <h3>Le chrono parfait</h3>
-        <p>Arrêtez le chrono à <strong>10,00 secondes</strong> pile. Le compteur disparaît après 3 secondes…</p>
+        <p id="chronoText"></p>
         <div class="stage">
           <div class="chrono" id="chrono" aria-live="off">0,00</div>
           <button class="btn btn-primary" id="chronoBtn" type="button">Démarrer</button>
@@ -471,7 +487,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="card game">
         <span class="badge soon">Bientôt</span>
         <h3>Le memory des produits</h3>
-        <p>Retrouvez les paires en 10 coups maximum.</p>
+        <p id="memText"></p>
         <div class="stage">
           <div class="mem" id="mem" role="group" aria-label="Jeu de memory"></div>
           <button class="btn btn-ghost" id="memReset" type="button">Mélanger</button>
@@ -510,12 +526,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       </div>
     </div>
 
+    <div class="cta-config">
+      <p><strong>Tout se règle à votre façon :</strong> jeux, niveau de difficulté, gains et chances de gagner, parties perdantes, textes, objets, mode concours, contrôle des participants.</p>
+      <a class="btn btn-primary" href="creer.html">Essayer l'assistant de création →</a>
+    </div>
+
     <!-- Mode concours -->
     <div class="card contest" id="concours">
       <div>
-        <span class="eyebrow">Mode concours</span>
+        <span class="eyebrow">Mode concours · jeux à points</span>
         <h2 style="font-size:clamp(1.5rem,3vw,2rem)">Le meilleur score gagne</h2>
-        <p>Chaque jeu d'adresse peut devenir un <strong>concours avec classement</strong> : les participants rejouent pour améliorer leur score pendant une semaine ou un mois, et les meilleurs remportent les lots à la fin.</p>
+        <p>Option à activer ou non pour chaque animation. Les <strong>jeux à points</strong> (jeu d'adresse, memory, chrono, quiz chronométré) deviennent alors un concours avec classement : les participants rejouent pour améliorer leur score pendant une semaine ou un mois, et les meilleurs remportent les lots à la fin. Les jeux de hasard (roue, grattage, cadeau) restent en gain immédiat.</p>
+        <label class="switch" hidden><input type="checkbox" id="contestToggle" checked> <span class="sw" aria-hidden="true"></span> <span id="contestState">Mode concours activé</span></label>
         <ul class="check">
           <li>Classement propre à votre organisation : seuls vos clients, vos salariés ou vos adhérents y figurent</li>
           <li>Classement en direct, par personne, par équipe, par service ou par magasin</li>
@@ -773,7 +795,7 @@ const THEMES = [
     quiz:["Quelle fève trouve-t-on traditionnellement dans la galette des rois ?",[["Une pièce d'or",0],["Une petite figurine",1],["Une amande caramélisée",0]],"une petite figurine"],
     chest:["1987","la boulangerie a ouvert en","🥐","un croissant offert aujourd'hui"],
     gift:[["☕","un café offert"],["🍪","un cookie offert"],["🏷️","−10 % sur votre achat"]],
-    mem:["🥐","🥖","🍰","🧁","🍪","☕"],
+    mem:["🥐","🥖","🍰","🧁","🍪","☕","🥨","🍩"],
     price:["🥖🥐🥐🍰","notre « panier du dimanche »",18.40,5,40,0.5],
     catch:["🥐","🪨","🧺","croissants","cailloux","Attrape les croissants","une viennoiserie offerte"],
     board:["Tournoi des croissants",["Galette géante","Boîte de macarons","6 croissants"]] },
@@ -783,7 +805,7 @@ const THEMES = [
     quiz:["Quelle fleur offre-t-on traditionnellement le 1er mai en France ?",[["La rose",0],["Le muguet",1],["La tulipe",0]],"le muguet"],
     chest:["1998","la boutique a ouvert en","🌹","une rose offerte aujourd'hui"],
     gift:[["🌹","une rose offerte"],["🪴","une plante grasse offerte"],["🏷️","−10 % sur votre bouquet"]],
-    mem:["🌹","🌷","🌻","🌸","💐","🪴"],
+    mem:["🌹","🌷","🌻","🌸","💐","🪴","🌼","🌺"],
     price:["💐🌹🌹🪴","notre bouquet de saison",34.90,10,60,0.5],
     catch:["🌷","🐛","🧺","tulipes","chenilles","Attrape les tulipes","une rose offerte"],
     board:["Tournoi des tulipes",["Bouquet XL","Orchidée","Bouquet de saison"]] },
@@ -793,7 +815,7 @@ const THEMES = [
     quiz:["De quelle ville vient la pizza margherita ?",[["Rome",0],["Milan",0],["Naples",1]],"Naples"],
     chest:["2012","le restaurant a ouvert en","🍰","un dessert offert aujourd'hui"],
     gift:[["☕","un café offert"],["🍰","un dessert offert"],["🥤","une boisson offerte"]],
-    mem:["🍕","🍝","🥗","🍰","☕","🍔"],
+    mem:["🍕","🍝","🥗","🍰","☕","🍔","🍣","🥘"],
     price:["🍝🥗🍰☕","notre menu du midi",21.50,8,45,0.5],
     catch:["🍕","🌶️","🍽️","parts de pizza","piments","Attrape les pizzas","un dessert offert"],
     board:["Tournoi des gourmands",["Repas pour 2","Brunch offert","Dessert maison"]] },
@@ -803,7 +825,7 @@ const THEMES = [
     quiz:["Quel pays est le premier producteur mondial de lin textile ?",[["La France",1],["La Chine",0],["L'Inde",0]],"la France"],
     chest:["2015","la boutique a ouvert en","👜","un tote bag offert aujourd'hui"],
     gift:[["👜","un tote bag offert"],["🧦","une paire de chaussettes"],["🏷️","−10 % sur votre achat"]],
-    mem:["👗","👠","👜","🧣","🕶️","👒"],
+    mem:["👗","👠","👜","🧣","🕶️","👒","👟","🧥"],
     price:["👗👜🧣","notre tenue de la semaine",89,30,200,1],
     catch:["👜","🧦","🛍️","sacs","chaussettes trouées","Attrape les sacs","un accessoire offert"],
     board:["Défi shopping",["Bon d'achat 100 €","Sac en cuir","Bon d'achat 30 €"]] },
@@ -813,7 +835,7 @@ const THEMES = [
     quiz:["Quel indice de crème solaire protège le plus ?",[["SPF 15",0],["SPF 30",0],["SPF 50",1]],"SPF 50"],
     chest:["2010","l'institut a ouvert en","💅","une pose de vernis offerte"],
     gift:[["🧴","un échantillon de soin"],["💅","une pose de vernis offerte"],["🏷️","−15 % sur un soin"]],
-    mem:["💅","💄","🧴","🪞","🌸","🧖"],
+    mem:["💅","💄","🧴","🪞","🌸","🧖","🛁","🧼"],
     price:["💅🧴💄","notre forfait mains et vernis",39,15,80,0.5],
     catch:["💄","🌵","👜","rouges à lèvres","cactus","Attrape les rouges à lèvres","un échantillon offert"],
     board:["Défi beauté",["Soin visage complet","Coffret de soins","Pose de vernis"]] },
@@ -823,7 +845,7 @@ const THEMES = [
     quiz:["Qui a écrit « Le Petit Prince » ?",[["Jules Verne",0],["Antoine de Saint-Exupéry",1],["Victor Hugo",0]],"Antoine de Saint-Exupéry"],
     chest:["1979","la librairie a ouvert en","🔖","un marque-page collector offert"],
     gift:[["🔖","un marque-page collector"],["📖","un livre de poche"],["🏷️","−10 % sur votre achat"]],
-    mem:["📚","📖","✏️","🖋️","🔖","📰"],
+    mem:["📚","📖","✏️","🖋️","🔖","📰","📕","🖍️"],
     price:["📚📖🔖","notre sélection de la rentrée",42.50,10,80,0.5],
     catch:["📖","💧","🎒","livres","gouttes d'eau","Attrape les livres","un marque-page offert"],
     board:["Tournoi des lecteurs",["Bon d'achat 50 €","Coffret BD","Livre au choix"]] },
@@ -833,7 +855,7 @@ const THEMES = [
     quiz:["Combien de jours de congés payés acquiert-on par mois travaillé en France ?",[["2 jours",0],["2,5 jours",1],["3 jours",0]],"2,5 jours"],
     chest:["2004","l'entreprise a été fondée en","🎟️","une place de cinéma offerte"],
     gift:[["🎟️","une place de cinéma"],["🍫","une boîte de chocolats"],["🎁","un chèque cadeau de 10 €"]],
-    mem:["🎟️","🎁","🍿","🎳","🎬","🏖️"],
+    mem:["🎟️","🎁","🍿","🎳","🎬","🏖️","🎤","🎮"],
     price:["🍿🎬🥤","la sortie ciné pour 2 au tarif CSE",15.80,5,40,0.1],
     catch:["🎁","⏰","🛒","cadeaux","réveils du lundi","Attrape les cadeaux","un chèque cadeau"],
     board:["Tournoi inter-services",["Box week-end","Panier gourmand","2 places de ciné"]] },
@@ -843,12 +865,16 @@ const THEMES = [
     quiz:["Combien de joueurs une équipe de football aligne-t-elle sur le terrain ?",[["10",0],["11",1],["12",0]],"11"],
     chest:["1946","le club a été fondé en","🧣","une écharpe du club offerte"],
     gift:[["🧣","une écharpe du club"],["🎟️","une place pour le prochain match"],["⚽","un ballon du club"]],
-    mem:["⚽","🏆","👟","🧤","🥅","📣"],
+    mem:["⚽","🏆","👟","🧤","🥅","📣","🏅","🎽"],
     price:["👕🧣⚽","le pack supporter",49,15,100,0.5],
     catch:["⚽","🟥","🥅","ballons","cartons rouges","Attrape les ballons","une écharpe du club"],
     board:["Tournoi des supporters",["Maillot dédicacé","Ballon signé","Écharpe du club"]] }
 ];
 let T = THEMES[0];
+let LEVEL = "moyen";
+const LV = {facile:0, moyen:1, difficile:2};
+const byLevel = arr => arr[LV[LEVEL]];
+const fmtNum = v => String(v).replace(".", ",");
 const themeListeners = [];
 const onTheme = fn => { themeListeners.push(fn); };
 const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
@@ -868,6 +894,18 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
     });
     box.appendChild(b);
   });
+  const lv = document.getElementById("levels");
+  [["facile","🙂 Facile"],["moyen","😐 Moyen"],["difficile","😤 Difficile"]].forEach(([id, txt])=>{
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.id = id; b.textContent = txt;
+    b.setAttribute("aria-pressed", id === LEVEL ? "true" : "false");
+    b.addEventListener("click", ()=>{
+      LEVEL = id;
+      lv.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", c.dataset.id === id ? "true" : "false"));
+      themeListeners.forEach(fn=>fn(T));
+    });
+    lv.appendChild(b);
+  });
 })();
 
 /* ---------- Roue (zones paramétrables) ---------- */
@@ -886,10 +924,10 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
     for(let i=0;i<half;i++) gains.push(T.gains[i % T.gains.length]);
     const gw = gains.map((_,i)=>GAIN_W[i % GAIN_W.length]);
     const gSum = gw.reduce((a,b)=>a+b,0);
-    const z = [];
+    const z = [], winShare = byLevel([60,40,20]);
     for(let i=0;i<half;i++){
-      z.push({label:gains[i], win:true, p: Math.round(40*gw[i]/gSum*10)/10});
-      z.push({label:LOSE_LABELS[i % LOSE_LABELS.length], win:false, p: Math.round(60/half*10)/10});
+      z.push({label:gains[i], win:true, p: Math.round(winShare*gw[i]/gSum*10)/10});
+      z.push({label:LOSE_LABELS[i % LOSE_LABELS.length], win:false, p: Math.round((100-winShare)/half*10)/10});
     }
     fix100(z); return z;
   }
@@ -976,7 +1014,7 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
         out = document.getElementById("scratchResult"), btn = document.getElementById("scratchReveal"),
         big = document.getElementById("scratchBig"), small = document.getElementById("scratchSmall");
   const ctx = c.getContext("2d");
-  let done = false, drawing = false;
+  let done = false, drawing = false, win = true;
   function paint(){
     const r = box.getBoundingClientRect(), dpr = window.devicePixelRatio||1;
     c.width = r.width*dpr; c.height = r.height*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -987,14 +1025,15 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
     ctx.fillText("Grattez ici ✨", r.width/2, r.height/2+6);
   }
   function setup(){
-    done = false; big.textContent = T.scratch[0]; small.textContent = T.scratch[1];
+    done = false; win = Math.random() < byLevel([.7,.45,.2]);
+    big.textContent = win ? T.scratch[0] : "Perdu"; small.textContent = win ? T.scratch[1] : "retentez votre chance demain";
     c.style.transition = "none"; c.style.opacity = 1; c.style.pointerEvents = "auto";
     btn.disabled = false; out.textContent = "Grattez avec le doigt ou la souris."; paint();
   }
   function finish(){
     if(done) return; done = true;
     c.style.transition = "opacity .4s"; c.style.opacity = 0; c.style.pointerEvents = "none";
-    out.textContent = "Gagné : " + T.scratch[0] + " " + T.scratch[1] + " 🎉"; btn.disabled = true;
+    out.textContent = win ? "Gagné : " + T.scratch[0] + " " + T.scratch[1] + " 🎉" : "Pas de gain cette fois. À demain !"; btn.disabled = true;
   }
   function pos(e){ const r = c.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
   function scratch(e){
@@ -1020,13 +1059,26 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
 /* ---------- Quiz ---------- */
 (function(){
   const q = document.getElementById("quiz"), out = document.getElementById("quizResult");
+  let timer = 0;
   function setup(){
-    out.textContent = "";
+    clearInterval(timer); out.textContent = "";
     q.innerHTML = "<div class='q'></div>";
     q.firstChild.textContent = T.quiz[0];
-    T.quiz[1].forEach(([txt, ok])=>{
+    let answers = T.quiz[1];
+    if(LEVEL === "facile"){ const bad = answers.findIndex(a=>!a[1]); answers = answers.filter((_,i)=>i !== bad); }
+    if(LEVEL === "difficile"){
+      let left = 10; out.textContent = "⏱️ " + left + " s pour répondre";
+      timer = setInterval(()=>{
+        left--; if(left > 0){ out.textContent = "⏱️ " + left + " s pour répondre"; return; }
+        clearInterval(timer);
+        q.querySelectorAll("button").forEach(x=>{ x.disabled = true; if(x.dataset.ok==="1") x.classList.add("ok"); });
+        out.textContent = "Temps écoulé ! La bonne réponse : " + T.quiz[2] + ".";
+      }, 1000);
+    }
+    answers.forEach(([txt, ok])=>{
       const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.dataset.ok = ok;
       b.addEventListener("click", ()=>{
+        clearInterval(timer);
         q.querySelectorAll("button").forEach(x=>{ x.disabled = true; if(x.dataset.ok==="1") x.classList.add("ok"); });
         if(ok){ out.textContent = "Bravo ! Une surprise vous attend demain."; }
         else { b.classList.add("ko"); out.textContent = "Presque ! La bonne réponse : " + T.quiz[2] + "."; }
@@ -1046,7 +1098,10 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
   function setup(){
     open = false; chest.textContent = "🧰"; out.textContent = ""; btn.disabled = false;
     inputs.forEach(x=>{ x.value = ""; x.disabled = false; });
-    hint.innerHTML = "Indice démo : " + T.chest[1] + " <strong>" + T.chest[0] + "</strong>.";
+    hint.innerHTML = byLevel([
+      "Le code du jour est <strong>" + T.chest[0] + "</strong>.",
+      "Indice : " + T.chest[1] + " <strong>" + T.chest[0] + "</strong>.",
+      "Le code n'est affiché que sur place. <em>(Démo : " + T.chest[1] + " " + T.chest[0] + ".)</em>"]);
   }
   inputs.forEach((inp,i)=>{
     inp.addEventListener("input", ()=>{
@@ -1090,9 +1145,10 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
     taps++; dots[taps-1].classList.add("on");
     gift.classList.remove("wiggle"); void gift.offsetWidth; gift.classList.add("wiggle");
     if(taps < 5){ out.textContent = ["Ça bouge…","Le papier se déchire…","Encore un peu…","Plus qu'une !"][taps-1]; return; }
+    reset.hidden = false; gift.setAttribute("aria-label", "Cadeau ouvert");
+    if(Math.random() >= byLevel([.8,.55,.3])){ gift.textContent = "💨"; out.textContent = "Le paquet est vide… Retentez demain !"; return; }
     const p = T.gift[Math.floor(Math.random()*T.gift.length)];
-    gift.textContent = p[0]; gift.setAttribute("aria-label", "Cadeau ouvert");
-    out.textContent = "Gagné : " + p[1] + " 🎉"; reset.hidden = false;
+    gift.textContent = p[0]; out.textContent = "Gagné : " + p[1] + " 🎉";
   });
   reset.addEventListener("click", setup);
   onTheme(setup); setup();
@@ -1100,12 +1156,19 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
 
 /* ---------- Chrono parfait ---------- */
 (function(){
-  const disp = document.getElementById("chrono"), btn = document.getElementById("chronoBtn"), out = document.getElementById("chronoResult");
+  const disp = document.getElementById("chrono"), btn = document.getElementById("chronoBtn"), out = document.getElementById("chronoResult"),
+        text = document.getElementById("chronoText");
   let state = "idle", t0 = 0, raf = 0;
+  const hideAt = () => byLevel([5,3,1]), tol = () => byLevel([.3,.1,.05]);
+  function setup(){
+    cancelAnimationFrame(raf); state = "idle"; btn.textContent = "Démarrer"; out.textContent = "";
+    disp.classList.remove("hidden-time"); disp.textContent = "0,00";
+    text.innerHTML = "Arrêtez le chrono à <strong>10,00 secondes</strong> pile, à ±" + fmtNum(tol().toFixed(2)) + " s près. Le compteur disparaît après " + hideAt() + " seconde" + (hideAt() > 1 ? "s" : "") + "…";
+  }
   const fmt = s => s.toFixed(2).replace(".", ",");
   function tick(){
     const s = (performance.now() - t0) / 1000;
-    if(s < 3){ disp.textContent = fmt(s); }
+    if(s < hideAt()){ disp.textContent = fmt(s); }
     else { disp.textContent = "?,??"; disp.classList.add("hidden-time"); }
     raf = requestAnimationFrame(tick);
   }
@@ -1114,8 +1177,8 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
       cancelAnimationFrame(raf);
       const s = (performance.now() - t0) / 1000, d = Math.abs(s - 10);
       disp.classList.remove("hidden-time"); disp.textContent = fmt(s);
-      out.textContent = d <= 0.10 ? "Incroyable : " + fmt(s) + " s. Gagné ! 🎉"
-                     : d <= 0.50 ? "Presque ! " + fmt(s) + " s (gagné à ±0,10 s près)."
+      out.textContent = d <= tol() ? "Bravo : " + fmt(s) + " s. Gagné ! 🎉"
+                     : d <= 0.50 ? "Presque ! " + fmt(s) + " s (il fallait être à ±" + fmtNum(tol().toFixed(2)) + " s)."
                      : fmt(s) + " s… Il fallait 10,00 s. Réessayez !";
       state = "done"; btn.textContent = "Rejouer";
     } else {
@@ -1123,15 +1186,19 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
       t0 = performance.now(); state = "running"; btn.textContent = "Stop !"; tick();
     }
   });
+  onTheme(setup); setup();
 })();
 
 /* ---------- Memory ---------- */
 (function(){
-  const grid = document.getElementById("mem"), out = document.getElementById("memResult"), reset = document.getElementById("memReset");
-  let first = null, lock = false, moves = 0, found = 0;
+  const grid = document.getElementById("mem"), out = document.getElementById("memResult"), reset = document.getElementById("memReset"),
+        text = document.getElementById("memText");
+  let first = null, lock = false, moves = 0, found = 0, items = [], maxMoves = 10;
   function deal(){
     grid.innerHTML = ""; first = null; lock = false; moves = 0; found = 0; out.textContent = "";
-    const deck = [...T.mem, ...T.mem].sort(()=>Math.random() - .5);
+    items = T.mem.slice(0, byLevel([4,6,8])); maxMoves = byLevel([8,10,14]);
+    text.textContent = "Retrouvez les " + items.length + " paires en " + maxMoves + " coups maximum.";
+    const deck = [...items, ...items].sort(()=>Math.random() - .5);
     deck.forEach((em, i)=>{
       const b = document.createElement("button"); b.type = "button";
       b.textContent = em; b.dataset.v = em; b.setAttribute("aria-label", "Carte " + (i+1) + ", cachée");
@@ -1145,7 +1212,7 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
     moves++;
     if(first.dataset.v === b.dataset.v){
       first.classList.add("found"); b.classList.add("found"); first = null; found++;
-      if(found === T.mem.length) out.textContent = "Toutes les paires en " + moves + " coups ! " + (moves <= 10 ? "Gagné 🎉" : "Il fallait 10 coups ou moins : réessayez !");
+      if(found === items.length) out.textContent = "Toutes les paires en " + moves + " coups ! " + (moves <= maxMoves ? "Gagné 🎉" : "Il fallait " + maxMoves + " coups ou moins : réessayez !");
       else out.textContent = "Bien vu ! (" + moves + " coups)";
     } else {
       lock = true; const a = first; first = null;
@@ -1161,21 +1228,23 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
   const range = document.getElementById("priceRange"), disp = document.getElementById("priceOut"),
         btn = document.getElementById("priceBtn"), out = document.getElementById("priceResult"),
         basket = document.getElementById("priceBasket"), text = document.getElementById("priceText");
-  let tries = 3;
+  let tries = 3, maxTries = 3, tolEur = 1;
+  const plural = n => n + " essai" + (n > 1 ? "s" : "");
   function setup(){
     const [em, label, , min, max, step] = T.price;
+    maxTries = byLevel([5,3,2]); tolEur = byLevel([3,1,.5]);
     basket.textContent = em;
-    text.textContent = "Combien coûte " + label + " ? Trois essais pour trouver à 1 € près.";
+    text.textContent = "Combien coûte " + label + " ? " + plural(maxTries) + " pour trouver à " + fmtNum(tolEur) + " € près.";
     range.min = min; range.max = max; range.step = step;
     range.value = Math.round(((min+max)/2)/step)*step; range.disabled = false;
-    disp.textContent = fmtEur(+range.value); tries = 3; btn.textContent = "Valider (3 essais)"; out.textContent = "";
+    disp.textContent = fmtEur(+range.value); tries = maxTries; btn.textContent = "Valider (" + plural(maxTries) + ")"; out.textContent = "";
   }
   range.addEventListener("input", ()=>{ disp.textContent = fmtEur(+range.value); });
   btn.addEventListener("click", ()=>{
     const target = T.price[2];
     if(tries <= 0){ setup(); return; }
     const v = +range.value; tries--;
-    if(Math.abs(v - target) <= 1){
+    if(Math.abs(v - target) <= tolEur){
       out.textContent = "Bravo ! C'est " + fmtEur(target) + ". Gagné 🎉"; tries = 0;
     } else if(tries > 0){
       out.textContent = (v < target ? "C'est plus ! " : "C'est moins ! ") + tries + " essai" + (tries > 1 ? "s" : "") + " restant" + (tries > 1 ? "s" : "") + ".";
@@ -1190,7 +1259,13 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
 
 /* ---------- Classement (mode concours) ---------- */
 const Board = (function(){
-  const list = document.getElementById("boardList"), title = document.getElementById("boardTitle");
+  const list = document.getElementById("boardList"), title = document.getElementById("boardTitle"),
+        toggle = document.getElementById("contestToggle"), state = document.getElementById("contestState"),
+        board = list.closest(".board");
+  toggle.addEventListener("change", ()=>{
+    state.textContent = toggle.checked ? "Mode concours activé" : "Mode concours désactivé : gain immédiat uniquement";
+    board.classList.toggle("off", !toggle.checked);
+  });
   const players = [["Camille R.",17],["Lucas M.",15],["Inès B.",14],["Thomas D.",12],["Sarah L.",11],["Hugo P.",9],["Léa K.",8]];
   let best = null;
   function render(){
@@ -1207,7 +1282,10 @@ const Board = (function(){
     }).join("");
   }
   onTheme(()=>{ best = null; render(); }); render();
-  return { submit(score){ if(best === null || score > best){ best = score; } render(); } };
+  return {
+    enabled: () => toggle.checked,
+    submit(score){ if(!toggle.checked) return; if(best === null || score > best){ best = score; } render(); }
+  };
 })();
 
 /* ---------- Jeu d'adresse (attrape les objets) ---------- */
@@ -1228,7 +1306,7 @@ const Board = (function(){
   function setup(){
     const [good, bad, , goodN, badN, t] = T.catch;
     title.textContent = t;
-    text.textContent = "15 secondes pour attraper un maximum de " + goodN + " " + good + " en évitant les " + badN + " " + bad + ". 10 points = gagné !";
+    text.textContent = "15 secondes pour attraper un maximum de " + goodN + " " + good + " en évitant les " + badN + " " + bad + ". " + byLevel([6,10,15]) + " points = gagné !";
     if(!playing){ out.textContent = ""; size(); idle(); }
   }
   function frame(now){
@@ -1239,7 +1317,7 @@ const Board = (function(){
     if(keys.ArrowLeft) bx -= 7*dt; if(keys.ArrowRight) bx += 7*dt;
     bx = Math.max(18, Math.min(W-18, bx));
     spawn -= dt;
-    if(spawn <= 0){ items.push({x: 16 + Math.random()*(W-32), y: -20, v: 2.2 + Math.random()*1.6, bad: Math.random() < .25}); spawn = 26; }
+    if(spawn <= 0){ items.push({x: 16 + Math.random()*(W-32), y: -20, v: (2.2 + Math.random()*1.6) * byLevel([.8,1,1.3]), bad: Math.random() < byLevel([.15,.25,.35])}); spawn = 26; }
     ctx.clearRect(0,0,W,H);
     ctx.font = "26px serif"; ctx.textAlign = "center";
     items.forEach(it=>{
@@ -1252,8 +1330,9 @@ const Board = (function(){
     ctx.fillText("Score : " + score, 10, 22); ctx.textAlign = "right"; ctx.fillText(left.toFixed(1).replace(".", ",") + " s", W-10, 22);
     if(left <= 0){
       playing = false; btn.disabled = false; btn.textContent = "Rejouer";
-      idle(score >= 10 ? "Gagné ! 🎉" : "Fin de partie");
-      out.textContent = (score >= 10 ? score + " points : gagné, " + T.catch[6] + " ! 🎉" : score + " points. Il en faut 10, réessayez !") + " Votre score est ajouté au classement du mode concours.";
+      const goal = byLevel([6,10,15]);
+      idle(score >= goal ? "Gagné ! 🎉" : "Fin de partie");
+      out.textContent = (score >= goal ? score + " points : gagné, " + T.catch[6] + " ! 🎉" : score + " points. Il en faut " + goal + ", réessayez !") + (Board.enabled() ? " Votre score est ajouté au classement du mode concours." : "");
       Board.submit(Math.max(0, score));
       return;
     }
