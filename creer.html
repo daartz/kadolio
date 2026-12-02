@@ -195,6 +195,15 @@ body.advanced .adv-grid{display:grid}
 .side .mini{margin-top:16px}
 .prog{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin:6px 0 4px}
 .prog span{display:block;height:100%;background:var(--mint);width:0;transition:width .3s}
+.occg{margin-bottom:12px}
+.occl{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-bottom:6px}
+.habill{background:#fffdfa;border:1px solid var(--line)!important;border-radius:14px;padding:16px!important}
+.styles{display:flex;gap:10px;flex-wrap:wrap}
+.stile{border:2px solid var(--line);background:#fff;border-radius:14px;padding:7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.84rem;font-weight:600;width:124px}
+.stile.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(31,27,46,.08)}
+.swt{width:100%;height:64px;border-radius:10px;display:block}
+.p-banner{overflow:hidden}
+.p-ico{position:relative;z-index:2;background:rgba(255,255,255,.92);width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:2rem;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .modal{position:fixed;inset:0;background:rgba(31,27,46,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
 .modal.open{display:flex}
 .modal .box{background:#fff;border-radius:18px;max-width:520px;width:100%;padding:26px}
@@ -251,6 +260,7 @@ body.advanced .adv-grid{display:grid}
   </div>
 </div>
 
+<script src="theme.js"></script>
 <script>
 /* =========================================================
    Données de référence
@@ -271,6 +281,7 @@ const GAMES = [
   {id:"roue", icon:"🎡", name:"La roue des cadeaux", type:"luck", desc:"Un tour de roue, un gain immédiat… ou pas."},
   {id:"grattage", icon:"🪙", name:"La carte à gratter", type:"luck", desc:"On gratte pour découvrir son gain."},
   {id:"cadeau", icon:"🎁", name:"Le cadeau à déballer", type:"luck", desc:"Cinq tapes pour ouvrir le paquet."},
+  {id:"jackpot", icon:"🎰", name:"Le jackpot", type:"luck", desc:"Trois rouleaux : trois symboles identiques, c'est gagné."},
   {id:"coffre", icon:"🧰", name:"Le coffre à code", type:"luck", desc:"Le code est à trouver sur place."},
   {id:"quiz", icon:"❓", name:"Le quiz", type:"points", desc:"Des questions sur votre métier."},
   {id:"chrono", icon:"⏱️", name:"Le chrono parfait", type:"points", desc:"S'arrêter pile à 10,00 s."},
@@ -284,6 +295,7 @@ const LEVELS = {
   roue:{win:[60,40,20], zones:[8,12,16]},
   grattage:{win:[70,45,20]},
   cadeau:{win:[80,55,30]},
+  jackpot:{win:[50,30,15]},
   coffre:{hint:["Code affiché en clair","Indice simple","Code uniquement sur place"]},
   quiz:{answers:[2,3,4], time:[0,20,10], questions:[3,5,8], pass:[2,3,6]},
   chrono:{tol:[0.3,0.1,0.05], hide:[5,3,1]},
@@ -292,7 +304,117 @@ const LEVELS = {
   attrape:{goal:[6,10,15], speed:[0.8,1,1.3], badPct:[15,25,35]}
 };
 const LV_NAMES = ["Facile","Moyen","Difficile"];
-const OCCASIONS = ["Noël / Avent","Saint-Valentin","Pâques","Fête des mères","Fête des pères","Soldes","Rentrée","Halloween","Black Friday","Anniversaire","Fête locale","Toute l'année"];
+/* Occasions : groupe, icône, objets des jeux et styles d'habillage (motif, décor animé, couleurs, forme des cases) */
+const OCC_GROUPS = ["Fin et début d'année","Hiver et printemps","Été et automne","Fêtes religieuses et culturelles","Commerce et organisation"];
+const OCC = [
+  {n:"Noël / Avent", from:"12-01", to:"12-24", i:"🎄", g:0, cal:"Le calendrier de l'Avent", days:24, good:"🎁", bad:"🧊", mem:"🎄 🎅 ⛄ 🎁 ⭐ 🦌 🔔 🍪", st:[
+    {name:"Traditionnel", m:"🎄 boule:#c62828 ⭐ boule:#c9a227", f:"❄️", c:["#c62828","#2e7d32"], cell:"boule"},
+    {name:"Scandinave", m:"🌲 ❄️ boule:#90a4ae 🦌", f:"❄️", c:["#37474f","#90a4ae"], cell:"boule"},
+    {name:"Chic or et noir", m:"boule:#c9a227 ✨ ⭐ boule:#1c1c1c", f:"✨", c:["#1c1c1c","#c9a227"], cell:"boule"}]},
+  {n:"Saint-Nicolas", from:"11-25", to:"12-06", i:"🎅", g:0, good:"🍪", bad:"🪨", mem:"🎅 🍪 🍊 ⭐ 🎁 🍬 🔔 🧸", st:[{name:"Gourmand", m:"🍪 ⭐ 🍊 🎅", f:"⭐", c:["#b71c1c","#f9a825"]}]},
+  {n:"Nouvel an", from:"12-26", to:"01-01", i:"🥳", g:0, good:"⭐", bad:"🌧️", mem:"🎆 🎉 🥳 ✨ 🕛 🎊 🎈 ⭐", st:[{name:"Paillettes", m:"✨ 🎉 ⭐ 🎆", f:"✨", c:["#1a237e","#ffd54f"]}]},
+  {n:"Épiphanie", from:"01-02", to:"01-31", i:"👑", g:0, good:"👑", bad:"🪨", mem:"👑 🥧 ⭐ 🐫 🎁 🔔 ✨ 🍰", st:[{name:"Royal", m:"👑 ⭐ ✨ 🥧", f:"✨", c:["#f9a825","#6d4c41"]}]},
+  {n:"Chandeleur", from:"01-20", to:"02-02", i:"🥞", g:1, good:"🥞", bad:"🪨", mem:"🥞 🍯 🍓 🍌 🍫 🥛 🍋 🧈", st:[{name:"Crêpes", m:"🥞 🍓 🍯 🍋", f:"", c:["#ef6c00","#ffe082"]}]},
+  {n:"Nouvel an lunaire", i:"🧧", g:1, good:"🧧", bad:"🌧️", mem:"🧧 🏮 🐉 🎆 🍊 🥟 🎋 ✨", st:[{name:"Lanternes", m:"🏮 🧧 🐉 🍊", f:"✨", c:["#c62828","#ffc107"], cell:"lanterne"}]},
+  {n:"Saint-Valentin", from:"02-01", to:"02-14", i:"❤️", g:1, good:"❤️", bad:"💔", mem:"❤️ 🌹 💌 🍫 💍 🧸 💐 💘", st:[
+    {name:"Romantique", m:"❤️ 🌹 💌 ❤️", f:"❤️", c:["#ad1457","#f8bbd0"], cell:"rond"},
+    {name:"Pop", m:"💖 💘 ✨ 💖", f:"💖", c:["#ff4081","#ffd54f"], cell:"rond"}]},
+  {n:"Carnaval / Mardi gras", i:"🎭", g:1, good:"🍩", bad:"🪨", mem:"🎭 🎉 🎊 🍩 🎺 🤡 🎈 🪅", st:[{name:"Confettis", m:"🎭 🎊 🎉 🍩", f:"🎊", c:["#6a1b9a","#ffca28"]}]},
+  {n:"Pâques", i:"🐣", g:1, cal:"Le calendrier de Pâques", good:"🥚", bad:"🪨", mem:"🥚 🐰 🐣 🌷 🍫 🐥 🧺 🔔", st:[
+    {name:"Printemps", m:"oeuf:#8bc34a 🐣 oeuf:#f06292 🌷", f:"🌸", c:["#7cb342","#ffd54f"], cell:"oeuf"},
+    {name:"Chocolat", m:"oeuf:#6d4c41 🐰 oeuf:#c9a227 🍫", f:"", c:["#5d4037","#ffcc80"], cell:"oeuf"}]},
+  {n:"Fête des mères", i:"💐", g:1, good:"💝", bad:"🌵", mem:"💐 💝 🌸 🌷 💌 🧁 🎀 🌹", st:[{name:"Fleuri", m:"🌸 💐 💝 🌷", f:"🌸", c:["#ad1457","#f8bbd0"]}]},
+  {n:"Fête des pères", i:"👔", g:1, good:"🎁", bad:"🧦", mem:"👔 🎁 ⚽ 🔧 ☕ 🎣 🏆 🚗", st:[{name:"Classique", m:"👔 🎁 ⭐ ☕", f:"", c:["#1565c0","#90caf9"]}]},
+  {n:"Fête de la musique", from:"06-07", to:"06-21", i:"🎸", g:2, good:"🎵", bad:"🔇", mem:"🎸 🎶 🥁 🎹 🎺 🎤 🎻 🎧", st:[{name:"Concert", m:"🎶 🎸 🥁 🎤", f:"🎵", c:["#4527a0","#ff7043"]}]},
+  {n:"14 juillet", from:"07-01", to:"07-14", i:"🎆", g:2, good:"⭐", bad:"🌧️", mem:"🎆 🥖 🎉 🎇 🏛️ 🎈 ⭐ 🎺", st:[{name:"Feu d'artifice", m:"🎆 ⭐ 🎇 ✨", f:"✨", c:["#1e3a8a","#e53935"]}]},
+  {n:"Été / vacances", i:"☀️", g:2, good:"🍦", bad:"🦀", mem:"☀️ 🏖️ 🍉 🍦 🕶️ 🐚 ⛱️ 🌴", st:[{name:"Plage", m:"☀️ 🍉 🐚 🌴", f:"", c:["#0288d1","#ffca28"]}]},
+  {n:"Rentrée", i:"🎒", g:2, good:"✏️", bad:"🪨", mem:"🎒 ✏️ 📚 📐 🖍️ 📏 🍎 🧮", st:[{name:"Cahier", m:"✏️ 📚 🍎 🎒", f:"🍂", c:["#2e7d32","#ffb300"]}]},
+  {n:"Halloween", from:"10-17", to:"10-31", i:"🎃", g:2, cal:"Le calendrier d'Halloween", good:"🍬", bad:"🕷️", mem:"🎃 👻 🦇 🕸️ 🍬 🧙 🕷️ 🍭", st:[
+    {name:"Frisson", m:"🎃 🦇 🕸️ 👻", f:"🦇", c:["#212121","#ef6c00"], cell:"rond"},
+    {name:"Mignon", m:"👻 🍬 🎃 🍭", f:"🍬", c:["#7e57c2","#ffb74d"], cell:"rond"}]},
+  {n:"Ramadan", i:"🌙", g:3, cal:"Le calendrier du Ramadan", days:30, noLuck:true, good:"⭐", bad:"🌧️", mem:"🌙 ⭐ 🏮 🕌 📿 🫖 🍯 🌴", st:[{name:"Nuit étoilée", m:"🌙 ⭐ 🏮 ✨", f:"✨", c:["#1a237e","#ffc107"], cell:"lanterne"}]},
+  {n:"Aïd el-Fitr", i:"🌙", g:3, noLuck:true, good:"🍬", bad:"🌧️", mem:"🌙 ✨ 🍬 🕌 🎁 🫖 🍯 ⭐", st:[{name:"Fête", m:"🌙 ✨ 🎁 🍬", f:"✨", c:["#00695c","#ffd54f"], cell:"lanterne"}]},
+  {n:"Aïd el-Kébir", i:"🌙", g:3, noLuck:true, good:"⭐", bad:"🌧️", mem:"🌙 ✨ 🕌 🎁 🫖 🍯 ⭐ 🌴", st:[{name:"Fête", m:"🌙 ⭐ ✨ 🕌", f:"✨", c:["#2e7d32","#ffd54f"], cell:"lanterne"}]},
+  {n:"Hanoucca", i:"🕎", g:3, cal:"Le calendrier de Hanoucca", days:8, good:"🍩", bad:"🌧️", mem:"🕎 ✨ 🍩 ⭐ 🕯️ 🎁 🪙 🥔", st:[{name:"Lumières", m:"🕎 ✨ 🕯️ 🍩", f:"✨", c:["#1565c0","#b0bec5"]}]},
+  {n:"Rosh Hashana", i:"🍎", g:3, good:"🍎", bad:"🪨", mem:"🍎 🍯 ✨ 🐟 🌾 🎺 ⭐ 🍇", st:[{name:"Douceur", m:"🍎 🍯 ✨ 🍇", f:"", c:["#c62828","#ffb300"]}]},
+  {n:"Diwali", i:"🪔", g:3, cal:"Le calendrier de Diwali", days:5, good:"🪔", bad:"🌧️", mem:"🪔 ✨ 🎆 🌺 🍬 🎇 ⭐ 🕯️", st:[{name:"Lumières", m:"🪔 ✨ 🌺 🎆", f:"✨", c:["#e65100","#ffca28"], cell:"rond"}]},
+  {n:"Black Friday", i:"🏷️", g:4, good:"🏷️", bad:"🪨", mem:"🏷️ 🛍️ ⚡ 💳 🎁 📦 🔥 ⭐", st:[{name:"Néon", m:"🏷️ ⚡ 🛍️ 🔥", f:"", c:["#111111","#ffd600"]}]},
+  {n:"Soldes", i:"🏷️", g:4, good:"🏷️", bad:"🪨", mem:"🏷️ 🛍️ 💳 👗 👟 🎁 ⭐ 🔥", st:[{name:"Étiquettes", m:"🏷️ 🛍️ ⭐ 🔥", f:"", c:["#d32f2f","#ffeb3b"]}]},
+  {n:"Anniversaire", i:"🎂", g:4, good:"🎂", bad:"🪨", mem:"🎂 🎈 🎉 🎁 🕯️ 🥳 🍰 🎊", st:[{name:"Ballons", m:"🎈 🎂 🎉 🎁", f:"🎊", c:["#8e24aa","#ffca28"]}]},
+  {n:"Ouverture / inauguration", i:"🎀", g:4, good:"⭐", bad:"🪨", mem:"🎀 ✂️ 🎉 🎈 ⭐ 🎁 🔑 🏪", st:[{name:"Ruban", m:"🎀 ✨ 🎈 🎉", f:"🎊", c:["#00897b","#ffd54f"]}]},
+  {n:"Fête locale", i:"🎪", g:4, good:"🎈", bad:"🌧️", mem:"🎪 🎡 🎠 🎈 🍭 🎉 🎶 🍦", st:[{name:"Fête foraine", m:"🎡 🎈 🎪 🍭", f:"🎉", c:["#00695c","#ffca28"]}]},
+  {n:"Séminaire / team building", i:"🤝", g:4, good:"🏆", bad:"⏰", mem:"🤝 🏆 🎯 💡 📊 ☕ 🚀 ⭐", st:[{name:"Énergie", m:"🚀 🎯 ⭐ 🏆", f:"", c:["#1565c0","#ffca28"]}]},
+  {n:"Toute l'année", i:"⭐", g:4, st:[]}
+];
+const OCCASIONS = OCC.map(o=>o.n);
+const occOf = n => OCC.find(o=>o.n === n);
+const occ = () => occOf(S.campaign.occasion);
+function occChips(attr){
+  const cur = S.campaign.occasion;
+  return OCC_GROUPS.map((g,gi)=>"<div class='occg'><span class='occl'>"+g+"</span><div class='chips'>" +
+    OCC.filter(o=>o.g===gi).map(o=>"<button type='button' class='chip' "+attr+"='"+esc(o.n)+"' aria-pressed='"+(cur===o.n)+"'>"+o.i+" "+o.n+"</button>").join("") + "</div></div>").join("");
+}
+/* Dates par défaut des fêtes à date fixe : la prochaine édition (ou celle en cours) */
+function occDates(oc){
+  if(!oc || !oc.from) return null;
+  const y = today.getFullYear(), mk = (yr, md)=>yr + "-" + md, td = iso(today);
+  for(const yr of [y-1, y, y+1]){
+    const start = mk(yr, oc.from), end = mk(oc.to < oc.from ? yr+1 : yr, oc.to);
+    if(end >= td) return [start, end];
+  }
+  return null;
+}
+function setOccasion(n){
+  S.campaign.occasion = n;
+  const oc = occOf(n), d = occDates(oc);
+  if(d){ S.campaign.start = d[0]; S.campaign.end = d[1]; }
+  S.campaign.theme.style = oc && oc.st.length ? 0 : -1;
+  applyObjects();
+}
+/* Objets des jeux : métier, occasion ou mélange des deux */
+function objs(){
+  const u = U(), oc = occ(), mode = S.campaign.theme.objects;
+  if(!oc || !oc.mem || mode === "metier") return {good:u.good, bad:u.bad, mem:u.mem.slice()};
+  const om = oc.mem.split(" ");
+  if(mode === "occasion") return {good:oc.good, bad:oc.bad, mem:om};
+  return {good:oc.good, bad:u.bad, mem:u.mem.slice(0,4).concat(om.slice(0,4))};
+}
+function applyObjects(){
+  const ob = objs(), c = S.games.cfg;
+  if(c.memory) c.memory.symbols = ob.mem.join(" ");
+  if(c.attrape){ c.attrape.good = ob.good; c.attrape.bad = ob.bad; }
+  if(c.jackpot) c.jackpot.symbols = ob.mem.slice(0,5).join(" ");
+}
+/* Données d'habillage transmises à la page joueur */
+function themeData(){
+  const oc = occ(); if(!oc) return null;
+  const t = S.campaign.theme, base = {occasion:oc.n, icon:oc.i, calTitle:oc.cal || ""};
+  if(t.style < 0 || !oc.st.length) return base;
+  const s = oc.st[t.style] || oc.st[0];
+  return Object.assign(base, {style:s.name, motif:s.m.split(" "), fall:(s.f||"").split(" ").filter(Boolean), colors:t.colors ? s.c : null, intensity:t.intensity, cell:s.cell || ""});
+}
+function effColors(){ const td = themeData(); return td && td.colors ? td.colors : [S.org.color || "#ff5a4e", S.org.color2 || "#ffb547"]; }
+function habillageUI(){
+  const oc = occ(); if(!oc || !oc.st.length) return "";
+  const t = S.campaign.theme;
+  let h = "<fieldset class='habill'><legend>Habillage "+oc.i+" "+esc(oc.n)+"</legend><p class='help' style='margin:-4px 0 10px'>Motifs, décorations animées et objets des jeux aux couleurs de l'événement. Un clic suffit.</p><div class='styles'>";
+  h += oc.st.map((s,i)=>"<button type='button' class='stile"+(t.style===i?" on":"")+"' data-sty='"+i+"' aria-pressed='"+(t.style===i)+"'><span class='swt' style='background:url("+KTheme.motif(s.m.split(" "),{size:96})+") 0 0/64px,linear-gradient(135deg,"+s.c[1]+","+s.c[0]+")'></span><span>"+esc(s.name)+"</span></button>").join("");
+  h += "<button type='button' class='stile"+(t.style<0?" on":"")+"' data-sty='-1' aria-pressed='"+(t.style<0)+"'><span class='swt' style='background:#f4f1ee;display:grid;place-items:center;font-size:1.3rem;color:#999'>∅</span><span>Sans habillage</span></button></div>";
+  if(t.style >= 0){
+    h += "<div class='f' style='margin-top:14px'><span class='l'>Ambiance</span>" + seg("data-int", t.intensity, [["discret","Discrète"],["festif","Festive"],["grand","Grand jeu"]]) +
+      "<div class='help'>" + ({discret:"Le motif décore uniquement le bandeau.", festif:"Motif en fond léger, décor animé dans le bandeau, jeux décorés (carte à gratter, cadeau, cartes, rouleaux).", grand:"Tout l'écran est décoré : guirlande, décor animé sur toute la page, cases du calendrier en forme, célébration à thème quand on gagne."})[t.intensity] + "</div></div>";
+    h += "<label class='switch'><input type='checkbox' id='occCol'"+(t.colors?" checked":"")+"> <span class='sw' aria-hidden='true'></span> Utiliser les couleurs du style (sinon, vos couleurs)</label>";
+    h += "<div class='f'><span class='l'>Objets des jeux</span>" + seg("data-obj", t.objects, [["metier","Mon métier"],["mix","Un mélange"],["occasion","L'occasion"]]) + "<div class='help'>Exemple au memory : " + objs().mem.join(" ") + "</div></div>";
+  }
+  if(oc.noLuck) h += "<div class='tip info'>Certaines traditions déconseillent les jeux de hasard. Pour " + esc(oc.n) + ", Kadolio propose d'abord des jeux d'adresse et de connaissances. Vous restez libre de votre choix.</div>";
+  return h + "</fieldset>";
+}
+function habillageAfter(){
+  document.querySelectorAll("[data-sty]").forEach(b=>b.onclick=()=>{ S.campaign.theme.style = +b.dataset.sty; render(); });
+  document.querySelectorAll("[data-int]").forEach(b=>b.onclick=()=>{ S.campaign.theme.intensity = b.dataset.int; render(); });
+  document.querySelectorAll("[data-obj]").forEach(b=>b.onclick=()=>{ S.campaign.theme.objects = b.dataset.obj; applyObjects(); render(); });
+  const oc = document.getElementById("occCol"); if(oc) oc.onchange = ()=>{ S.campaign.theme.colors = oc.checked; render(); };
+}
 const GOALS = ["Faire revenir les clients","Récolter des contacts","Faire découvrir des produits","Attirer en boutique","Animer les salariés","Fidéliser une communauté","Faire connaître des partenaires"];
 const PROTECT = {
   leger:{name:"Léger", icon:"🍃", desc:"Aucune connexion. 1 partie par appareil et par jour, protection anti-robots invisible.", login:["none"], plays:"1j"},
@@ -322,7 +444,7 @@ function freshState(){
   return {
     step:0, advanced:false, path:"",
     org:{source:"", name:"", univers:"", address:"", phone:"", website:"", hours:"", logo:"", photos:[], color:"#ff5a4e", color2:"#ffb547", font:"moderne", tone:"Chaleureux", googleRating:""},
-    campaign:{occasion:"", goals:[], start:plus(7), end:plus(21), format:"un"},
+    campaign:{occasion:"", goals:[], start:plus(7), end:plus(21), format:"un", theme:{style:-1, intensity:"festif", colors:false, objects:"mix"}},
     games:{selected:[], cfg:{}},
     lots:{items:[], redeem:"qr", onEmpty:"perdu", validity:30},
     contest:{on:false, games:[], start:plus(7), end:plus(21), rankBy:"personne", names:"pseudo", podium:["","",""], topN:3, playsPerDay:3, tie:"premier"},
@@ -332,12 +454,13 @@ function freshState(){
 let S;
 try { S = Object.assign(freshState(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch(e){ S = freshState(); }
 if(!S.path && S.org.name && S.games.selected.length) S.path = "complet";
+S.campaign.theme = Object.assign({style:-1, intensity:"festif", colors:false, objects:"mix"}, S.campaign.theme || {});
 let saveTimer = 0;
 function save(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=>{
     const el = document.getElementById("saved");
-    try { try { S.reglement = reglement(); } catch(_){} localStorage.setItem(KEY, JSON.stringify(S)); el.textContent = "✓ Enregistré dans ce navigateur"; }
+    try { try { S.reglement = reglement(); S.themeData = themeData(); } catch(_){} localStorage.setItem(KEY, JSON.stringify(S)); el.textContent = "✓ Enregistré dans ce navigateur"; }
     catch(e){ el.textContent = "Images trop lourdes pour la sauvegarde de démo"; }
   }, 300);
   renderPreview(); renderProgress(); renderSteps();
@@ -386,9 +509,10 @@ function render(){
    Parcours express : 3 questions puis un modèle prêt à l'emploi
    ========================================================= */
 const MODELES = [
-  {id:"roue", icon:"🎡", name:"La roue des cadeaux", desc:"Un scan, un tour de roue, un gain immédiat. Le plus simple au comptoir.", format:"un", games:["roue"], goals:["Faire revenir les clients"]},
-  {id:"grattage", icon:"🪙", name:"La carte à gratter", desc:"Plusieurs gains possibles et du suspense à chaque carte.", format:"un", games:["grattage"], goals:["Attirer en boutique"]},
-  {id:"calendrier", icon:"📅", name:"Le calendrier", desc:"Une case par jour avec un jeu différent : on revient tous les jours.", format:"calendrier", games:["roue","quiz","grattage","memory","cadeau","coffre"], goals:["Faire revenir les clients"], days:12},
+  {id:"roue", icon:"🎡", name:"La roue des cadeaux", desc:"Un scan, un tour de roue, un gain immédiat. Le plus simple au comptoir.", format:"un", games:["roue"], goals:["Faire revenir les clients"], luck:true},
+  {id:"jackpot", icon:"🎰", name:"Le jackpot", desc:"Trois rouleaux, trois symboles identiques : gagné ! Le frisson du jackpot, sans aucune mise.", format:"un", games:["jackpot"], goals:["Attirer en boutique"], luck:true},
+  {id:"grattage", icon:"🪙", name:"La carte à gratter", desc:"Plusieurs gains possibles et du suspense à chaque carte.", format:"un", games:["grattage"], goals:["Attirer en boutique"], luck:true},
+  {id:"calendrier", icon:"📅", name:"Le calendrier", desc:"Une case par jour avec un jeu différent : on revient tous les jours.", format:"calendrier", games:["roue","quiz","grattage","memory","jackpot","cadeau","coffre"], goals:["Faire revenir les clients"], days:12},
   {id:"concours", icon:"🏆", name:"Le concours d'adresse", desc:"Le meilleur score gagne. Idéal pour les équipes, les adhérents et les clients fidèles.", format:"un", games:["attrape"], contest:true, goals:["Fidéliser une communauté"], days:15},
   {id:"quiz", icon:"❓", name:"Le quiz maison", desc:"Faites découvrir vos produits ou votre organisation en vous amusant.", format:"un", games:["quiz"], goals:["Faire découvrir des produits"]}
 ];
@@ -396,7 +520,9 @@ const EX_NAMES = {boulangerie:"Boulangerie du Marché", fleuriste:"Fleurs de Lil
 function recoModel(){
   const u = S.org.univers, o = S.campaign.occasion;
   if(u === "cse" || u === "club") return "concours";
-  if(u === "ville" || /Noël/.test(o)) return "calendrier";
+  if(occ() && occ().noLuck) return "calendrier";
+  if(u === "ville" || /Noël|Avent|Ramadan|Hanoucca|Pâques/.test(o)) return "calendrier";
+  if(/Fête locale|Ouverture|Anniversaire/.test(o)) return "jackpot";
   if(/Soldes|Black/.test(o)) return "grattage";
   return "roue";
 }
@@ -404,11 +530,11 @@ function expressView(){
   const o = S.org, c = S.campaign;
   let h = "<h2>Créez votre animation en 2 minutes</h2><p class='lead'>Trois questions et Kadolio prépare tout : jeux, lots, textes, règlement et protection anti-triche. Vous pourrez tout modifier ensuite.</p>";
   h += "<fieldset><legend>1. Vous êtes…</legend><div class='chips'>" + Object.entries(UNIVERS).map(([k,u])=>"<button type='button' class='chip' data-xu='"+k+"' aria-pressed='"+(o.univers===k)+"'>"+u.icon+" "+u.label+"</button>").join("") + "</div></fieldset>";
-  if(o.univers) h += "<fieldset><legend>2. Pour quelle occasion ?</legend><div class='chips'>" + OCCASIONS.map(x=>"<button type='button' class='chip' data-xo='"+esc(x)+"' aria-pressed='"+(c.occasion===x)+"'>"+x+"</button>").join("") + "</div></fieldset>";
+  if(o.univers) h += "<fieldset><legend>2. Pour quelle occasion ?</legend>" + occChips("data-xo") + "</fieldset>";
   if(o.univers && c.occasion){
     const rec = recoModel();
     h += "<fieldset><legend>3. Le nom affiché à vos joueurs</legend><div class='f' style='max-width:460px;margin:0'><input type='text' id='xName' data-k='org.name' maxlength='60' placeholder='ex. "+esc(EX_NAMES[o.univers]||"")+"' aria-label='Nom affiché'></div><div class='help'>Logo, photos et fiche Google : vous pourrez les ajouter juste après.</div></fieldset>";
-    h += "<fieldset><legend>Choisissez votre modèle</legend><div class='choices'>" + MODELES.slice().sort((a,b)=>(b.id===rec)-(a.id===rec)).map(m=>"<button type='button' class='choice' data-model='"+m.id+"'><span class='i' aria-hidden='true'>"+m.icon+"</span><span class='t'>"+m.name+(m.id===rec?" <span class='badge b-luck'>conseillé</span>":"")+"</span><span class='d'>"+m.desc+"</span></button>").join("") +
+    h += "<fieldset><legend>Choisissez votre modèle</legend><div class='choices'>" + MODELES.slice().sort((a,b)=>(b.id===rec)-(a.id===rec)).map(m=>"<button type='button' class='choice' data-model='"+m.id+"'><span class='i' aria-hidden='true'>"+m.icon+"</span><span class='t'>"+m.name+(m.id===rec?" <span class='badge b-luck'>conseillé</span>":"")+"</span><span class='d'>"+m.desc+(occ() && occ().noLuck && m.luck ? " <em>(jeu de hasard)</em>" : "")+"</span></button>").join("") +
       "</div><p class='err' id='xErr' role='alert' style='color:var(--coral-d);font-weight:600;font-size:.9rem;margin:10px 0 0'></p></fieldset>";
   }
   h += "<div class='nav'><button class='btn btn-ghost' type='button' id='toFull'>Je préfère tout configurer moi-même</button><span></span></div>";
@@ -416,7 +542,7 @@ function expressView(){
 }
 function expressAfter(){
   document.querySelectorAll("[data-xu]").forEach(b=>b.onclick=()=>{ S.org.univers = b.dataset.xu; if(!S.org.logo) S.org.color = U().color; render(); });
-  document.querySelectorAll("[data-xo]").forEach(b=>b.onclick=()=>{ S.campaign.occasion = b.dataset.xo; render(); const n = document.getElementById("xName"); if(n && !n.value) n.focus(); });
+  document.querySelectorAll("[data-xo]").forEach(b=>b.onclick=()=>{ setOccasion(b.dataset.xo); render(); const n = document.getElementById("xName"); if(n && !n.value) n.focus(); });
   document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{
     if(!S.org.name.trim()){ document.getElementById("xErr").textContent = "Indiquez d'abord le nom affiché à vos joueurs (question 3)."; document.getElementById("xName").focus(); return; }
     applyModel(b.dataset.model);
@@ -426,11 +552,15 @@ function expressAfter(){
 function applyModel(id){
   const M = MODELES.find(m=>m.id===id);
   S.org.source = S.org.source || "manuel";
-  S.campaign.format = M.format; S.campaign.start = plus(0); S.campaign.end = plus((M.days||21) - 1);
+  const oc = occ();
+  const od = occDates(oc);
+  S.campaign.format = M.format; S.campaign.start = plus(0); S.campaign.end = plus(((M.format === "calendrier" && oc && oc.days) ? oc.days : (M.days||21)) - 1);
+  if(od){ S.campaign.start = od[0]; S.campaign.end = od[1]; }
   if(!S.campaign.goals.length) S.campaign.goals = M.goals.slice();
   S.lots.items = []; autoLots();
   S.games.selected = []; S.games.cfg = {};
-  M.games.forEach(g=>{ S.games.selected.push(g); ensureCfg(g); });
+  const games = M.format === "calendrier" && oc && oc.noLuck ? ["quiz","memory","chrono","prix","attrape"] : M.games;
+  games.forEach(g=>{ S.games.selected.push(g); ensureCfg(g); });
   S.contest.on = !!M.contest; S.contest.games = M.contest ? M.games.slice() : [];
   S.contest.start = S.campaign.start; S.contest.end = S.campaign.end;
   if(M.contest){ const g = U().gains; S.contest.podium = [g[5], g[4], g[3]]; }
@@ -438,7 +568,7 @@ function applyModel(id){
   S.path = "complet"; S.fromModel = M.name; S.step = STEPS.length - 1;
   render(); window.scrollTo({top:0});
 }
-function saveNow(){ clearTimeout(saveTimer); try { S.reglement = reglement(); localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function saveNow(){ clearTimeout(saveTimer); try { S.reglement = reglement(); S.themeData = themeData(); localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function openPlayer(){ saveNow(); window.open("jouer.html", "kadolio_joueur"); }
 /* Liaison générique : data-k="org.name" */
 function getK(k){ return k.split(".").reduce((o,p)=>o?.[p], S); }
@@ -551,7 +681,7 @@ function colorFrom(url, cb){
 function stepCampaign(){
   const c = S.campaign;
   let h = "<h2>L'occasion et l'objectif</h2><p class='lead'>Kadolio adapte les jeux, les textes et le calendrier à votre occasion.</p>";
-  h += "<fieldset><legend>Quelle occasion ?</legend><div class='chips'>" + OCCASIONS.map(o=>"<button type='button' class='chip' data-occ='"+esc(o)+"' aria-pressed='"+(c.occasion===o)+"'>"+o+"</button>").join("") + "</div></fieldset>";
+  h += "<fieldset><legend>Quelle occasion ?</legend>" + occChips("data-occ") + "</fieldset>" + habillageUI();
   h += "<fieldset><legend>Vos objectifs <small style='font:400 .85rem var(--body);color:var(--muted)'>(plusieurs choix possibles)</small></legend><div class='chips'>" + GOALS.map(o=>"<button type='button' class='chip' data-goal='"+esc(o)+"' aria-pressed='"+c.goals.includes(o)+"'>"+o+"</button>").join("") + "</div></fieldset>";
   h += "<fieldset><legend>Dates</legend><div class='grid2'><div class='f'><label class='l' for='cs'>Début</label><input type='date' id='cs' data-k='campaign.start'></div><div class='f'><label class='l' for='ce'>Fin</label><input type='date' id='ce' data-k='campaign.end'></div></div></fieldset>";
   h += "<fieldset><legend>Format</legend><div class='choices'>" +
@@ -562,7 +692,8 @@ function stepCampaign(){
   return h + navButtons();
 }
 STEPS[1].after = function(){
-  document.querySelectorAll("[data-occ]").forEach(b=>b.onclick=()=>{ S.campaign.occasion = b.dataset.occ; render(); });
+  document.querySelectorAll("[data-occ]").forEach(b=>b.onclick=()=>{ setOccasion(b.dataset.occ); render(); });
+  habillageAfter();
   document.querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>{ const g = b.dataset.goal, a = S.campaign.goals; a.includes(g) ? a.splice(a.indexOf(g),1) : a.push(g); render(); });
   onChoices("fmt", i=>{ S.campaign.format = i.value; if(i.value==="un" && S.games.selected.length>1) S.games.selected = S.games.selected.slice(0,1); render(); });
   document.getElementById("suggest").onclick = suggest;
@@ -618,6 +749,7 @@ function buildOutcomes(id, cfg){
   } else {
     const tot = pool.reduce((a,l)=>a+(+l.qty||1), 0);
     rows = pool.map(l=>({lot:l.name, label:l.name, w:r1(win*(+l.qty||1)/tot)}));
+    const gap = r1(win - sumW(rows)); if(gap && rows.length) rows[0].w = r1(rows[0].w + gap);
     if(cfg.allowLose && win < 100) rows.push({lot:LOSE, label:"Perdu", w:r1(100-win)});
   }
   cfg.outcomes = fix100(rows); cfg.custom = false;
@@ -639,8 +771,10 @@ function ensureCfg(id){
     if(id==="cadeau") Object.assign(cfg, {taps:5, wrap:S.org.color||"#ff5a4e"});
     if(id==="coffre") Object.assign(cfg, {code:"1987", where:"En vitrine", win:100});
     if(id==="prix") Object.assign(cfg, {product:u.product, price:u.price});
-    if(id==="attrape") Object.assign(cfg, {good:u.good, bad:u.bad, duration:15});
-    if(id==="memory") cfg.symbols = u.mem.join(" ");
+    const ob = objs();
+    if(id==="attrape") Object.assign(cfg, {good:ob.good, bad:ob.bad, duration:15});
+    if(id==="memory") cfg.symbols = ob.mem.join(" ");
+    if(id==="jackpot") cfg.symbols = ob.mem.slice(0,5).join(" ");
     if(id==="quiz") Object.assign(cfg, {source:"ia", qlist:defaultQuiz()});
     applyLevel(id, cfg);
     S.games.cfg[id] = cfg;
@@ -666,6 +800,7 @@ function levelText(id, cfg){
     roue: ()=>(cfg.outcomes||[]).length+" zones, "+wp()+" % de chances de gagner",
     grattage: ()=>wp()+" % de cartes gagnantes, "+nLots()+" gain(s) différent(s) possible(s)",
     cadeau: ()=>wp()+" % de paquets gagnants, "+nLots()+" gain(s) différent(s)",
+    jackpot: ()=>wp()+" % de chances d'aligner 3 symboles, "+nLots()+" gain(s) possible(s)",
     coffre: ()=>cfg.hint+", gain tiré parmi "+nLots()+" lot(s)"+(cfg.allowLose?" ("+wp()+" % de chances)":""),
     quiz: ()=>cfg.questions+" questions, "+cfg.answers+" réponses proposées, "+cfg.pass+" bonnes pour réussir"+(cfg.time?", "+cfg.time+" s par question":", sans limite de temps"),
     chrono: ()=>"réussir à ±"+fmtNum(cfg.tol)+" s, compteur masqué après "+cfg.hide+" s",
@@ -714,6 +849,7 @@ function gameCustom(id, cfg){
     roue: ()=>num("zones","Nombre de zones (4 à 16)",1,4,16,1)+num("win","Chances de gagner (%)",1,0,100,1)+"<p class='help' style='grid-column:1/-1'>Modifier ces deux valeurs recalcule les zones. Vous pouvez ensuite régler chaque zone dans le tableau des gains.</p>",
     grattage: ()=>sel("mode","Type de carte",[["zone","Une zone à gratter"],["symboles","3 symboles identiques sur 9 cases"],["choix","Choisir 1 case sur 3"]])+color("cover","Couleur de la couche à gratter")+num("win","Chances de gagner (%)",1,0,100,1),
     cadeau: ()=>num("taps","Tapes pour ouvrir le paquet",1,1,20)+color("wrap","Couleur du papier cadeau")+num("win","Chances de gagner (%)",1,0,100,1),
+    jackpot: ()=>num("win","Chances de gagner (%)",1,0,100,1)+full("<label class='l'>Symboles des rouleaux <small>(emojis séparés par des espaces)</small></label><input type='text' data-gk='"+id+".symbols' value='"+esc(cfg.symbols)+"'>"),
     coffre: ()=>txt("code","Code à 4 chiffres","1987",4)+txt("where","Où le code est-il affiché ?","En vitrine, sur le ticket…")+sel("hint","Aide affichée au joueur",LEVELS.coffre.hint.map(x=>[x,x])),
     quiz: ()=>num("questions","Nombre de questions",1,1,20)+num("pass","Bonnes réponses pour réussir",1,1,20)+num("answers","Réponses proposées",1,2,4)+num("time","Temps par question (s, 0 = illimité)",5,0,120)+
       sel("source","Origine des questions",[["ia","Proposées par l'IA (à valider)"],["manuel","Je les écris moi-même"],["csv","Import d'un fichier"]])+
@@ -731,6 +867,7 @@ function gameCustom(id, cfg){
       (id==="grattage"?"<p class='help'>Chaque carte tire au sort un résultat dans cette liste : plusieurs gains différents sont possibles, avec les chances que vous fixez.</p>":"") +
       (id==="coffre"?"<p class='help'>Une fois le coffre ouvert, le gain est tiré au sort dans cette liste.</p>":"") +
       (id==="cadeau"?"<p class='help'>Chaque paquet contient un résultat tiré au sort dans cette liste.</p>":"") +
+      (id==="jackpot"?"<p class='help'>Chaque gain a son symbole : trois symboles identiques et c'est gagné. Le gain le plus rare déclenche « JACKPOT ! ». Aucune mise, aucun faux « presque gagné ».</p>":"") +
       outcomesTable(id, cfg);
   } else {
     const pt = perfText(id, cfg);
@@ -980,14 +1117,15 @@ STEPS[6].after = function(){
    ========================================================= */
 function renderPreview(){
   const o = S.org, ph = document.getElementById("phone");
-  document.documentElement.style.setProperty("--brand", o.color || "#ff5a4e");
-  document.documentElement.style.setProperty("--brand2", o.color2 || "#ffb547");
+  const td = themeData(), deco = td && td.motif, ec = effColors();
+  document.documentElement.style.setProperty("--brand", ec[0]);
+  document.documentElement.style.setProperty("--brand2", ec[1]);
   ph.style.setProperty("--pfont", (FONTS[o.font]||FONTS.moderne)[1]);
   const name = o.name || "Votre établissement", initial = esc((o.name||"K").trim().charAt(0).toUpperCase());
   const occ = S.campaign.occasion, games = S.games.selected;
-  const title = games.length===1 ? gName(games[0]).replace(/^(La|Le|L')\s?/,"")+(occ?" · "+occ:"") : (S.campaign.format==="calendrier" ? "Le calendrier"+(occ?" "+occ:"") : (occ ? "Les jeux · "+occ : "Nos jeux"));
+  const title = games.length===1 ? gName(games[0]).replace(/^(La|Le|L')\s?/,"")+(occ?" · "+occ:"") : (S.campaign.format==="calendrier" ? (td && td.calTitle || "Le calendrier"+(occ?" "+occ:"")) : (occ ? "Les jeux · "+occ : "Nos jeux"));
   let h = "<div class='p-top'><div class='p-logo'>"+(o.logo?"<img alt='' src='"+o.logo+"'>":initial)+"</div><div><div class='p-name'>"+esc(name)+"</div><div class='p-sub'>"+(occ?esc(occ):"Animation")+(S.campaign.end?" · jusqu'au "+fmtDate(S.campaign.end):"")+"</div></div></div>";
-  h += "<div class='p-banner'>"+(o.photos[0]?"<img alt='' src='"+o.photos[0]+"'>":U().icon)+"</div><div class='p-body'>";
+  h += "<div class='p-banner'"+(deco?" style='background:url("+KTheme.motif(td.motif,{size:110})+") 0 0/70px,linear-gradient(135deg,var(--brand2),var(--brand))'":"")+">"+(o.photos[0]?"<img alt='' src='"+o.photos[0]+"'>":"<span class='p-ico'>"+(td?td.icon:U().icon)+"</span>")+"</div><div class='p-body'>";
   h += "<div class='p-title'>"+esc(title.charAt(0).toUpperCase()+title.slice(1))+"</div>";
   if(S.contest.on && S.contest.games.length) h += "<div class='p-contest'>🏆 Concours jusqu'au "+fmtDate(S.contest.end)+(S.contest.podium[0]?" · 1er prix : "+esc(S.contest.podium[0]):"")+"</div>";
   if(S.step === 5 && !S.access.logins.includes("none")){
@@ -1007,6 +1145,9 @@ function renderPreview(){
   if(lot) h += "<div class='help' style='text-align:center;margin:0'>🎁 À gagner : "+esc(S.lots.items.filter(l=>l.name).slice(0,3).map(l=>l.name).join(", "))+"…</div>";
   h += "</div><div class='p-foot'>"+esc(name)+" · Règlement · Confidentialité"+(o.address?"<br>"+esc(o.address):"")+"</div>";
   ph.innerHTML = h;
+  const live = deco && td.intensity !== "discret";
+  ph.style.backgroundImage = live ? "url("+KTheme.motif(td.motif,{size:130,alpha:.08})+")" : "";
+  if(live) KTheme.fall(ph.querySelector(".p-banner"), td.fall, 8, "150px");
 }
 function renderProgress(){
   const ck = checks(), req = ck.filter(x=>!x[3]), ok = req.filter(x=>x[0]).length, p = Math.round(ok/req.length*100);
