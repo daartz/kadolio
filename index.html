@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kadolio — Jeux et animations interactives pour commerces, entreprises, CSE, mairies et associations</title>
+<meta name="description" content="Calendriers de l'Avent, roues, cartes à gratter, quiz, jeux-concours : Kadolio crée vos animations en 5 minutes grâce à l'IA, en marque blanche. Pour commerces, entreprises, CSE, mairies et associations.">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kadolio.fr/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kadolio — Animez votre commerce toute l'année">
+<meta property="og:description" content="Calendriers, roues, cartes à gratter, quiz, jeux-concours : vos animations prêtes en 5 minutes grâce à l'IA, à votre image.">
+<meta property="og:url" content="https://kadolio.fr/">
+<meta property="og:locale" content="fr_FR">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1f1b2e; --ink-2:#4a4560; --muted:#6e6984;
+  --cream:#fff8f0; --paper:#ffffff; --line:#ece4da;
+  --coral:#ff5a4e; --coral-d:#d93d32; --sun:#ffb547; --mint:#1fae93; --plum:#6b4bd6;
+  --radius:18px; --shadow:0 10px 30px rgba(31,27,46,.08);
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--cream);line-height:1.6;font-size:17px}
+img,svg,canvas{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0 0 .5em;letter-spacing:-.01em}
+h1{font-size:clamp(2.3rem,5.5vw,4rem);font-weight:800}
+h2{font-size:clamp(1.8rem,3.6vw,2.6rem);font-weight:800}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0 0 1em}
+.wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+section{padding:84px 0}
+.eyebrow{display:inline-block;font-weight:600;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--coral-d);margin-bottom:.8em}
+.lead{font-size:1.15rem;color:var(--ink-2);max-width:620px}
+.btn{display:inline-flex;align-items:center;gap:.5em;border:0;border-radius:999px;padding:.9em 1.5em;font:600 1rem var(--body);cursor:pointer;text-decoration:none;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--plum);outline-offset:3px}
+.btn-primary{background:var(--coral);color:#fff}
+.btn-primary:hover{background:var(--coral-d)}
+.btn-ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;background:#fff;padding:8px 12px;z-index:99}
+
+/* Header */
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,248,240,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:.5em;font:800 1.5rem var(--display);text-decoration:none}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:var(--coral);position:relative;flex:none}
+.logo-mark::before{content:"";position:absolute;inset:14px 0 auto 0;height:5px;background:var(--sun)}
+.logo-mark::after{content:"";position:absolute;inset:0 14px 0 auto;width:5px;left:14px;background:var(--sun)}
+nav.main{display:flex;gap:26px;align-items:center}
+nav.main a{text-decoration:none;font-weight:500;color:var(--ink-2)}
+nav.main a:hover{color:var(--ink)}
+@media (max-width:820px){nav.main a:not(.btn){display:none}}
+
+/* Hero */
+.hero{padding:64px 0 72px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero .ctas{display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 18px}
+.hero small{color:var(--muted)}
+.hl{background:linear-gradient(transparent 62%,var(--sun) 62%)}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
+
+/* Mini phone mockup */
+.phone{max-width:360px;margin:0 auto;background:var(--ink);border-radius:38px;padding:12px;box-shadow:0 30px 60px rgba(31,27,46,.25)}
+.screen{background:linear-gradient(160deg,#fff3e6,#ffe1dc);border-radius:28px;padding:22px 18px;min-height:470px}
+.screen .shop{font:800 1.15rem var(--display);text-align:center}
+.screen .sub{text-align:center;font-size:.85rem;color:var(--ink-2);margin-bottom:14px}
+
+/* Calendar demo */
+.cal{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.day{aspect-ratio:1;border-radius:14px;border:0;font:800 1.25rem var(--display);cursor:pointer;color:#fff;position:relative;transition:transform .15s}
+.day:nth-child(4n+1){background:var(--coral)}.day:nth-child(4n+2){background:var(--plum)}.day:nth-child(4n+3){background:var(--mint)}.day:nth-child(4n){background:var(--sun);color:var(--ink)}
+.day:hover:not(.locked){transform:scale(1.05)}
+.day.locked{opacity:.4;cursor:not-allowed}
+.day.opened{background:#fff!important;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);font-size:1.1rem}
+.day .tag{position:absolute;bottom:5px;left:0;right:0;font:600 .55rem var(--body);text-transform:uppercase;letter-spacing:.04em}
+.reveal{margin-top:14px;background:#fff;border-radius:14px;padding:14px;min-height:96px;font-size:.92rem;box-shadow:var(--shadow)}
+.reveal strong{font-family:var(--display)}
+.code{display:inline-block;font:700 1rem ui-monospace,Consolas,monospace;background:var(--cream);border:2px dashed var(--coral);border-radius:8px;padding:2px 10px;margin-top:6px}
+
+/* Sections */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+@media (max-width:900px){.grid3,.grid2{grid-template-columns:1fr}}
+.feat{padding:26px}
+.feat .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;margin-bottom:14px}
+.bg-white{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.center{text-align:center}.center .lead{margin:0 auto 2em}
+
+/* Games demos */
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;margin-top:36px}
+.game{position:relative}
+.badge{position:absolute;top:14px;right:14px;font:600 .7rem var(--body);padding:3px 10px;border-radius:999px;letter-spacing:.02em}
+.badge.now{background:#e6f7f3;color:#0f7a64}.badge.soon{background:#efeafd;color:#4b32a8}
+.game h3{margin-top:18px}
+.game .stage{min-height:250px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+/* Coffre */
+.chest{font-size:5rem;line-height:1;margin-bottom:12px;transition:transform .3s}
+.chest.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.digits{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+.digits input{width:48px;height:56px;text-align:center;font:800 1.5rem var(--display);padding:0}
+.hint{font-size:.85rem;color:var(--muted);margin-bottom:10px}
+/* Cadeau */
+.gift{font-size:6rem;line-height:1;background:none;border:0;cursor:pointer;transition:transform .12s;padding:0}
+.gift:active{transform:scale(.92)}
+.gift.wiggle{animation:wiggle .35s}
+@keyframes wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.dots{display:flex;gap:6px;margin:12px 0}
+.dots span{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dots span.on{background:var(--coral)}
+/* Chrono */
+.chrono{font:800 3.4rem var(--display);font-variant-numeric:tabular-nums;margin:8px 0 14px;min-height:1.2em}
+.chrono.hidden-time{color:var(--line)}
+/* Memory */
+.mem{display:grid;grid-template-columns:repeat(4,56px);gap:8px;justify-content:center;margin-bottom:6px}
+.mem button{width:56px;height:56px;border-radius:12px;border:0;font-size:1.6rem;cursor:pointer;background:var(--plum);color:transparent;transition:transform .2s,background .2s}
+.mem button.up,.mem button.found{background:#fff;color:inherit;box-shadow:inset 0 0 0 2px var(--line)}
+.mem button.found{box-shadow:inset 0 0 0 2px var(--mint)}
+/* Juste prix */
+.basket{font-size:2.6rem;letter-spacing:.1em;margin-bottom:6px}
+.price-out{font:800 2rem var(--display);margin:6px 0}
+input[type=range]{width:100%;max-width:260px;accent-color:var(--coral);padding:0;border:0}
+/* Attrape */
+.catch{width:280px;max-width:100%;height:220px;border-radius:14px;background:linear-gradient(#fff3e6,#ffe1dc);touch-action:none;cursor:pointer;margin-bottom:12px}
+@media (max-width:980px){.games{grid-template-columns:1fr}}
+.game{padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.game p{color:var(--ink-2);font-size:.95rem}
+.result{min-height:3.2em;font-weight:600;margin-top:12px}
+.note{font-size:.8rem;color:var(--muted);margin-top:auto;padding-top:10px}
+
+.wheel-box{position:relative;width:240px;height:240px;margin:8px auto 16px}
+.wheel{width:100%;height:100%;border-radius:50%;border:6px solid var(--ink);transition:transform 4.2s cubic-bezier(.17,.67,.16,1);
+  background:conic-gradient(var(--coral) 0 60deg,var(--sun) 60deg 120deg,var(--mint) 120deg 180deg,var(--plum) 180deg 240deg,var(--coral) 240deg 300deg,var(--sun) 300deg 360deg)}
+.wheel span{position:absolute;left:50%;top:50%;transform-origin:0 0;font:700 .78rem var(--body);color:#fff;white-space:nowrap}
+.pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--ink);z-index:2}
+.hub{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:var(--ink);border:4px solid #fff}
+
+.scratch{position:relative;width:260px;height:150px;margin:8px auto 16px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,var(--mint),#16866f);color:#fff;display:grid;place-items:center;text-align:center}
+.scratch .prize{font:800 1.6rem var(--display)}
+.scratch canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+
+.quiz{width:100%;max-width:300px;margin:8px auto 10px;text-align:left}
+.quiz .q{font-weight:600;margin-bottom:10px}
+.quiz button{display:block;width:100%;text-align:left;margin:7px 0;padding:.65em 1em;border-radius:12px;border:2px solid var(--line);background:#fff;font:500 .95rem var(--body);cursor:pointer}
+.quiz button:hover{border-color:var(--plum)}
+.quiz button.ok{border-color:var(--mint);background:#e6f7f3}
+.quiz button.ko{border-color:var(--coral);background:#ffecea}
+
+/* Steps */
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:32px}
+@media (max-width:900px){.steps{grid-template-columns:1fr}}
+.step{padding:26px;position:relative}
+.step::before{counter-increment:s;content:counter(s);font:800 2.6rem var(--display);color:var(--coral);display:block;line-height:1;margin-bottom:10px}
+
+/* Validation en caisse */
+.till{padding:22px;max-width:340px;margin:0 auto}
+.till .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.till .row:last-child{border:0}
+.pill{font:600 .75rem var(--body);padding:3px 10px;border-radius:999px}
+.pill.ok{background:#e6f7f3;color:#0f7a64}.pill.wait{background:#fff1d6;color:#8a5a00}
+ul.check{list-style:none;padding:0;margin:0 0 1em}
+ul.check li{padding-left:30px;position:relative;margin:.55em 0}
+ul.check li::before{content:"✓";position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;background:var(--mint);color:#fff;font-size:.75rem;display:grid;place-items:center;font-weight:700;margin-top:3px}
+
+/* Pour qui */
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.who-c{padding:22px}
+.who-c h3{font-size:1.1rem}
+.who-c p{margin:0;color:var(--ink-2);font-size:.95rem}
+.who-i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;margin-bottom:12px}
+
+/* Mode concours */
+.contest{margin-top:40px;padding:30px;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;text-align:left}
+@media (max-width:900px){.contest{grid-template-columns:1fr}}
+.board{background:var(--ink);color:#fff;border-radius:16px;padding:18px}
+.board h3{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem;margin-bottom:10px}
+.board h3 small{font:500 .78rem var(--body);color:var(--sun)}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;font-size:.95rem}
+.board li:nth-child(odd){background:rgba(255,255,255,.06)}
+.board li.me{background:var(--coral);font-weight:700}
+.board .rk{display:inline-block;width:28px;font-weight:700;color:var(--sun)}
+.board li.me .rk{color:#fff}
+.board .pz{font-size:.78rem;color:#d9d4ea;margin-left:6px}
+.board li.me .pz{color:#fff}
+
+/* Marque blanche */
+.wl-mock{overflow:hidden;max-width:420px;margin:0 auto;width:100%}
+.wl-bar{display:flex;align-items:center;gap:6px;padding:10px 12px;background:#f3eee8;border-bottom:1px solid var(--line)}
+.wl-bar span{width:10px;height:10px;border-radius:50%;background:#e0d6cb}
+.wl-url{margin-left:8px;flex:1;background:#fff;border-radius:8px;padding:4px 10px;font-size:.82rem;color:var(--ink-2)}
+.wl-page{background:linear-gradient(160deg,#fff0f3,#ffe0e8);padding:22px;text-align:center;font-family:Georgia,serif;color:#5a1430}
+.wl-brand{display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.25rem;font-weight:700;letter-spacing:.02em}
+.wl-logo{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.wl-title{font-size:1.1rem;margin:14px 0 12px;font-style:italic}
+.wl-wheel{width:140px;height:140px;margin:0 auto 14px;border-radius:50%;border:5px solid #5a1430;background:conic-gradient(#c2185b 0 60deg,#f8bbd0 60deg 120deg,#ad1457 120deg 180deg,#fce4ec 180deg 240deg,#c2185b 240deg 300deg,#f8bbd0 300deg 360deg)}
+.wl-btn{display:inline-block;background:#5a1430;color:#fff;border-radius:999px;padding:8px 20px;font:600 .9rem var(--body)}
+.wl-foot{margin-top:16px;font:400 .72rem var(--body);color:#8a4a62}
+
+/* Collectif */
+.collectif{background:var(--ink);color:#fff}
+.collectif .lead,.collectif p{color:#d9d4ea}
+.collectif .eyebrow{color:var(--sun)}
+.map{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:420px;margin:0 auto}
+.map div{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:1.3rem;background:rgba(255,255,255,.08)}
+.map div.on{background:var(--coral)}
+
+/* Pricing */
+.prices{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px}
+@media (max-width:900px){.prices{grid-template-columns:1fr}}
+.price{padding:30px;display:flex;flex-direction:column}
+.price.best{border:2px solid var(--coral);position:relative}
+.price.best::before{content:"Le plus choisi au lancement";position:absolute;top:-13px;left:24px;background:var(--coral);color:#fff;font:600 .75rem var(--body);padding:3px 12px;border-radius:999px}
+.amount{font:800 2.4rem var(--display);margin:.2em 0}
+.amount small{font:500 1rem var(--body);color:var(--muted)}
+.price ul{margin-bottom:22px}
+.price .btn{margin-top:auto;justify-content:center}
+.disclaimer{font-size:.85rem;color:var(--muted);text-align:center;margin-top:22px}
+
+/* FAQ */
+details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:10px 0}
+summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";font:800 1.3rem var(--display);color:var(--coral)}
+details[open] summary::after{content:"–"}
+details p{margin:.8em 0 0;color:var(--ink-2)}
+
+/* Waitlist */
+.wl{padding:40px;max-width:640px;margin:0 auto}
+form .f{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){form .f{grid-template-columns:1fr}.wl{padding:26px}}
+label{font-weight:600;font-size:.9rem;display:block;margin-bottom:5px}
+input,select{width:100%;padding:.8em 1em;border:2px solid var(--line);border-radius:12px;font:1rem var(--body);background:#fff;color:var(--ink)}
+input:focus,select:focus{border-color:var(--plum);outline:none}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;color:var(--ink-2);margin:16px 0}
+.consent input{width:auto;margin-top:4px}
+.err{color:var(--coral-d);font-size:.85rem;min-height:1.2em;margin-top:4px}
+.msg{margin-top:14px;padding:14px;border-radius:12px;display:none}
+.msg.ok{display:block;background:#e6f7f3;color:#0f5e4e}
+.msg.ko{display:block;background:#ffecea;color:#8f2119}
+
+footer{padding:40px 0;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="Kadolio, accueil"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a>
+    <nav class="main" aria-label="Navigation principale">
+      <a href="#pourqui">Pour qui</a>
+      <a href="#jeux">Jeux</a>
+      <a href="#comment">Comment ça marche</a>
+      <a href="#marque">Marque blanche</a>
+      <a href="#collectif">Villes &amp; unions</a>
+      <a href="#tarifs">Tarifs</a>
+      <a class="btn btn-primary" href="#liste">Être prévenu</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Commerces · Entreprises · CSE · Mairies · Associations</span>
+      <h1>Animez vos clients, vos équipes et vos habitants, <span class="hl">toute l'année</span>.</h1>
+      <p class="lead">Calendriers de l'Avent, roues, cartes à gratter, quiz, jeux-concours : Kadolio prépare votre animation en 5 minutes grâce à l'IA, à votre nom et à vos couleurs. Votre public joue sur son téléphone via un lien ou un QR code, sans application. Vous suivez tout, jusqu'à l'utilisation des gains.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#liste">Rejoindre la liste d'attente</a>
+        <a class="btn btn-ghost" href="#jeux">Essayer les démos</a>
+      </div>
+      <small>Lancement prévu au printemps 2027 · Démos jouables ci-dessous, sans inscription</small>
+    </div>
+
+    <div class="phone" aria-label="Démonstration : calendrier d'une boulangerie">
+      <div class="screen">
+        <div class="shop">Boulangerie du Marché</div>
+        <div class="sub">Les 12 jours de la galette 🥐 · Nous sommes le jour 5</div>
+        <div class="cal" id="cal"></div>
+        <div class="reveal" id="reveal" aria-live="polite">Touchez une case du jour 1 au jour 5 pour la découvrir.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEME -->
+<section class="bg-white">
+  <div class="wrap center">
+    <span class="eyebrow">Le constat</span>
+    <h2>Animer son public, c'est efficace. Mais qui a le temps ?</h2>
+    <p class="lead">Les grandes marques ont des agences pour leurs jeux et leurs calendriers. Les commerces, les CSE, les mairies et les associations n'ont ni le temps ni le budget, et les outils existants sont soit trop chers, soit limités à un seul jeu.</p>
+    <div class="grid3">
+      <div class="card feat"><div class="ico" style="background:#ffecea">⏱️</div><h3>5 minutes, pas 5 jours</h3><p>Répondez à 4 questions sur votre commerce. L'IA propose le thème, les textes, les quiz et les récompenses. Vous relisez, vous ajustez, vous publiez.</p></div>
+      <div class="card feat"><div class="ico" style="background:#fff1d6">📱</div><h3>Zéro application</h3><p>Un lien et un QR code à afficher en vitrine, sur le comptoir ou sur vos réseaux. Vos clients jouent depuis leur téléphone en un geste.</p></div>
+      <div class="card feat"><div class="ico" style="background:#e6f7f3">🧾</div><h3>Des résultats mesurables</h3><p>Participants, contacts récoltés (avec leur accord), gains distribués et <strong>gains réellement utilisés en caisse</strong>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- POUR QUI -->
+<section id="pourqui">
+  <div class="wrap center">
+    <span class="eyebrow">Pour qui ?</span>
+    <h2>Une plateforme, tous les publics</h2>
+    <p class="lead">Clients, salariés, habitants, adhérents, élèves : chaque organisation a un public à animer, à fidéliser ou à faire participer.</p>
+    <div class="who" style="text-align:left">
+      <div class="card who-c"><div class="who-i" style="background:#ffecea">🛍️</div><h3>Commerces &amp; artisans</h3><p>Faire revenir les clients : roue au comptoir, calendrier de Noël, soldes, fête des mères, gains validés en caisse.</p></div>
+      <div class="card who-c"><div class="who-i" style="background:#fff1d6">🍽️</div><h3>Restaurants, hôtels, cafés</h3><p>Un jeu sur la table via QR code, des offres pour faire revenir en semaine, un calendrier pour les fêtes.</p></div>
+      <div class="card who-c"><div class="who-i" style="background:#e6f7f3">🛒</div><h3>E-commerce &amp; marques</h3><p>Récolter des contacts, lancer un produit, animer le Black Friday avec des offres qui se débloquent jour après jour.</p></div>
+      <div class="card who-c"><div class="who-i" style="background:#efeafd">🏢</div><h3>Entreprises &amp; RH</h3><p>Calendrier de l'Avent des salariés, parcours d'intégration, quiz sécurité ou cybersécurité, challenges d'équipe.</p></div>
+      <div class="card who-c"><div class="who-i" style="background:#ffecea">🎟️</div><h3>CSE</h3><p>Calendrier de Noël avec les offres partenaires, jeux-concours pour les salariés, tournois inter-services.</p></div>
+      <div class="card who-c"><div class="who-i" style="background:#fff1d6">🏛️</div><h3>Mairies &amp; collectivités</h3><p>Calendrier de l'Avent de la ville, chasse au trésor du patrimoine, quiz sur le tri ou la sécurité routière.</p></div>
+      <div class="card who-c"><div class="who-i" style="background:#e6f7f3">🤝</div><h3>Associations &amp; clubs</h3><p>Animer les adhérents et les supporters, remercier les bénévoles, faire connaître les partenaires du club.</p></div>
+      <div class="card who-c"><div class="who-i" style="background:#efeafd">🎓</div><h3>Écoles &amp; formation</h3><p>Apprendre un peu chaque jour : calendrier pédagogique, quiz de révision, défis de classe.</p></div>
+      <div class="card who-c"><div class="who-i" style="background:#ffecea">🗺️</div><h3>Tourisme &amp; événements</h3><p>Chasse au trésor dans la ville, jeu-concours pendant un salon ou un festival, découverte d'une destination.</p></div>
+    </div>
+    <p class="disclaimer" style="margin-top:26px">Vous êtes une agence ? Revendez Kadolio à vos clients, entièrement à votre marque.</p>
+  </div>
+</section>
+
+<!-- JEUX -->
+<section id="jeux">
+  <div class="wrap center">
+    <span class="eyebrow">Les animations</span>
+    <h2>Un outil, toutes vos animations</h2>
+    <p class="lead">Calendrier de l'Avent, soldes, Saint-Valentin, Pâques, fête des mères, anniversaire de la boutique… Choisissez le jeu, Kadolio s'occupe du reste. Chaque jeu peut aussi devenir une case de calendrier. Essayez :</p>
+
+    <div class="games">
+      <!-- Roue -->
+      <div class="card game">
+        <span class="badge now">Au lancement</span>
+        <h3>La roue des cadeaux</h3>
+        <p>Idéale au comptoir : un scan, un tour de roue, un gain immédiat.</p>
+        <div class="wheel-box">
+          <div class="pointer" aria-hidden="true"></div>
+          <div class="wheel" id="wheel" aria-hidden="true"></div>
+          <div class="hub" aria-hidden="true"></div>
+        </div>
+        <button class="btn btn-primary" id="spin">Tourner la roue</button>
+        <div class="result" id="wheelResult" aria-live="polite"></div>
+        <div class="note">Démo. Dans Kadolio, le gain est tiré par le serveur et les stocks de lots sont respectés.</div>
+      </div>
+
+      <!-- Grattage -->
+      <div class="card game">
+        <span class="badge now">Au lancement</span>
+        <h3>La carte à gratter</h3>
+        <p>Parfaite pour une ouverture ou des soldes : le suspense en plus.</p>
+        <div class="scratch" id="scratchBox">
+          <div><div class="prize">−15 %</div><div>sur votre prochain achat</div></div>
+          <canvas id="scratch" aria-label="Zone à gratter" role="img"></canvas>
+        </div>
+        <button class="btn btn-ghost" id="scratchReveal">Révéler sans gratter</button>
+        <div class="result" id="scratchResult" aria-live="polite">Grattez avec le doigt ou la souris.</div>
+        <div class="note">Démo. Le gain réel est attribué côté serveur, une seule fois par participant.</div>
+      </div>
+
+      <!-- Quiz -->
+      <div class="card game">
+        <span class="badge now">Au lancement</span>
+        <h3>Le quiz du jour</h3>
+        <p>Pour engager vos clients et valoriser votre savoir-faire.</p>
+        <div class="quiz" id="quiz">
+          <div class="q">Quelle fève trouve-t-on traditionnellement dans la galette des rois ?</div>
+          <button data-ok="0">Une pièce d'or</button>
+          <button data-ok="1">Une petite figurine</button>
+          <button data-ok="0">Une amande caramélisée</button>
+        </div>
+        <div class="result" id="quizResult" aria-live="polite"></div>
+        <div class="note">Les questions sont proposées par l'IA à partir de votre métier, puis validées par vous.</div>
+      </div>
+
+      <!-- Coffre à code -->
+      <div class="card game">
+        <span class="badge now">Au lancement</span>
+        <h3>Le coffre à code</h3>
+        <p>Le code est affiché dans votre vitrine : pour ouvrir le coffre, il faut passer en boutique.</p>
+        <div class="stage">
+          <div class="chest" id="chest" aria-hidden="true">🧰</div>
+          <div class="hint">Indice démo : la boulangerie a ouvert en <strong>1987</strong>.</div>
+          <form id="chestForm" class="digits" aria-label="Code du coffre à 4 chiffres">
+            <input inputmode="numeric" maxlength="1" aria-label="Chiffre 1">
+            <input inputmode="numeric" maxlength="1" aria-label="Chiffre 2">
+            <input inputmode="numeric" maxlength="1" aria-label="Chiffre 3">
+            <input inputmode="numeric" maxlength="1" aria-label="Chiffre 4">
+          </form>
+          <button class="btn btn-primary" id="chestBtn" type="button">Ouvrir le coffre</button>
+        </div>
+        <div class="result" id="chestResult" aria-live="polite"></div>
+        <div class="note">Le code change chaque jour, vous l'affichez en vitrine ou sur le ticket de caisse.</div>
+      </div>
+
+      <!-- Cadeau à déballer -->
+      <div class="card game">
+        <span class="badge now">Au lancement</span>
+        <h3>Le cadeau à déballer</h3>
+        <p>Cinq petites tapes pour déchirer le papier… et découvrir ce qu'il y a dedans.</p>
+        <div class="stage">
+          <button class="gift" id="gift" type="button" aria-label="Taper sur le cadeau">🎁</button>
+          <div class="dots" id="giftDots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <button class="btn btn-ghost" id="giftReset" type="button" hidden>Rejouer (démo)</button>
+        </div>
+        <div class="result" id="giftResult" aria-live="polite">Tapez sur le cadeau.</div>
+        <div class="note">Démo. Le contenu du cadeau est tiré par le serveur avant l'ouverture.</div>
+      </div>
+
+      <!-- Chrono parfait -->
+      <div class="card game">
+        <span class="badge soon">Bientôt</span>
+        <h3>Le chrono parfait</h3>
+        <p>Arrêtez le chrono à <strong>10,00 secondes</strong> pile. Le compteur disparaît après 3 secondes…</p>
+        <div class="stage">
+          <div class="chrono" id="chrono" aria-live="off">0,00</div>
+          <button class="btn btn-primary" id="chronoBtn" type="button">Démarrer</button>
+        </div>
+        <div class="result" id="chronoResult" aria-live="polite"></div>
+        <div class="note">Un jeu d'adresse : le gain dépend du talent, pas du hasard.</div>
+      </div>
+
+      <!-- Memory -->
+      <div class="card game">
+        <span class="badge soon">Bientôt</span>
+        <h3>Le memory du commerce</h3>
+        <p>Retrouvez les paires de produits de la boutique en un minimum de coups.</p>
+        <div class="stage">
+          <div class="mem" id="mem" role="group" aria-label="Jeu de memory"></div>
+          <button class="btn btn-ghost" id="memReset" type="button">Mélanger</button>
+        </div>
+        <div class="result" id="memResult" aria-live="polite"></div>
+        <div class="note">Les cartes reprennent vos produits ou vos photos.</div>
+      </div>
+
+      <!-- Juste prix -->
+      <div class="card game">
+        <span class="badge soon">Bientôt</span>
+        <h3>Le juste prix</h3>
+        <p>Combien coûte notre « panier du dimanche » ? Trois essais pour trouver à 1 € près.</p>
+        <div class="stage">
+          <div class="basket" aria-hidden="true">🥖🥐🥐🍰</div>
+          <label for="priceRange" class="sr-only">Votre estimation en euros</label>
+          <div class="price-out" id="priceOut">20,00 €</div>
+          <input type="range" id="priceRange" min="5" max="40" step="0.5" value="20">
+          <button class="btn btn-primary" id="priceBtn" type="button" style="margin-top:14px">Valider (3 essais)</button>
+        </div>
+        <div class="result" id="priceResult" aria-live="polite"></div>
+        <div class="note">Idéal pour faire découvrir vos produits et leurs prix.</div>
+      </div>
+
+      <!-- Attrape les croissants -->
+      <div class="card game">
+        <span class="badge soon">Bientôt</span>
+        <h3>Attrape les croissants</h3>
+        <p>15 secondes pour attraper un maximum de 🥐 en évitant les cailloux. 10 points = gagné !</p>
+        <div class="stage">
+          <canvas class="catch" id="catch" aria-label="Jeu : déplacez le panier avec le doigt, la souris ou les flèches du clavier" role="img" tabindex="0"></canvas>
+          <button class="btn btn-primary" id="catchBtn" type="button">Jouer</button>
+        </div>
+        <div class="result" id="catchResult" aria-live="polite"></div>
+        <div class="note">Les objets reprennent l'univers de votre commerce.</div>
+      </div>
+    </div>
+
+    <!-- Mode concours -->
+    <div class="card contest" id="concours">
+      <div>
+        <span class="eyebrow">Mode concours</span>
+        <h2 style="font-size:clamp(1.5rem,3vw,2rem)">Le meilleur score gagne</h2>
+        <p>Chaque jeu d'adresse peut devenir un <strong>concours avec classement</strong> : les participants rejouent pour améliorer leur score pendant une semaine ou un mois, et les meilleurs remportent les lots à la fin.</p>
+        <ul class="check">
+          <li>Classement propre à votre organisation : seuls vos clients, vos salariés ou vos adhérents y figurent</li>
+          <li>Classement en direct, par personne, par équipe, par service ou par magasin</li>
+          <li>Lots pour le 1<sup>er</sup>, le podium ou les 10 premiers</li>
+          <li>Scores vérifiés par le serveur, nombre de parties limité, anti-triche</li>
+          <li>Idéal pour un tournoi inter-services, un club ou les clients fidèles</li>
+        </ul>
+        <p style="font-size:.9rem;color:var(--muted)">Jouez à « Attrape les croissants » ci-dessus : votre score s'ajoute au classement de démonstration.</p>
+      </div>
+      <div class="board" aria-live="polite">
+        <h3>🏆 Tournoi des croissants <small>Fin dans 3 j 14 h</small></h3>
+        <ol id="boardList"></ol>
+        <p class="note" style="color:#bdb6d3;text-align:center">Démonstration : joueurs et scores fictifs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMMENT -->
+<section id="comment" class="bg-white">
+  <div class="wrap center">
+    <span class="eyebrow">Comment ça marche</span>
+    <h2>De l'idée à la vitrine en trois étapes</h2>
+    <div class="steps" style="text-align:left">
+      <div class="card step"><h3>Décrivez votre commerce</h3><p>Votre métier, l'occasion (Noël, soldes, fête des mères…), votre objectif et vos récompenses. Rien de plus.</p></div>
+      <div class="card step"><h3>L'IA prépare tout</h3><p>Thème, textes, quiz, visuels aux couleurs de votre logo. Vous validez chaque contenu : rien n'est publié sans votre accord.</p></div>
+      <div class="card step"><h3>Affichez et suivez</h3><p>Lien, QR code et affiche prête à imprimer. Vous suivez les participations et validez les gains en caisse.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CAISSE -->
+<section>
+  <div class="wrap grid2">
+    <div>
+      <span class="eyebrow">Spécial commerce physique</span>
+      <h2>Les gains suivis jusqu'en caisse</h2>
+      <p class="lead">Un client montre son gain ? Vous scannez son QR code avec votre téléphone, le gain passe à « utilisé ». Fini les codes réutilisés, et vous savez enfin ce que l'animation vous rapporte.</p>
+      <ul class="check">
+        <li>Validation en un geste, sans matériel supplémentaire</li>
+        <li>Un gain ne peut être utilisé qu'une fois</li>
+        <li>Compteur des gains distribués et réellement utilisés</li>
+      </ul>
+    </div>
+    <div class="card till" aria-label="Exemple d'écran de validation en caisse">
+      <h3>Gains du jour</h3>
+      <div class="row"><span>Café offert · #K7F2</span><span class="pill ok">Utilisé</span></div>
+      <div class="row"><span>−15 % · #P93Q</span><span class="pill ok">Utilisé</span></div>
+      <div class="row"><span>Mini-viennoiserie · #A4ZD</span><span class="pill wait">À utiliser</span></div>
+      <div class="row"><span>−10 % · #M2LX</span><span class="pill wait">À utiliser</span></div>
+      <p class="note" style="margin:8px 0 0">Exemple d'interface, données d'illustration.</p>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUE BLANCHE -->
+<section id="marque" class="bg-white">
+  <div class="wrap grid2">
+    <div class="wl-mock card" aria-label="Exemple d'animation en marque blanche sur le site d'un fleuriste">
+      <div class="wl-bar"><span></span><span></span><span></span><div class="wl-url">🔒 jeux.fleurs-de-rose.fr</div></div>
+      <div class="wl-page">
+        <div class="wl-brand"><span class="wl-logo" aria-hidden="true">🌹</span>Fleurs de Rose</div>
+        <div class="wl-title">La roue de la fête des mères</div>
+        <div class="wl-wheel" aria-hidden="true"></div>
+        <div class="wl-btn">Je tente ma chance</div>
+        <div class="wl-foot">© Fleurs de Rose · Règlement · Confidentialité</div>
+      </div>
+    </div>
+    <div>
+      <span class="eyebrow">Marque blanche</span>
+      <h2>100 % à votre image, comme sur votre propre site</h2>
+      <p class="lead">Votre public voit votre organisation, pas la nôtre : votre nom, votre logo, vos couleurs, votre adresse web.</p>
+      <ul class="check">
+        <li>Votre logo, vos couleurs, vos polices et vos photos sur chaque animation</li>
+        <li>Votre propre adresse : <strong>jeux.votre-nom.fr</strong>, ou intégrée directement dans votre site ou votre intranet</li>
+        <li>Aucune mention Kadolio visible par vos participants</li>
+        <li>E-mails envoyés à votre nom, réponses directement dans votre boîte</li>
+        <li>Règlement et mentions légales à votre nom, générés automatiquement</li>
+        <li>Pour les agences : un espace de gestion entièrement à votre marque pour revendre à vos clients</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- COLLECTIF -->
+<section id="collectif" class="collectif">
+  <div class="wrap grid2">
+    <div>
+      <span class="eyebrow">Mairies, unions commerciales, centres-villes</span>
+      <h2>Le calendrier de toute la ville</h2>
+      <p class="lead">Une case par commerce, un seul QR code pour tout le centre-ville. Les habitants découvrent chaque jour une boutique et son cadeau, et reviennent en ville.</p>
+      <p>Vous pilotez l'opération ; chaque commerçant renseigne sa case et valide ses gains depuis son téléphone. Idéal pour Noël, la rentrée ou une fête locale.</p>
+      <a class="btn btn-primary" href="#liste">Parler de votre ville</a>
+    </div>
+    <div class="map" aria-hidden="true">
+      <div class="on">🥐</div><div>☕</div><div class="on">💐</div><div>📚</div><div class="on">🧀</div><div>👗</div>
+      <div>✂️</div><div class="on">🍷</div><div>🧸</div><div class="on">🍫</div><div>👓</div><div>🎨</div>
+      <div class="on">🥖</div><div>🧴</div><div>🎁</div><div class="on">🍕</div><div>🔧</div><div class="on">🌿</div>
+    </div>
+  </div>
+</section>
+
+<!-- TARIFS -->
+<section id="tarifs">
+  <div class="wrap center">
+    <span class="eyebrow">Tarifs</span>
+    <h2>Simple, sans engagement caché</h2>
+    <p class="lead">La création et la prévisualisation sont gratuites. Vous payez uniquement pour publier.</p>
+    <div class="prices" style="text-align:left">
+      <div class="card price">
+        <h3>Opération ponctuelle</h3>
+        <div class="amount">59 € <small>HT / opération</small></div>
+        <ul class="check"><li>1 animation au choix</li><li>Jusqu'à 1 000 participants</li><li>À vos couleurs : nom, logo, couleurs</li><li>QR code + affiche</li><li>Validation en caisse</li><li>Petite mention « Propulsé par Kadolio »</li></ul>
+        <a class="btn btn-ghost" href="#liste">Être prévenu</a>
+      </div>
+      <div class="card price best">
+        <h3>Commerce — à l'année</h3>
+        <div class="amount">24 € <small>HT / mois, payé à l'année</small></div>
+        <ul class="check"><li>Animations illimitées toute l'année</li><li>Jusqu'à 5 000 participants par an</li><li>IA complète et modèles premium</li><li>Récolte de contacts et statistiques</li><li><strong>Marque blanche</strong> : aucune mention Kadolio</li><li>Votre adresse web (jeux.votre-nom.fr)</li></ul>
+        <a class="btn btn-primary" href="#liste">Être prévenu</a>
+      </div>
+      <div class="card price">
+        <h3>Organisations</h3>
+        <div class="amount">Sur devis</div>
+        <ul class="check"><li>Mairies, CSE, entreprises, associations, unions commerciales</li><li>Animations collectives et multi-sites</li><li>Marque blanche complète, votre domaine</li><li>Accès par service, magasin ou commerçant</li><li>Connexion des salariés (SSO) sur demande</li><li>Accompagnement au lancement</li></ul>
+        <a class="btn btn-ghost" href="#liste">Nous contacter</a>
+      </div>
+    </div>
+    <p class="disclaimer">Tarifs de lancement indicatifs, susceptibles d'évoluer d'ici l'ouverture. Les inscrits à la liste d'attente seront prévenus en premier.</p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="bg-white">
+  <div class="wrap" style="max-width:780px">
+    <div class="center"><span class="eyebrow">Questions fréquentes</span><h2>Vous vous demandez…</h2></div>
+    <details><summary>Mes clients doivent-ils installer une application ?</summary><p>Non. Ils scannent un QR code ou cliquent sur un lien et jouent directement dans leur navigateur, sur téléphone comme sur ordinateur.</p></details>
+    <details><summary>Est-ce que je dois fournir les cadeaux ?</summary><p>Oui : vous choisissez vos récompenses (remise, produit offert, bon d'achat…) et vous les remettez en boutique. Kadolio gère l'attribution, les quantités et la validation en caisse.</p></details>
+    <details><summary>L'IA peut-elle inventer des promotions ?</summary><p>Non. L'IA propose des textes et des idées, mais les remises, les prix et les lots sont toujours ceux que vous saisissez. Rien n'est publié sans votre validation.</p></details>
+    <details><summary>Et les données de mes clients ?</summary><p>Elles vous appartiennent et sont hébergées en Union européenne. Kadolio ne les revend jamais. La récolte de contacts est facultative et soumise à l'accord du participant.</p></details>
+    <details><summary>Puis-je offrir un cadeau en échange d'un avis Google ?</summary><p>Non, et nous ne le proposons pas : Google interdit d'offrir un avantage en échange d'un avis. Vos animations restent indépendantes de tout avis.</p></details>
+    <details><summary>Les jeux-concours sont-ils légaux ?</summary><p>Oui, dans un cadre précis. Kadolio génère un règlement type, effectue les tirages côté serveur de façon traçable et ne propose aucune participation payante.</p></details>
+  </div>
+</section>
+
+<!-- LISTE D'ATTENTE -->
+<section id="liste">
+  <div class="wrap">
+    <div class="card wl">
+      <div class="center">
+        <span class="eyebrow">Liste d'attente</span>
+        <h2>Soyez parmi les premiers</h2>
+        <p class="lead">Accès anticipé, tarif de lancement et une animation offerte pour les premiers inscrits.</p>
+      </div>
+      <form id="wlForm" novalidate>
+        <div class="f">
+          <div>
+            <label for="email">E-mail professionnel</label>
+            <input id="email" name="email" type="email" autocomplete="email" required>
+            <div class="err" id="emailErr"></div>
+          </div>
+          <div>
+            <label for="profil">Vous êtes</label>
+            <select id="profil" name="profil" required>
+              <option value="">Choisir…</option>
+              <option>Commerçant / artisan</option>
+              <option>Restaurant / café / hôtel</option>
+              <option>Boutique en ligne / marque</option>
+              <option>Entreprise / ressources humaines</option>
+              <option>CSE / comité d'entreprise</option>
+              <option>Mairie / collectivité</option>
+              <option>Union commerciale</option>
+              <option>Association / club sportif</option>
+              <option>École / organisme de formation</option>
+              <option>Office de tourisme / événementiel</option>
+              <option>Agence de communication</option>
+              <option>Autre</option>
+            </select>
+            <div class="err" id="profilErr"></div>
+          </div>
+          <div>
+            <label for="ville">Ville</label>
+            <input id="ville" name="ville" type="text" autocomplete="address-level2">
+          </div>
+          <div>
+            <label for="metier">Votre activité (facultatif)</label>
+            <input id="metier" name="metier" type="text" placeholder="ex. fleuriste">
+          </div>
+        </div>
+        <label class="consent"><input type="checkbox" id="consent" required> <span>J'accepte d'être contacté(e) par Kadolio au sujet du lancement. Désinscription possible à tout moment. Voir notre <a href="confidentialite.html">politique de confidentialité</a>.</span></label>
+        <div class="hp" aria-hidden="true"><label for="website">Ne pas remplir</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <div class="err" id="consentErr"></div>
+        <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center">Je m'inscris</button>
+        <div class="msg" id="wlMsg" role="status"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><strong>Kadolio</strong> — jeux et animations interactives, en marque blanche. En préparation, 2027.</span>
+    <span><a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="mailto:contact@kadolio.fr">contact@kadolio.fr</a></span>
+  </div>
+</footer>
+
+<script>
+/* ---------- Configuration ----------
+   waitlistEndpoint : adresse "action" du formulaire Brevo
+   (de la forme https://xxxx.sibforms.com/serve/XXXXXXXX), voir MISE_EN_LIGNE.md.
+   Laisser vide tant que le formulaire Brevo n'est pas créé. */
+const KADOLIO_CONFIG = { waitlistEndpoint: "" };
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Calendrier (héros) ---------- */
+(function(){
+  const today = 5;
+  const contents = {
+    1:{t:"Code promo",h:"<strong>−10 % sur les galettes</strong><br>Présentez ce code en boutique :<br><span class='code'>GALETTE10</span>"},
+    2:{t:"Recette",h:"<strong>La frangipane maison</strong><br>Notre secret : une pointe de fleur d'oranger et du beurre AOP."},
+    3:{t:"Quiz",h:"<strong>Le saviez-vous ?</strong><br>La tradition de la fève remonte aux Saturnales romaines."},
+    4:{t:"Cadeau",h:"<strong>Une couronne offerte</strong><br>Pour tout achat d'une galette 6 parts aujourd'hui."},
+    5:{t:"Jeu",h:"<strong>Tirage du jour 🎉</strong><br>Inscrivez-vous pour gagner une galette géante (démo : pas de vrai tirage)."}
+  };
+  const cal = document.getElementById("cal"), reveal = document.getElementById("reveal");
+  for(let d=1; d<=12; d++){
+    const b = document.createElement("button");
+    b.className = "day"; b.type = "button";
+    b.innerHTML = d;
+    if(d > today){
+      b.classList.add("locked");
+      b.setAttribute("aria-label", "Jour "+d+", disponible plus tard");
+      b.addEventListener("click", ()=>{ reveal.innerHTML = "🔒 La case "+d+" s'ouvrira le jour "+d+". Pas de triche : l'heure est contrôlée par le serveur."; });
+    } else {
+      b.setAttribute("aria-label", "Ouvrir le jour "+d);
+      b.addEventListener("click", ()=>{
+        b.classList.add("opened");
+        b.innerHTML = d + "<span class='tag'>"+contents[d].t+"</span>";
+        reveal.innerHTML = contents[d].h;
+      });
+    }
+    cal.appendChild(b);
+  }
+})();
+
+/* ---------- Roue ---------- */
+(function(){
+  const labels = ["Café offert","−10 %","Merci !","Cookie offert","−15 %","À demain"];
+  const wheel = document.getElementById("wheel"), btn = document.getElementById("spin"), out = document.getElementById("wheelResult");
+  labels.forEach((l,i)=>{
+    const s = document.createElement("span");
+    const angle = i*60 + 30 - 90; // centre du segment, 0° = haut
+    s.style.transform = "rotate("+angle+"deg) translate(28px,-0.5em)";
+    s.textContent = l; wheel.appendChild(s);
+  });
+  let rot = 0, spinning = false;
+  btn.addEventListener("click", ()=>{
+    if(spinning) return;
+    spinning = true; btn.disabled = true; out.textContent = "";
+    const idx = Math.floor(Math.random()*labels.length);
+    const target = 360 - (idx*60 + 30);              // amène le segment sous le pointeur
+    rot += 360*5 + ((target - rot%360) + 360)%360;
+    wheel.style.transform = "rotate("+rot+"deg)";
+    setTimeout(()=>{
+      out.textContent = labels[idx]==="Merci !"||labels[idx]==="À demain" ? "Pas de gain cette fois — "+labels[idx] : "Gagné : "+labels[idx]+" 🎉";
+      btn.textContent = "Rejouer (démo)"; btn.disabled = false; spinning = false;
+    }, reduceMotion ? 50 : 4300);
+  });
+})();
+
+/* ---------- Carte à gratter ---------- */
+(function(){
+  const c = document.getElementById("scratch"), box = document.getElementById("scratchBox"),
+        out = document.getElementById("scratchResult"), btn = document.getElementById("scratchReveal");
+  const ctx = c.getContext("2d");
+  let done = false, drawing = false;
+  function paint(){
+    const r = box.getBoundingClientRect(), dpr = window.devicePixelRatio||1;
+    c.width = r.width*dpr; c.height = r.height*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+    const g = ctx.createLinearGradient(0,0,r.width,r.height);
+    g.addColorStop(0,"#c9c3d6"); g.addColorStop(.5,"#e8e4ef"); g.addColorStop(1,"#b7b0c7");
+    ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = g; ctx.fillRect(0,0,r.width,r.height);
+    ctx.fillStyle = "#4a4560"; ctx.font = "600 16px Inter, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Grattez ici ✨", r.width/2, r.height/2+6);
+  }
+  function finish(){
+    if(done) return; done = true;
+    c.style.transition = "opacity .4s"; c.style.opacity = 0; c.style.pointerEvents = "none";
+    out.textContent = "Gagné : −15 % sur votre prochain achat 🎉"; btn.disabled = true;
+  }
+  function pos(e){ const r = c.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+  function scratch(e){
+    if(!drawing||done) return;
+    const p = pos(e);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(p.x,p.y,20,0,Math.PI*2); ctx.fill();
+  }
+  function check(){
+    const d = ctx.getImageData(0,0,c.width,c.height).data; let clear = 0;
+    for(let i=3;i<d.length;i+=64) if(d[i]===0) clear++;
+    if(clear/(d.length/64) > .45) finish();
+  }
+  c.addEventListener("pointerdown", e=>{ drawing = true; c.setPointerCapture(e.pointerId); scratch(e); });
+  c.addEventListener("pointermove", scratch);
+  c.addEventListener("pointerup", ()=>{ drawing = false; check(); });
+  c.addEventListener("pointercancel", ()=>{ drawing = false; });
+  btn.addEventListener("click", finish);
+  paint();
+  window.addEventListener("resize", ()=>{ if(!done) paint(); });
+})();
+
+/* ---------- Quiz ---------- */
+(function(){
+  const q = document.getElementById("quiz"), out = document.getElementById("quizResult");
+  q.querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>{
+    q.querySelectorAll("button").forEach(x=>{ x.disabled = true; if(x.dataset.ok==="1") x.classList.add("ok"); });
+    if(b.dataset.ok==="1"){ out.textContent = "Bravo ! La case de demain vous réserve une surprise."; }
+    else { b.classList.add("ko"); out.textContent = "Presque ! C'était une petite figurine."; }
+  }));
+})();
+
+const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
+
+/* ---------- Coffre à code ---------- */
+(function(){
+  const form = document.getElementById("chestForm"), inputs = [...form.querySelectorAll("input")],
+        chest = document.getElementById("chest"), btn = document.getElementById("chestBtn"),
+        out = document.getElementById("chestResult");
+  let open = false;
+  inputs.forEach((inp,i)=>{
+    inp.addEventListener("input", ()=>{
+      inp.value = inp.value.replace(/\D/g,"").slice(-1);
+      if(inp.value && i < inputs.length-1) inputs[i+1].focus();
+    });
+    inp.addEventListener("keydown", e=>{
+      if(e.key==="Backspace" && !inp.value && i>0) inputs[i-1].focus();
+      if(e.key==="Enter"){ e.preventDefault(); tryOpen(); }
+    });
+  });
+  function tryOpen(){
+    if(open) return;
+    const code = inputs.map(x=>x.value).join("");
+    if(code.length < 4){ out.textContent = "Saisissez les 4 chiffres du code."; return; }
+    if(code === "1987"){
+      open = true; chest.textContent = "🔓"; inputs.forEach(x=>x.disabled = true); btn.disabled = true;
+      setTimeout(()=>{ chest.textContent = "🥐"; out.textContent = "Coffre ouvert : un croissant offert aujourd'hui ! 🎉"; }, reduceMotion ? 0 : 500);
+    } else {
+      chest.classList.remove("shake"); void chest.offsetWidth; chest.classList.add("shake");
+      out.textContent = "Mauvais code… Regardez bien la vitrine !";
+      inputs.forEach(x=>x.value = ""); inputs[0].focus();
+    }
+  }
+  btn.addEventListener("click", tryOpen);
+  form.addEventListener("submit", e=>{ e.preventDefault(); tryOpen(); });
+})();
+
+/* ---------- Cadeau à déballer ---------- */
+(function(){
+  const gift = document.getElementById("gift"), dots = [...document.querySelectorAll("#giftDots span")],
+        out = document.getElementById("giftResult"), reset = document.getElementById("giftReset");
+  const prizes = [["☕","un café offert"],["🍪","un cookie offert"],["🏷️","−10 % sur votre achat"]];
+  let taps = 0;
+  gift.addEventListener("click", ()=>{
+    if(taps >= 5) return;
+    taps++; dots[taps-1].classList.add("on");
+    gift.classList.remove("wiggle"); void gift.offsetWidth; gift.classList.add("wiggle");
+    if(taps < 5){ out.textContent = ["Ça bouge…","Le papier se déchire…","Encore un peu…","Plus qu'une !"][taps-1]; return; }
+    const p = prizes[Math.floor(Math.random()*prizes.length)];
+    gift.textContent = p[0]; gift.setAttribute("aria-label", "Cadeau ouvert");
+    out.textContent = "Gagné : " + p[1] + " 🎉"; reset.hidden = false;
+  });
+  reset.addEventListener("click", ()=>{
+    taps = 0; dots.forEach(d=>d.classList.remove("on")); gift.textContent = "🎁";
+    gift.setAttribute("aria-label", "Taper sur le cadeau"); out.textContent = "Tapez sur le cadeau."; reset.hidden = true;
+  });
+})();
+
+/* ---------- Chrono parfait ---------- */
+(function(){
+  const disp = document.getElementById("chrono"), btn = document.getElementById("chronoBtn"), out = document.getElementById("chronoResult");
+  let state = "idle", t0 = 0, raf = 0;
+  const fmt = s => s.toFixed(2).replace(".", ",");
+  function tick(){
+    const s = (performance.now() - t0) / 1000;
+    if(s < 3){ disp.textContent = fmt(s); }
+    else { disp.textContent = "?,??"; disp.classList.add("hidden-time"); }
+    raf = requestAnimationFrame(tick);
+  }
+  btn.addEventListener("click", ()=>{
+    if(state === "running"){
+      cancelAnimationFrame(raf);
+      const s = (performance.now() - t0) / 1000, d = Math.abs(s - 10);
+      disp.classList.remove("hidden-time"); disp.textContent = fmt(s);
+      out.textContent = d <= 0.10 ? "Incroyable : " + fmt(s) + " s. Gagné ! 🎉"
+                     : d <= 0.50 ? "Presque ! " + fmt(s) + " s (gagné à ±0,10 s près)."
+                     : fmt(s) + " s… Il fallait 10,00 s. Réessayez !";
+      state = "done"; btn.textContent = "Rejouer";
+    } else {
+      out.textContent = ""; disp.classList.remove("hidden-time");
+      t0 = performance.now(); state = "running"; btn.textContent = "Stop !"; tick();
+    }
+  });
+})();
+
+/* ---------- Memory ---------- */
+(function(){
+  const grid = document.getElementById("mem"), out = document.getElementById("memResult"), reset = document.getElementById("memReset");
+  const items = ["🥐","🥖","🍰","🧁","🍪","☕"];
+  let first = null, lock = false, moves = 0, found = 0;
+  function deal(){
+    grid.innerHTML = ""; first = null; lock = false; moves = 0; found = 0; out.textContent = "";
+    const deck = [...items, ...items].sort(()=>Math.random() - .5);
+    deck.forEach((em, i)=>{
+      const b = document.createElement("button"); b.type = "button";
+      b.textContent = em; b.dataset.v = em; b.setAttribute("aria-label", "Carte " + (i+1) + ", cachée");
+      b.addEventListener("click", ()=>flip(b)); grid.appendChild(b);
+    });
+  }
+  function flip(b){
+    if(lock || b === first || b.classList.contains("found")) return;
+    b.classList.add("up"); b.setAttribute("aria-label", "Carte : " + b.dataset.v);
+    if(!first){ first = b; return; }
+    moves++;
+    if(first.dataset.v === b.dataset.v){
+      first.classList.add("found"); b.classList.add("found"); first = null; found++;
+      if(found === items.length) out.textContent = "Toutes les paires en " + moves + " coups ! " + (moves <= 10 ? "Gagné 🎉" : "Gagné à 10 coups ou moins : réessayez !");
+      else out.textContent = "Bien vu ! (" + moves + " coups)";
+    } else {
+      lock = true; const a = first; first = null;
+      setTimeout(()=>{ [a,b].forEach(x=>{ x.classList.remove("up"); x.setAttribute("aria-label","Carte cachée"); }); lock = false; }, 750);
+      out.textContent = moves + " coups";
+    }
+  }
+  reset.addEventListener("click", deal); deal();
+})();
+
+/* ---------- Juste prix ---------- */
+(function(){
+  const target = 18.40, range = document.getElementById("priceRange"), disp = document.getElementById("priceOut"),
+        btn = document.getElementById("priceBtn"), out = document.getElementById("priceResult");
+  let tries = 3;
+  range.addEventListener("input", ()=>{ disp.textContent = fmtEur(+range.value); });
+  btn.addEventListener("click", ()=>{
+    if(tries <= 0){ tries = 3; range.disabled = false; btn.textContent = "Valider (3 essais)"; out.textContent = ""; return; }
+    const v = +range.value; tries--;
+    if(Math.abs(v - target) <= 1){
+      out.textContent = "Bravo ! Le panier coûte " + fmtEur(target) + ". Gagné 🎉"; tries = 0;
+    } else if(tries > 0){
+      out.textContent = (v < target ? "C'est plus ! " : "C'est moins ! ") + tries + " essai" + (tries > 1 ? "s" : "") + " restant" + (tries > 1 ? "s" : "") + ".";
+      btn.textContent = "Valider (" + tries + " essai" + (tries > 1 ? "s" : "") + ")"; return;
+    } else {
+      out.textContent = "Perdu, le panier coûte " + fmtEur(target) + ".";
+    }
+    range.disabled = true; btn.textContent = "Rejouer (démo)";
+  });
+})();
+
+/* ---------- Classement (mode concours) ---------- */
+const Board = (function(){
+  const list = document.getElementById("boardList");
+  const prizes = ["Galette géante","Boîte de macarons","6 croissants"];
+  const players = [["Camille R.",17],["Lucas M.",15],["Inès B.",14],["Thomas D.",12],["Sarah L.",11],["Hugo P.",9],["Léa K.",8]];
+  let best = null;
+  function render(){
+    const all = players.map(p=>({n:p[0], s:p[1], me:false}));
+    if(best !== null) all.push({n:"Vous", s:best, me:true});
+    all.sort((a,b)=> b.s - a.s || (a.me ? -1 : 1));
+    let rows = all.slice(0, 8);
+    if(best !== null && !rows.some(r=>r.me)) rows = [...all.slice(0,7), all.find(r=>r.me)];
+    list.innerHTML = rows.map(r=>{
+      const rank = all.indexOf(r) + 1;
+      const pz = rank <= 3 ? "<span class='pz'>🎁 " + prizes[rank-1] + "</span>" : "";
+      return "<li class='" + (r.me ? "me" : "") + "'><span><span class='rk'>" + rank + "</span>" + r.n + pz + "</span><strong>" + r.s + " pts</strong></li>";
+    }).join("");
+  }
+  render();
+  return { submit(score){ if(best === null || score > best){ best = score; } render(); } };
+})();
+
+/* ---------- Attrape les croissants ---------- */
+(function(){
+  const c = document.getElementById("catch"), ctx = c.getContext("2d"),
+        btn = document.getElementById("catchBtn"), out = document.getElementById("catchResult");
+  let W = 0, H = 0, bx = 0, items = [], score = 0, tEnd = 0, last = 0, spawn = 0, playing = false, keys = {};
+  function size(){
+    const dpr = window.devicePixelRatio || 1; W = c.clientWidth; H = c.clientHeight;
+    c.width = W*dpr; c.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); if(!bx) bx = W/2;
+  }
+  function text(t, y, s){ ctx.fillStyle = "#1f1b2e"; ctx.font = "600 " + (s||15) + "px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(t, W/2, y); }
+  function idle(msg){
+    ctx.clearRect(0,0,W,H); ctx.font = "30px serif"; ctx.textAlign = "center"; ctx.fillText("🧺", W/2, H-12);
+    text(msg || "Appuyez sur Jouer", H/2);
+  }
+  function frame(now){
+    if(!playing) return;
+    const dt = Math.min(50, now - last) / 16.67; last = now;
+    const left = Math.max(0, (tEnd - now) / 1000);
+    if(keys.ArrowLeft) bx -= 7*dt; if(keys.ArrowRight) bx += 7*dt;
+    bx = Math.max(18, Math.min(W-18, bx));
+    spawn -= dt;
+    if(spawn <= 0){ items.push({x: 16 + Math.random()*(W-32), y: -20, v: 2.2 + Math.random()*1.6, bad: Math.random() < .25}); spawn = 26; }
+    ctx.clearRect(0,0,W,H);
+    ctx.font = "26px serif"; ctx.textAlign = "center";
+    items.forEach(it=>{
+      it.y += it.v*dt; ctx.fillText(it.bad ? "🪨" : "🥐", it.x, it.y);
+      if(!it.done && it.y > H-38 && it.y < H-8 && Math.abs(it.x - bx) < 30){ it.done = true; score += it.bad ? -1 : 1; }
+    });
+    items = items.filter(it=>!it.done && it.y < H+30);
+    ctx.font = "32px serif"; ctx.fillText("🧺", bx, H-10);
+    ctx.textAlign = "left"; ctx.fillStyle = "#1f1b2e"; ctx.font = "700 15px Inter, sans-serif";
+    ctx.fillText("Score : " + score, 10, 22); ctx.textAlign = "right"; ctx.fillText(left.toFixed(1).replace(".", ",") + " s", W-10, 22);
+    if(left <= 0){
+      playing = false; btn.disabled = false; btn.textContent = "Rejouer";
+      idle(score >= 10 ? "Gagné ! 🎉" : "Fin de partie");
+      out.textContent = (score >= 10 ? score + " points : gagné, une viennoiserie offerte ! 🎉" : score + " points. Il en faut 10, réessayez !") + " Votre score est ajouté au classement du mode concours.";
+      Board.submit(Math.max(0, score));
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+  function move(e){ const r = c.getBoundingClientRect(); bx = e.clientX - r.left; }
+  c.addEventListener("pointermove", move);
+  c.addEventListener("pointerdown", e=>{ move(e); c.setPointerCapture(e.pointerId); });
+  window.addEventListener("keydown", e=>{ if(playing && (e.key==="ArrowLeft" || e.key==="ArrowRight")){ keys[e.key] = true; e.preventDefault(); } });
+  window.addEventListener("keyup", e=>{ keys[e.key] = false; });
+  btn.addEventListener("click", ()=>{
+    size(); items = []; score = 0; spawn = 0; out.textContent = ""; playing = true;
+    btn.disabled = true; last = performance.now(); tEnd = last + 15000; c.focus(); requestAnimationFrame(frame);
+  });
+  size(); idle();
+  window.addEventListener("resize", ()=>{ size(); if(!playing) idle(); });
+})();
+
+/* ---------- Liste d'attente ---------- */
+(function(){
+  const f = document.getElementById("wlForm"), msg = document.getElementById("wlMsg");
+  const setErr = (id,t)=>{ document.getElementById(id).textContent = t; };
+  f.addEventListener("submit", async e=>{
+    e.preventDefault();
+    msg.className = "msg"; msg.textContent = "";
+    const email = f.email.value.trim(), profil = f.profil.value, consent = f.consent.checked;
+    let ok = true;
+    setErr("emailErr", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "" : (ok=false, "Indiquez une adresse e-mail valide."));
+    setErr("profilErr", profil ? "" : (ok=false, "Choisissez votre profil."));
+    setErr("consentErr", consent ? "" : (ok=false, "Votre accord est nécessaire pour être prévenu(e)."));
+    if(!ok) return;
+    if(f.website.value){ msg.className = "msg ok"; msg.textContent = "Merci !"; return; } // robot
+    if(!KADOLIO_CONFIG.waitlistEndpoint){
+      msg.className = "msg ko";
+      msg.textContent = "Les inscriptions ouvrent très bientôt. Revenez dans quelques jours !";
+      return;
+    }
+    const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "Envoi…";
+    try{
+      // Champs au format Brevo : EMAIL + attributs de contact en majuscules (à créer dans Brevo).
+      const data = new URLSearchParams({
+        EMAIL: email, PROFIL: profil,
+        VILLE: f.ville.value.trim(), METIER: f.metier.value.trim(),
+        OPT_IN: "1", email_address_check: "", locale: "fr"
+      });
+      // Brevo ne renvoie pas d'en-têtes CORS : envoi "no-cors", seule une erreur réseau est détectable.
+      await fetch(KADOLIO_CONFIG.waitlistEndpoint, { method:"POST", mode:"no-cors", body:data });
+      msg.className = "msg ok"; msg.textContent = "Merci ! Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien qu'il contient pour valider votre inscription.";
+      f.reset();
+    }catch(err){
+      msg.className = "msg ko"; msg.textContent = "L'envoi n'a pas abouti. Merci de réessayer dans un instant.";
+    }finally{ btn.disabled = false; btn.textContent = "Je m'inscris"; }
+  });
+})();
+</script>
+</body>
+</html>
