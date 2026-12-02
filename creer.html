@@ -41,7 +41,7 @@ header{position:sticky;top:0;z-index:30;background:rgba(255,248,240,.95);backdro
 .mode{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
 .mode button{border:0;background:none;border-radius:999px;padding:.35em .9em;font-size:.85rem;font-weight:600;cursor:pointer;color:var(--ink-2)}
 .mode button[aria-pressed="true"]{background:var(--ink);color:#fff}
-@media (max-width:760px){.hd .demo,.saved{display:none}}
+@media (max-width:760px){.hd .demo,.saved,.hd [data-player]{display:none}}
 
 /* Étapes */
 .steps{max-width:1280px;margin:0 auto;padding:14px 20px 0;display:flex;gap:6px;overflow-x:auto}
@@ -208,6 +208,7 @@ body.advanced .adv-grid{display:grid}
     <span class="demo">Démo de l'assistant</span>
     <span class="sp"></span>
     <span class="saved" id="saved" aria-live="polite"></span>
+    <button class="btn btn-soft btn-sm" type="button" data-player>👀 Page joueur</button>
     <div class="mode" role="group" aria-label="Niveau de détail">
       <button type="button" id="mSimple" aria-pressed="true">Simple</button>
       <button type="button" id="mAdv" aria-pressed="false">Avancé</button>
@@ -223,6 +224,7 @@ body.advanced .adv-grid{display:grid}
     <div class="panel" style="padding:18px">
       <div class="prev-h"><h3>Aperçu joueur</h3><span class="help" style="margin:0">mis à jour en direct</span></div>
       <div class="phone"><div class="screen" id="phone"></div></div>
+      <button class="btn btn-ghost btn-sm" type="button" data-player style="display:flex;margin:14px auto 0">Essayer en vrai, comme un joueur ↗</button>
       <div class="mini">
         <div style="display:flex;justify-content:space-between;font-size:.85rem;font-weight:600"><span>Configuration</span><span id="pct">0 %</span></div>
         <div class="prog"><span id="progBar"></span></div>
@@ -318,7 +320,7 @@ const today = new Date(), iso = d => d.toISOString().slice(0,10);
 const plus = n => { const d = new Date(today); d.setDate(d.getDate()+n); return iso(d); };
 function freshState(){
   return {
-    step:0, advanced:false,
+    step:0, advanced:false, path:"",
     org:{source:"", name:"", univers:"", address:"", phone:"", website:"", hours:"", logo:"", photos:[], color:"#ff5a4e", color2:"#ffb547", font:"moderne", tone:"Chaleureux", googleRating:""},
     campaign:{occasion:"", goals:[], start:plus(7), end:plus(21), format:"un"},
     games:{selected:[], cfg:{}},
@@ -329,12 +331,13 @@ function freshState(){
 }
 let S;
 try { S = Object.assign(freshState(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch(e){ S = freshState(); }
+if(!S.path && S.org.name && S.games.selected.length) S.path = "complet";
 let saveTimer = 0;
 function save(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=>{
     const el = document.getElementById("saved");
-    try { localStorage.setItem(KEY, JSON.stringify(S)); el.textContent = "✓ Enregistré dans ce navigateur"; }
+    try { try { S.reglement = reglement(); } catch(_){} localStorage.setItem(KEY, JSON.stringify(S)); el.textContent = "✓ Enregistré dans ce navigateur"; }
     catch(e){ el.textContent = "Images trop lourdes pour la sauvegarde de démo"; }
   }, 300);
   renderPreview(); renderProgress(); renderSteps();
@@ -342,7 +345,7 @@ function save(){
 const U = () => UNIVERS[S.org.univers] || UNIVERS.commerce;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtNum = v => String(v).replace(".", ",");
-const fmtDate = d => d ? new Date(d+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long"}) : "";
+const fmtDate = d => d ? new Date(d+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long"}).replace(/^1 /,"1er ") : "";
 
 /* =========================================================
    Étapes
@@ -371,12 +374,72 @@ function render(){
   document.getElementById("mSimple").setAttribute("aria-pressed", !S.advanced);
   document.getElementById("mAdv").setAttribute("aria-pressed", S.advanced);
   const main = document.getElementById("main");
-  main.innerHTML = STEPS[S.step].r();
+  const express = !S.path;
+  document.getElementById("steps").style.display = express ? "none" : "";
+  main.innerHTML = express ? expressView() : STEPS[S.step].r();
   main.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(S.step + +b.dataset.go));
   bindAll(main);
-  if(STEPS[S.step].after) STEPS[S.step].after();
+  if(express) expressAfter(); else if(STEPS[S.step].after) STEPS[S.step].after();
   save();
 }
+/* =========================================================
+   Parcours express : 3 questions puis un modèle prêt à l'emploi
+   ========================================================= */
+const MODELES = [
+  {id:"roue", icon:"🎡", name:"La roue des cadeaux", desc:"Un scan, un tour de roue, un gain immédiat. Le plus simple au comptoir.", format:"un", games:["roue"], goals:["Faire revenir les clients"]},
+  {id:"grattage", icon:"🪙", name:"La carte à gratter", desc:"Plusieurs gains possibles et du suspense à chaque carte.", format:"un", games:["grattage"], goals:["Attirer en boutique"]},
+  {id:"calendrier", icon:"📅", name:"Le calendrier", desc:"Une case par jour avec un jeu différent : on revient tous les jours.", format:"calendrier", games:["roue","quiz","grattage","memory","cadeau","coffre"], goals:["Faire revenir les clients"], days:12},
+  {id:"concours", icon:"🏆", name:"Le concours d'adresse", desc:"Le meilleur score gagne. Idéal pour les équipes, les adhérents et les clients fidèles.", format:"un", games:["attrape"], contest:true, goals:["Fidéliser une communauté"], days:15},
+  {id:"quiz", icon:"❓", name:"Le quiz maison", desc:"Faites découvrir vos produits ou votre organisation en vous amusant.", format:"un", games:["quiz"], goals:["Faire découvrir des produits"]}
+];
+const EX_NAMES = {boulangerie:"Boulangerie du Marché", fleuriste:"Fleurs de Lila", restaurant:"Le Petit Bistrot", mode:"Atelier Margot", beaute:"Institut Belle Heure", librairie:"Librairie des Halles", commerce:"Maison Durand", cse:"CSE Groupe Alpha", ville:"Ville de Saint-Martin", club:"US Saint-Martin Football"};
+function recoModel(){
+  const u = S.org.univers, o = S.campaign.occasion;
+  if(u === "cse" || u === "club") return "concours";
+  if(u === "ville" || /Noël/.test(o)) return "calendrier";
+  if(/Soldes|Black/.test(o)) return "grattage";
+  return "roue";
+}
+function expressView(){
+  const o = S.org, c = S.campaign;
+  let h = "<h2>Créez votre animation en 2 minutes</h2><p class='lead'>Trois questions et Kadolio prépare tout : jeux, lots, textes, règlement et protection anti-triche. Vous pourrez tout modifier ensuite.</p>";
+  h += "<fieldset><legend>1. Vous êtes…</legend><div class='chips'>" + Object.entries(UNIVERS).map(([k,u])=>"<button type='button' class='chip' data-xu='"+k+"' aria-pressed='"+(o.univers===k)+"'>"+u.icon+" "+u.label+"</button>").join("") + "</div></fieldset>";
+  if(o.univers) h += "<fieldset><legend>2. Pour quelle occasion ?</legend><div class='chips'>" + OCCASIONS.map(x=>"<button type='button' class='chip' data-xo='"+esc(x)+"' aria-pressed='"+(c.occasion===x)+"'>"+x+"</button>").join("") + "</div></fieldset>";
+  if(o.univers && c.occasion){
+    const rec = recoModel();
+    h += "<fieldset><legend>3. Le nom affiché à vos joueurs</legend><div class='f' style='max-width:460px;margin:0'><input type='text' id='xName' data-k='org.name' maxlength='60' placeholder='ex. "+esc(EX_NAMES[o.univers]||"")+"' aria-label='Nom affiché'></div><div class='help'>Logo, photos et fiche Google : vous pourrez les ajouter juste après.</div></fieldset>";
+    h += "<fieldset><legend>Choisissez votre modèle</legend><div class='choices'>" + MODELES.slice().sort((a,b)=>(b.id===rec)-(a.id===rec)).map(m=>"<button type='button' class='choice' data-model='"+m.id+"'><span class='i' aria-hidden='true'>"+m.icon+"</span><span class='t'>"+m.name+(m.id===rec?" <span class='badge b-luck'>conseillé</span>":"")+"</span><span class='d'>"+m.desc+"</span></button>").join("") +
+      "</div><p class='err' id='xErr' role='alert' style='color:var(--coral-d);font-weight:600;font-size:.9rem;margin:10px 0 0'></p></fieldset>";
+  }
+  h += "<div class='nav'><button class='btn btn-ghost' type='button' id='toFull'>Je préfère tout configurer moi-même</button><span></span></div>";
+  return h;
+}
+function expressAfter(){
+  document.querySelectorAll("[data-xu]").forEach(b=>b.onclick=()=>{ S.org.univers = b.dataset.xu; if(!S.org.logo) S.org.color = U().color; render(); });
+  document.querySelectorAll("[data-xo]").forEach(b=>b.onclick=()=>{ S.campaign.occasion = b.dataset.xo; render(); const n = document.getElementById("xName"); if(n && !n.value) n.focus(); });
+  document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{
+    if(!S.org.name.trim()){ document.getElementById("xErr").textContent = "Indiquez d'abord le nom affiché à vos joueurs (question 3)."; document.getElementById("xName").focus(); return; }
+    applyModel(b.dataset.model);
+  });
+  document.getElementById("toFull").onclick = ()=>{ S.path = "complet"; S.step = 0; render(); };
+}
+function applyModel(id){
+  const M = MODELES.find(m=>m.id===id);
+  S.org.source = S.org.source || "manuel";
+  S.campaign.format = M.format; S.campaign.start = plus(0); S.campaign.end = plus((M.days||21) - 1);
+  if(!S.campaign.goals.length) S.campaign.goals = M.goals.slice();
+  S.lots.items = []; autoLots();
+  S.games.selected = []; S.games.cfg = {};
+  M.games.forEach(g=>{ S.games.selected.push(g); ensureCfg(g); });
+  S.contest.on = !!M.contest; S.contest.games = M.contest ? M.games.slice() : [];
+  S.contest.start = S.campaign.start; S.contest.end = S.campaign.end;
+  if(M.contest){ const g = U().gains; S.contest.podium = [g[5], g[4], g[3]]; }
+  S.access.preset = recommended()[0]; applyPreset();
+  S.path = "complet"; S.fromModel = M.name; S.step = STEPS.length - 1;
+  render(); window.scrollTo({top:0});
+}
+function saveNow(){ clearTimeout(saveTimer); try { S.reglement = reglement(); localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function openPlayer(){ saveNow(); window.open("jouer.html", "kadolio_joueur"); }
 /* Liaison générique : data-k="org.name" */
 function getK(k){ return k.split(".").reduce((o,p)=>o?.[p], S); }
 function setK(k,v){ const ps = k.split("."), last = ps.pop(); ps.reduce((o,p)=>o[p], S)[last] = v; }
@@ -889,7 +952,9 @@ function reglement(){
 }
 function stepSummary(){
   const o = S.org, c = S.campaign, ck = checks(), missing = ck.filter(x=>!x[0] && !x[3]);
-  let h = "<h2>Récapitulatif</h2><p class='lead'>Vérifiez votre animation. Cliquez sur « Modifier » pour revenir à une étape.</p>";
+  let h = S.fromModel ? "<div class='tip ok' style='margin-top:0'>✨ <strong>Votre animation « "+esc(S.fromModel)+" » est prête.</strong> Essayez-la comme un joueur, puis publiez. Chaque détail reste modifiable avec les boutons « Modifier ».</div>" : "";
+  h += "<h2>Récapitulatif</h2><p class='lead'>Vérifiez votre animation. Cliquez sur « Modifier » pour revenir à une étape.</p>";
+  h += "<button class='btn btn-soft' type='button' data-player style='margin-bottom:18px'>👀 Essayer comme un joueur</button>";
   h += "<ul class='check' style='margin-bottom:18px'>" + ck.map(([ok,t,st,opt])=>"<li class='"+(ok?"ok":opt?"opt":"ko")+"'>"+t+(ok?"":opt?" <span class='help'>(conseillé)</span>":" — <a href='#' data-goto='"+st+"'>compléter</a>")+"</li>").join("") + "</ul>";
   const card = (t, st, items)=>"<div class='card'><h3>"+t+"<button type='button' data-goto='"+st+"'>Modifier</button></h3><ul>"+items.map(x=>"<li>"+x+"</li>").join("")+"</ul></div>";
   h += "<div class='sum'>" +
@@ -954,6 +1019,7 @@ function renderProgress(){
 /* =========================================================
    Démarrage
    ========================================================= */
+document.addEventListener("click", e=>{ if(e.target.closest("[data-player]")) openPlayer(); });
 document.getElementById("mSimple").onclick = ()=>{ S.advanced = false; render(); };
 document.getElementById("mAdv").onclick = ()=>{ S.advanced = true; render(); };
 document.getElementById("mClose").onclick = ()=>document.getElementById("modal").classList.remove("open");
