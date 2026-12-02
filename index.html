@@ -136,10 +136,9 @@ input[type=range]{width:100%;max-width:260px;accent-color:var(--coral);padding:0
 .result{min-height:3.2em;font-weight:600;margin-top:12px}
 .note{font-size:.8rem;color:var(--muted);margin-top:auto;padding-top:10px}
 
-.wheel-box{position:relative;width:240px;height:240px;margin:8px auto 16px}
-.wheel{width:100%;height:100%;border-radius:50%;border:6px solid var(--ink);transition:transform 4.2s cubic-bezier(.17,.67,.16,1);
-  background:conic-gradient(var(--coral) 0 60deg,var(--sun) 60deg 120deg,var(--mint) 120deg 180deg,var(--plum) 180deg 240deg,var(--coral) 240deg 300deg,var(--sun) 300deg 360deg)}
-.wheel span{position:absolute;left:50%;top:50%;transform-origin:0 0;font:700 .78rem var(--body);color:#fff;white-space:nowrap}
+.wheel-box{position:relative;width:260px;height:260px;margin:8px auto 16px}
+.wheel{width:100%;height:100%;display:block;border-radius:50%}
+#wheel.spinning{transition:transform 8s cubic-bezier(.1,.75,.05,1)!important}
 .pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--ink);z-index:2}
 .hub{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:var(--ink);border:4px solid #fff}
 
@@ -170,6 +169,31 @@ ul.check{list-style:none;padding:0;margin:0 0 1em}
 ul.check li{padding-left:30px;position:relative;margin:.55em 0}
 ul.check li::before{content:"✓";position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;background:var(--mint);color:#fff;font-size:.75rem;display:grid;place-items:center;font-weight:700;margin-top:3px}
 
+/* Univers */
+.themes{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;margin:6px 0 0}
+.themes-l{font-weight:600;color:var(--ink-2)}
+.themes-list{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:.45em 1em;font:500 .92rem var(--body);cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--plum)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+/* Paramétrage des zones */
+.zones{width:100%;margin-top:14px;text-align:left;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.zones summary{cursor:pointer;font-weight:600;font-size:.92rem;list-style:none}
+.zones-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 8px}
+.zones-head label{margin:0}
+.zones-head select{width:auto;padding:.35em .6em}
+.zones-cols,.zrow{display:grid;grid-template-columns:16px 1fr 46px 78px;gap:8px;align-items:center}
+.zones-cols{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.zrow{margin:5px 0}
+.zsw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
+.zrow input[type=text]{padding:.35em .6em;font-size:.88rem;border-radius:8px}
+.zrow input[type=checkbox]{width:18px;height:18px;justify-self:center;accent-color:var(--mint)}
+.zp{display:flex;align-items:center;gap:4px;font-size:.85rem}
+.zp input{padding:.35em .4em;font-size:.88rem;border-radius:8px;width:58px}
+.zones-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:.85rem;color:var(--ink-2)}
+.zones-foot .warn{color:var(--coral-d)}
+.btn-link{background:none;border:0;color:var(--plum);font:600 .85rem var(--body);cursor:pointer;text-decoration:underline;padding:0}
 /* Pour qui */
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
 .who-c{padding:22px}
@@ -341,20 +365,35 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <h2>Un outil, toutes vos animations</h2>
     <p class="lead">Calendrier de l'Avent, soldes, Saint-Valentin, Pâques, fête des mères, anniversaire de la boutique… Choisissez le jeu, Kadolio s'occupe du reste. Chaque jeu peut aussi devenir une case de calendrier. Essayez :</p>
 
+    <div class="themes" role="group" aria-label="Choisissez votre univers">
+      <span class="themes-l">Votre univers :</span>
+      <div class="themes-list" id="themes"></div>
+    </div>
+
     <div class="games">
       <!-- Roue -->
-      <div class="card game">
+      <div class="card game game-wheel">
         <span class="badge now">Au lancement</span>
         <h3>La roue des cadeaux</h3>
-        <p>Idéale au comptoir : un scan, un tour de roue, un gain immédiat.</p>
+        <p>Idéale au comptoir : un scan, un tour de roue, un gain immédiat… ou pas !</p>
         <div class="wheel-box">
           <div class="pointer" aria-hidden="true"></div>
-          <div class="wheel" id="wheel" aria-hidden="true"></div>
+          <canvas class="wheel" id="wheel" width="520" height="520" aria-hidden="true"></canvas>
           <div class="hub" aria-hidden="true"></div>
         </div>
-        <button class="btn btn-primary" id="spin">Tourner la roue</button>
+        <button class="btn btn-primary" id="spin" type="button">Tourner la roue</button>
         <div class="result" id="wheelResult" aria-live="polite"></div>
-        <div class="note">Démo. Dans Kadolio, le gain est tiré par le serveur et les stocks de lots sont respectés.</div>
+        <details class="zones" id="zones">
+          <summary>⚙️ Paramétrer les zones</summary>
+          <div class="zones-head">
+            <label for="zoneCount">Nombre de zones</label>
+            <select id="zoneCount"><option>6</option><option>8</option><option>10</option><option selected>12</option><option>16</option></select>
+          </div>
+          <div class="zones-cols" aria-hidden="true"><span></span><span>Libellé</span><span>Gagnant</span><span>Chances</span></div>
+          <div id="zoneRows"></div>
+          <div class="zones-foot"><span id="zoneTotal"></span><button type="button" class="btn-link" id="zoneNorm">Ajuster à 100 %</button></div>
+        </details>
+        <div class="note">Démo. Dans Kadolio, le gain est tiré par le serveur selon vos probabilités, et les stocks de lots sont respectés.</div>
       </div>
 
       <!-- Grattage -->
@@ -363,10 +402,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
         <h3>La carte à gratter</h3>
         <p>Parfaite pour une ouverture ou des soldes : le suspense en plus.</p>
         <div class="scratch" id="scratchBox">
-          <div><div class="prize">−15 %</div><div>sur votre prochain achat</div></div>
+          <div><div class="prize" id="scratchBig"></div><div id="scratchSmall"></div></div>
           <canvas id="scratch" aria-label="Zone à gratter" role="img"></canvas>
         </div>
-        <button class="btn btn-ghost" id="scratchReveal">Révéler sans gratter</button>
+        <button class="btn btn-ghost" id="scratchReveal" type="button">Révéler sans gratter</button>
         <div class="result" id="scratchResult" aria-live="polite">Grattez avec le doigt ou la souris.</div>
         <div class="note">Démo. Le gain réel est attribué côté serveur, une seule fois par participant.</div>
       </div>
@@ -375,13 +414,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="card game">
         <span class="badge now">Au lancement</span>
         <h3>Le quiz du jour</h3>
-        <p>Pour engager vos clients et valoriser votre savoir-faire.</p>
-        <div class="quiz" id="quiz">
-          <div class="q">Quelle fève trouve-t-on traditionnellement dans la galette des rois ?</div>
-          <button data-ok="0">Une pièce d'or</button>
-          <button data-ok="1">Une petite figurine</button>
-          <button data-ok="0">Une amande caramélisée</button>
-        </div>
+        <p>Pour engager votre public et valoriser votre savoir-faire.</p>
+        <div class="quiz" id="quiz"></div>
         <div class="result" id="quizResult" aria-live="polite"></div>
         <div class="note">Les questions sont proposées par l'IA à partir de votre métier, puis validées par vous.</div>
       </div>
@@ -390,10 +424,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="card game">
         <span class="badge now">Au lancement</span>
         <h3>Le coffre à code</h3>
-        <p>Le code est affiché dans votre vitrine : pour ouvrir le coffre, il faut passer en boutique.</p>
+        <p>Le code est affiché sur place (vitrine, comptoir, ticket, intranet) : il faut venir le chercher.</p>
         <div class="stage">
           <div class="chest" id="chest" aria-hidden="true">🧰</div>
-          <div class="hint">Indice démo : la boulangerie a ouvert en <strong>1987</strong>.</div>
+          <div class="hint" id="chestHint"></div>
           <form id="chestForm" class="digits" aria-label="Code du coffre à 4 chiffres">
             <input inputmode="numeric" maxlength="1" aria-label="Chiffre 1">
             <input inputmode="numeric" maxlength="1" aria-label="Chiffre 2">
@@ -403,7 +437,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
           <button class="btn btn-primary" id="chestBtn" type="button">Ouvrir le coffre</button>
         </div>
         <div class="result" id="chestResult" aria-live="polite"></div>
-        <div class="note">Le code change chaque jour, vous l'affichez en vitrine ou sur le ticket de caisse.</div>
+        <div class="note">Le code peut changer chaque jour.</div>
       </div>
 
       <!-- Cadeau à déballer -->
@@ -436,8 +470,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <!-- Memory -->
       <div class="card game">
         <span class="badge soon">Bientôt</span>
-        <h3>Le memory du commerce</h3>
-        <p>Retrouvez les paires de produits de la boutique en un minimum de coups.</p>
+        <h3>Le memory des produits</h3>
+        <p>Retrouvez les paires en 10 coups maximum.</p>
         <div class="stage">
           <div class="mem" id="mem" role="group" aria-label="Jeu de memory"></div>
           <button class="btn btn-ghost" id="memReset" type="button">Mélanger</button>
@@ -450,29 +484,29 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="card game">
         <span class="badge soon">Bientôt</span>
         <h3>Le juste prix</h3>
-        <p>Combien coûte notre « panier du dimanche » ? Trois essais pour trouver à 1 € près.</p>
+        <p id="priceText"></p>
         <div class="stage">
-          <div class="basket" aria-hidden="true">🥖🥐🥐🍰</div>
+          <div class="basket" id="priceBasket" aria-hidden="true"></div>
           <label for="priceRange" class="sr-only">Votre estimation en euros</label>
-          <div class="price-out" id="priceOut">20,00 €</div>
-          <input type="range" id="priceRange" min="5" max="40" step="0.5" value="20">
+          <div class="price-out" id="priceOut"></div>
+          <input type="range" id="priceRange">
           <button class="btn btn-primary" id="priceBtn" type="button" style="margin-top:14px">Valider (3 essais)</button>
         </div>
         <div class="result" id="priceResult" aria-live="polite"></div>
         <div class="note">Idéal pour faire découvrir vos produits et leurs prix.</div>
       </div>
 
-      <!-- Attrape les croissants -->
+      <!-- Jeu d'adresse -->
       <div class="card game">
         <span class="badge soon">Bientôt</span>
-        <h3>Attrape les croissants</h3>
-        <p>15 secondes pour attraper un maximum de 🥐 en évitant les cailloux. 10 points = gagné !</p>
+        <h3 id="catchTitle"></h3>
+        <p id="catchText"></p>
         <div class="stage">
           <canvas class="catch" id="catch" aria-label="Jeu : déplacez le panier avec le doigt, la souris ou les flèches du clavier" role="img" tabindex="0"></canvas>
           <button class="btn btn-primary" id="catchBtn" type="button">Jouer</button>
         </div>
         <div class="result" id="catchResult" aria-live="polite"></div>
-        <div class="note">Les objets reprennent l'univers de votre commerce.</div>
+        <div class="note">Objets, couleurs et sons reprennent votre univers.</div>
       </div>
     </div>
 
@@ -489,10 +523,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
           <li>Scores vérifiés par le serveur, nombre de parties limité, anti-triche</li>
           <li>Idéal pour un tournoi inter-services, un club ou les clients fidèles</li>
         </ul>
-        <p style="font-size:.9rem;color:var(--muted)">Jouez à « Attrape les croissants » ci-dessus : votre score s'ajoute au classement de démonstration.</p>
+        <p style="font-size:.9rem;color:var(--muted)">Jouez au jeu d'adresse ci-dessus (« Attrape les… ») : votre score s'ajoute au classement de démonstration.</p>
       </div>
       <div class="board" aria-live="polite">
-        <h3>🏆 Tournoi des croissants <small>Fin dans 3 j 14 h</small></h3>
+        <h3><span>🏆 <span id="boardTitle"></span></span> <small>Fin dans 3 j 14 h</small></h3>
         <ol id="boardList"></ol>
         <p class="note" style="color:#bdb6d3;text-align:center">Démonstration : joueurs et scores fictifs.</p>
       </div>
@@ -730,35 +764,217 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
   }
 })();
 
-/* ---------- Roue ---------- */
+/* ---------- Univers par métier ----------
+   gains : 6 lots du plus fréquent au plus rare (la roue alterne gain / perdu). */
+const THEMES = [
+  { id:"boulangerie", icon:"🥐", label:"Boulangerie",
+    gains:["−5 %","Café offert","Cookie","Croissant","−10 %","Galette"],
+    scratch:["−15 %","sur votre prochain achat"],
+    quiz:["Quelle fève trouve-t-on traditionnellement dans la galette des rois ?",[["Une pièce d'or",0],["Une petite figurine",1],["Une amande caramélisée",0]],"une petite figurine"],
+    chest:["1987","la boulangerie a ouvert en","🥐","un croissant offert aujourd'hui"],
+    gift:[["☕","un café offert"],["🍪","un cookie offert"],["🏷️","−10 % sur votre achat"]],
+    mem:["🥐","🥖","🍰","🧁","🍪","☕"],
+    price:["🥖🥐🥐🍰","notre « panier du dimanche »",18.40,5,40,0.5],
+    catch:["🥐","🪨","🧺","croissants","cailloux","Attrape les croissants","une viennoiserie offerte"],
+    board:["Tournoi des croissants",["Galette géante","Boîte de macarons","6 croissants"]] },
+  { id:"fleuriste", icon:"💐", label:"Fleuriste",
+    gains:["−5 %","Une rose","−10 %","Mini-bouquet","Plante verte","Bouquet XL"],
+    scratch:["Une rose","offerte avec votre prochain bouquet"],
+    quiz:["Quelle fleur offre-t-on traditionnellement le 1er mai en France ?",[["La rose",0],["Le muguet",1],["La tulipe",0]],"le muguet"],
+    chest:["1998","la boutique a ouvert en","🌹","une rose offerte aujourd'hui"],
+    gift:[["🌹","une rose offerte"],["🪴","une plante grasse offerte"],["🏷️","−10 % sur votre bouquet"]],
+    mem:["🌹","🌷","🌻","🌸","💐","🪴"],
+    price:["💐🌹🌹🪴","notre bouquet de saison",34.90,10,60,0.5],
+    catch:["🌷","🐛","🧺","tulipes","chenilles","Attrape les tulipes","une rose offerte"],
+    board:["Tournoi des tulipes",["Bouquet XL","Orchidée","Bouquet de saison"]] },
+  { id:"restaurant", icon:"🍽️", label:"Restaurant / café",
+    gains:["Café offert","−10 %","Dessert","Boisson","Plat du jour","Repas pour 2"],
+    scratch:["Dessert offert","pour votre prochain repas"],
+    quiz:["De quelle ville vient la pizza margherita ?",[["Rome",0],["Milan",0],["Naples",1]],"Naples"],
+    chest:["2012","le restaurant a ouvert en","🍰","un dessert offert aujourd'hui"],
+    gift:[["☕","un café offert"],["🍰","un dessert offert"],["🥤","une boisson offerte"]],
+    mem:["🍕","🍝","🥗","🍰","☕","🍔"],
+    price:["🍝🥗🍰☕","notre menu du midi",21.50,8,45,0.5],
+    catch:["🍕","🌶️","🍽️","parts de pizza","piments","Attrape les pizzas","un dessert offert"],
+    board:["Tournoi des gourmands",["Repas pour 2","Brunch offert","Dessert maison"]] },
+  { id:"mode", icon:"👗", label:"Mode",
+    gains:["−5 %","Tote bag","−10 %","Accessoire","−20 %","Bon 50 €"],
+    scratch:["−20 %","sur l'article de votre choix"],
+    quiz:["Quel pays est le premier producteur mondial de lin textile ?",[["La France",1],["La Chine",0],["L'Inde",0]],"la France"],
+    chest:["2015","la boutique a ouvert en","👜","un tote bag offert aujourd'hui"],
+    gift:[["👜","un tote bag offert"],["🧦","une paire de chaussettes"],["🏷️","−10 % sur votre achat"]],
+    mem:["👗","👠","👜","🧣","🕶️","👒"],
+    price:["👗👜🧣","notre tenue de la semaine",89,30,200,1],
+    catch:["👜","🧦","🛍️","sacs","chaussettes trouées","Attrape les sacs","un accessoire offert"],
+    board:["Défi shopping",["Bon d'achat 100 €","Sac en cuir","Bon d'achat 30 €"]] },
+  { id:"beaute", icon:"💅", label:"Institut de beauté",
+    gains:["−5 %","Échantillons","−10 %","Pose vernis","Soin visage","Soin complet"],
+    scratch:["Pose de vernis","offerte avec votre prochain soin"],
+    quiz:["Quel indice de crème solaire protège le plus ?",[["SPF 15",0],["SPF 30",0],["SPF 50",1]],"SPF 50"],
+    chest:["2010","l'institut a ouvert en","💅","une pose de vernis offerte"],
+    gift:[["🧴","un échantillon de soin"],["💅","une pose de vernis offerte"],["🏷️","−15 % sur un soin"]],
+    mem:["💅","💄","🧴","🪞","🌸","🧖"],
+    price:["💅🧴💄","notre forfait mains et vernis",39,15,80,0.5],
+    catch:["💄","🌵","👜","rouges à lèvres","cactus","Attrape les rouges à lèvres","un échantillon offert"],
+    board:["Défi beauté",["Soin visage complet","Coffret de soins","Pose de vernis"]] },
+  { id:"librairie", icon:"📚", label:"Librairie",
+    gains:["Marque-page","−5 %","Carte postale","−10 %","Livre de poche","Bon 30 €"],
+    scratch:["−10 %","sur votre prochain livre"],
+    quiz:["Qui a écrit « Le Petit Prince » ?",[["Jules Verne",0],["Antoine de Saint-Exupéry",1],["Victor Hugo",0]],"Antoine de Saint-Exupéry"],
+    chest:["1979","la librairie a ouvert en","🔖","un marque-page collector offert"],
+    gift:[["🔖","un marque-page collector"],["📖","un livre de poche"],["🏷️","−10 % sur votre achat"]],
+    mem:["📚","📖","✏️","🖋️","🔖","📰"],
+    price:["📚📖🔖","notre sélection de la rentrée",42.50,10,80,0.5],
+    catch:["📖","💧","🎒","livres","gouttes d'eau","Attrape les livres","un marque-page offert"],
+    board:["Tournoi des lecteurs",["Bon d'achat 50 €","Coffret BD","Livre au choix"]] },
+  { id:"cse", icon:"🏢", label:"Entreprise / CSE",
+    gains:["Goodies","Place de ciné","Chèque 20 €","Panier gourmand","Carte 50 €","Box week-end"],
+    scratch:["Place de ciné","offerte par votre CSE"],
+    quiz:["Combien de jours de congés payés acquiert-on par mois travaillé en France ?",[["2 jours",0],["2,5 jours",1],["3 jours",0]],"2,5 jours"],
+    chest:["2004","l'entreprise a été fondée en","🎟️","une place de cinéma offerte"],
+    gift:[["🎟️","une place de cinéma"],["🍫","une boîte de chocolats"],["🎁","un chèque cadeau de 10 €"]],
+    mem:["🎟️","🎁","🍿","🎳","🎬","🏖️"],
+    price:["🍿🎬🥤","la sortie ciné pour 2 au tarif CSE",15.80,5,40,0.1],
+    catch:["🎁","⏰","🛒","cadeaux","réveils du lundi","Attrape les cadeaux","un chèque cadeau"],
+    board:["Tournoi inter-services",["Box week-end","Panier gourmand","2 places de ciné"]] },
+  { id:"club", icon:"⚽", label:"Club sportif",
+    gains:["Goodies","Écharpe","Place de match","Photo d'équipe","Maillot","Ballon signé"],
+    scratch:["Une place","pour le prochain match à domicile"],
+    quiz:["Combien de joueurs une équipe de football aligne-t-elle sur le terrain ?",[["10",0],["11",1],["12",0]],"11"],
+    chest:["1946","le club a été fondé en","🧣","une écharpe du club offerte"],
+    gift:[["🧣","une écharpe du club"],["🎟️","une place pour le prochain match"],["⚽","un ballon du club"]],
+    mem:["⚽","🏆","👟","🧤","🥅","📣"],
+    price:["👕🧣⚽","le pack supporter",49,15,100,0.5],
+    catch:["⚽","🟥","🥅","ballons","cartons rouges","Attrape les ballons","une écharpe du club"],
+    board:["Tournoi des supporters",["Maillot dédicacé","Ballon signé","Écharpe du club"]] }
+];
+let T = THEMES[0];
+const themeListeners = [];
+const onTheme = fn => { themeListeners.push(fn); };
+const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
+
+/* ---------- Sélecteur d'univers ---------- */
 (function(){
-  const labels = ["Café offert","−10 %","Merci !","Cookie offert","−15 %","À demain"];
-  const wheel = document.getElementById("wheel"), btn = document.getElementById("spin"), out = document.getElementById("wheelResult");
-  labels.forEach((l,i)=>{
-    const s = document.createElement("span");
-    const angle = i*60 + 30 - 90; // centre du segment, 0° = haut
-    s.style.transform = "rotate("+angle+"deg) translate(28px,-0.5em)";
-    s.textContent = l; wheel.appendChild(s);
+  const box = document.getElementById("themes");
+  THEMES.forEach(t=>{
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.id = t.id;
+    b.innerHTML = "<span aria-hidden='true'>" + t.icon + "</span> " + t.label;
+    b.setAttribute("aria-pressed", t === T ? "true" : "false");
+    b.addEventListener("click", ()=>{
+      T = t;
+      box.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", c.dataset.id === t.id ? "true" : "false"));
+      themeListeners.forEach(fn=>fn(T));
+    });
+    box.appendChild(b);
   });
-  let rot = 0, spinning = false;
+})();
+
+/* ---------- Roue (zones paramétrables) ---------- */
+(function(){
+  const canvas = document.getElementById("wheel"), ctx = canvas.getContext("2d"),
+        btn = document.getElementById("spin"), out = document.getElementById("wheelResult"),
+        countSel = document.getElementById("zoneCount"), rowsBox = document.getElementById("zoneRows"),
+        totalEl = document.getElementById("zoneTotal"), normBtn = document.getElementById("zoneNorm");
+  const WIN_COLORS = ["#ff5a4e","#6b4bd6","#1fae93","#ffb547"], LOSE_COLOR = "#fff1e3";
+  const LOSE_LABELS = ["Perdu","Dommage","Rejouez demain","Presque !","Raté","Pas de chance","Perdu","Dommage"];
+  const GAIN_W = [14,10,7,5,3,1,4,2];  // poids des gains, du plus fréquent au plus rare
+  let zones = [], rot = 0, spinning = false;
+
+  function defaults(n){
+    const half = n/2, gains = [];
+    for(let i=0;i<half;i++) gains.push(T.gains[i % T.gains.length]);
+    const gw = gains.map((_,i)=>GAIN_W[i % GAIN_W.length]);
+    const gSum = gw.reduce((a,b)=>a+b,0);
+    const z = [];
+    for(let i=0;i<half;i++){
+      z.push({label:gains[i], win:true, p: Math.round(40*gw[i]/gSum*10)/10});
+      z.push({label:LOSE_LABELS[i % LOSE_LABELS.length], win:false, p: Math.round(60/half*10)/10});
+    }
+    fix100(z); return z;
+  }
+  function fix100(z){
+    const s = z.reduce((a,b)=>a+(+b.p||0),0);
+    if(s <= 0){ z.forEach(x=>x.p = Math.round(1000/z.length)/10); }
+    else z.forEach(x=>x.p = Math.round((+x.p||0)/s*1000)/10);
+    const diff = Math.round((100 - z.reduce((a,b)=>a+b.p,0))*10)/10;
+    if(diff){ const m = z.reduce((a,b)=> b.p > a.p ? b : a); m.p = Math.round((m.p+diff)*10)/10; }
+  }
+  function color(i){ const z = zones[i]; if(!z.win) return LOSE_COLOR; let k = 0; for(let j=0;j<i;j++) if(zones[j].win) k++; return WIN_COLORS[k % WIN_COLORS.length]; }
+  function draw(){
+    const W = canvas.width, R = W/2, n = zones.length, a = 2*Math.PI/n;
+    ctx.clearRect(0,0,W,W);
+    zones.forEach((z,i)=>{
+      const s = -Math.PI/2 + i*a;
+      ctx.beginPath(); ctx.moveTo(R,R); ctx.arc(R,R,R-6,s,s+a); ctx.closePath();
+      ctx.fillStyle = color(i); ctx.fill();
+      ctx.strokeStyle = "#1f1b2e"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.translate(R,R); ctx.rotate(s + a/2);
+      ctx.fillStyle = z.win ? "#fff" : "#4a4560";
+      const fs = n > 12 ? 19 : n > 8 ? 22 : 26;
+      ctx.font = "700 " + fs + "px Inter, system-ui, sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      let txt = z.label || "—"; while(ctx.measureText(txt).width > R*0.68 && txt.length > 3) txt = txt.slice(0,-2) + "…";
+      ctx.fillText(txt, R-22, 0); ctx.restore();
+    });
+    ctx.beginPath(); ctx.arc(R,R,R-4,0,2*Math.PI); ctx.lineWidth = 8; ctx.strokeStyle = "#1f1b2e"; ctx.stroke();
+  }
+  function renderRows(){
+    rowsBox.innerHTML = "";
+    zones.forEach((z,i)=>{
+      const row = document.createElement("div"); row.className = "zrow";
+      row.innerHTML = "<span class='zsw' style='background:" + color(i) + "'></span>" +
+        "<input type='text' maxlength='16' aria-label='Libellé de la zone " + (i+1) + "'>" +
+        "<input type='checkbox' aria-label='Zone " + (i+1) + " gagnante'>" +
+        "<span class='zp'><input type='number' min='0' max='100' step='0.1' aria-label='Chances de la zone " + (i+1) + " en %'> %</span>";
+      const [lab, win, pc] = row.querySelectorAll("input");
+      lab.value = z.label; win.checked = z.win; pc.value = z.p;
+      lab.addEventListener("input", ()=>{ z.label = lab.value; draw(); });
+      win.addEventListener("change", ()=>{ z.win = win.checked; draw(); renderRows(); });
+      pc.addEventListener("input", ()=>{ z.p = Math.max(0, +pc.value || 0); total(); });
+      rowsBox.appendChild(row);
+    });
+    total();
+  }
+  function total(){
+    const s = Math.round(zones.reduce((a,b)=>a+(+b.p||0),0)*10)/10;
+    const w = Math.round(zones.filter(z=>z.win).reduce((a,b)=>a+(+b.p||0),0)*10)/10;
+    totalEl.innerHTML = "Total : <strong" + (Math.abs(s-100) > 0.05 ? " class='warn'" : "") + ">" + String(s).replace(".", ",") + " %</strong> · chances de gagner : " + String(w).replace(".", ",") + " %";
+  }
+  function reset(n){ zones = defaults(n); rot = rot % 360; canvas.classList.remove("spinning"); canvas.style.transform = "rotate(" + rot + "deg)"; out.textContent = ""; draw(); renderRows(); }
+  countSel.addEventListener("change", ()=>reset(+countSel.value));
+  normBtn.addEventListener("click", ()=>{ fix100(zones); renderRows(); });
+  onTheme(()=>reset(+countSel.value));
+
+  function pick(){
+    const s = zones.reduce((a,b)=>a+(+b.p||0),0);
+    let r = Math.random()*(s || 1);
+    for(let i=0;i<zones.length;i++){ r -= (+zones[i].p||0); if(r < 0) return i; }
+    return zones.length-1;
+  }
   btn.addEventListener("click", ()=>{
     if(spinning) return;
-    spinning = true; btn.disabled = true; out.textContent = "";
-    const idx = Math.floor(Math.random()*labels.length);
-    const target = 360 - (idx*60 + 30);              // amène le segment sous le pointeur
-    rot += 360*5 + ((target - rot%360) + 360)%360;
-    wheel.style.transform = "rotate("+rot+"deg)";
+    spinning = true; btn.disabled = true; out.textContent = "La roue tourne…";
+    const n = zones.length, a = 360/n, i = pick();
+    const off = (Math.random()-.5) * a * 0.7;               // pas toujours au centre de la zone
+    const target = ((360 - (i*a + a/2 + off)) % 360 + 360) % 360;
+    const dur = 8000;  // rotation longue, même si les animations du système sont réduites (action volontaire du joueur)
+    rot += 360*(9 + Math.floor(Math.random()*3)) + ((target - rot % 360) + 360) % 360;
+    canvas.classList.add("spinning");
+    canvas.style.transform = "rotate(" + rot + "deg)";
     setTimeout(()=>{
-      out.textContent = labels[idx]==="Merci !"||labels[idx]==="À demain" ? "Pas de gain cette fois — "+labels[idx] : "Gagné : "+labels[idx]+" 🎉";
+      const z = zones[i];
+      out.textContent = z.win ? "Gagné : " + z.label + " 🎉" : z.label + " — pas de gain cette fois.";
       btn.textContent = "Rejouer (démo)"; btn.disabled = false; spinning = false;
-    }, reduceMotion ? 50 : 4300);
+    }, dur + 150);
   });
+  reset(12);
 })();
 
 /* ---------- Carte à gratter ---------- */
 (function(){
   const c = document.getElementById("scratch"), box = document.getElementById("scratchBox"),
-        out = document.getElementById("scratchResult"), btn = document.getElementById("scratchReveal");
+        out = document.getElementById("scratchResult"), btn = document.getElementById("scratchReveal"),
+        big = document.getElementById("scratchBig"), small = document.getElementById("scratchSmall");
   const ctx = c.getContext("2d");
   let done = false, drawing = false;
   function paint(){
@@ -770,10 +986,15 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
     ctx.fillStyle = "#4a4560"; ctx.font = "600 16px Inter, sans-serif"; ctx.textAlign = "center";
     ctx.fillText("Grattez ici ✨", r.width/2, r.height/2+6);
   }
+  function setup(){
+    done = false; big.textContent = T.scratch[0]; small.textContent = T.scratch[1];
+    c.style.transition = "none"; c.style.opacity = 1; c.style.pointerEvents = "auto";
+    btn.disabled = false; out.textContent = "Grattez avec le doigt ou la souris."; paint();
+  }
   function finish(){
     if(done) return; done = true;
     c.style.transition = "opacity .4s"; c.style.opacity = 0; c.style.pointerEvents = "none";
-    out.textContent = "Gagné : −15 % sur votre prochain achat 🎉"; btn.disabled = true;
+    out.textContent = "Gagné : " + T.scratch[0] + " " + T.scratch[1] + " 🎉"; btn.disabled = true;
   }
   function pos(e){ const r = c.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
   function scratch(e){
@@ -792,28 +1013,41 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
   c.addEventListener("pointerup", ()=>{ drawing = false; check(); });
   c.addEventListener("pointercancel", ()=>{ drawing = false; });
   btn.addEventListener("click", finish);
-  paint();
+  onTheme(setup); setup();
   window.addEventListener("resize", ()=>{ if(!done) paint(); });
 })();
 
 /* ---------- Quiz ---------- */
 (function(){
   const q = document.getElementById("quiz"), out = document.getElementById("quizResult");
-  q.querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>{
-    q.querySelectorAll("button").forEach(x=>{ x.disabled = true; if(x.dataset.ok==="1") x.classList.add("ok"); });
-    if(b.dataset.ok==="1"){ out.textContent = "Bravo ! La case de demain vous réserve une surprise."; }
-    else { b.classList.add("ko"); out.textContent = "Presque ! C'était une petite figurine."; }
-  }));
+  function setup(){
+    out.textContent = "";
+    q.innerHTML = "<div class='q'></div>";
+    q.firstChild.textContent = T.quiz[0];
+    T.quiz[1].forEach(([txt, ok])=>{
+      const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.dataset.ok = ok;
+      b.addEventListener("click", ()=>{
+        q.querySelectorAll("button").forEach(x=>{ x.disabled = true; if(x.dataset.ok==="1") x.classList.add("ok"); });
+        if(ok){ out.textContent = "Bravo ! Une surprise vous attend demain."; }
+        else { b.classList.add("ko"); out.textContent = "Presque ! La bonne réponse : " + T.quiz[2] + "."; }
+      });
+      q.appendChild(b);
+    });
+  }
+  onTheme(setup); setup();
 })();
-
-const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
 
 /* ---------- Coffre à code ---------- */
 (function(){
   const form = document.getElementById("chestForm"), inputs = [...form.querySelectorAll("input")],
         chest = document.getElementById("chest"), btn = document.getElementById("chestBtn"),
-        out = document.getElementById("chestResult");
+        out = document.getElementById("chestResult"), hint = document.getElementById("chestHint");
   let open = false;
+  function setup(){
+    open = false; chest.textContent = "🧰"; out.textContent = ""; btn.disabled = false;
+    inputs.forEach(x=>{ x.value = ""; x.disabled = false; });
+    hint.innerHTML = "Indice démo : " + T.chest[1] + " <strong>" + T.chest[0] + "</strong>.";
+  }
   inputs.forEach((inp,i)=>{
     inp.addEventListener("input", ()=>{
       inp.value = inp.value.replace(/\D/g,"").slice(-1);
@@ -828,38 +1062,40 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
     if(open) return;
     const code = inputs.map(x=>x.value).join("");
     if(code.length < 4){ out.textContent = "Saisissez les 4 chiffres du code."; return; }
-    if(code === "1987"){
+    if(code === T.chest[0]){
       open = true; chest.textContent = "🔓"; inputs.forEach(x=>x.disabled = true); btn.disabled = true;
-      setTimeout(()=>{ chest.textContent = "🥐"; out.textContent = "Coffre ouvert : un croissant offert aujourd'hui ! 🎉"; }, reduceMotion ? 0 : 500);
+      setTimeout(()=>{ chest.textContent = T.chest[2]; out.textContent = "Coffre ouvert : " + T.chest[3] + " ! 🎉"; }, reduceMotion ? 0 : 500);
     } else {
       chest.classList.remove("shake"); void chest.offsetWidth; chest.classList.add("shake");
-      out.textContent = "Mauvais code… Regardez bien la vitrine !";
+      out.textContent = "Mauvais code… Cherchez bien l'indice !";
       inputs.forEach(x=>x.value = ""); inputs[0].focus();
     }
   }
   btn.addEventListener("click", tryOpen);
   form.addEventListener("submit", e=>{ e.preventDefault(); tryOpen(); });
+  onTheme(setup); setup();
 })();
 
 /* ---------- Cadeau à déballer ---------- */
 (function(){
   const gift = document.getElementById("gift"), dots = [...document.querySelectorAll("#giftDots span")],
         out = document.getElementById("giftResult"), reset = document.getElementById("giftReset");
-  const prizes = [["☕","un café offert"],["🍪","un cookie offert"],["🏷️","−10 % sur votre achat"]];
   let taps = 0;
+  function setup(){
+    taps = 0; dots.forEach(d=>d.classList.remove("on")); gift.textContent = "🎁";
+    gift.setAttribute("aria-label", "Taper sur le cadeau"); out.textContent = "Tapez sur le cadeau."; reset.hidden = true;
+  }
   gift.addEventListener("click", ()=>{
     if(taps >= 5) return;
     taps++; dots[taps-1].classList.add("on");
     gift.classList.remove("wiggle"); void gift.offsetWidth; gift.classList.add("wiggle");
     if(taps < 5){ out.textContent = ["Ça bouge…","Le papier se déchire…","Encore un peu…","Plus qu'une !"][taps-1]; return; }
-    const p = prizes[Math.floor(Math.random()*prizes.length)];
+    const p = T.gift[Math.floor(Math.random()*T.gift.length)];
     gift.textContent = p[0]; gift.setAttribute("aria-label", "Cadeau ouvert");
     out.textContent = "Gagné : " + p[1] + " 🎉"; reset.hidden = false;
   });
-  reset.addEventListener("click", ()=>{
-    taps = 0; dots.forEach(d=>d.classList.remove("on")); gift.textContent = "🎁";
-    gift.setAttribute("aria-label", "Taper sur le cadeau"); out.textContent = "Tapez sur le cadeau."; reset.hidden = true;
-  });
+  reset.addEventListener("click", setup);
+  onTheme(setup); setup();
 })();
 
 /* ---------- Chrono parfait ---------- */
@@ -892,11 +1128,10 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
 /* ---------- Memory ---------- */
 (function(){
   const grid = document.getElementById("mem"), out = document.getElementById("memResult"), reset = document.getElementById("memReset");
-  const items = ["🥐","🥖","🍰","🧁","🍪","☕"];
   let first = null, lock = false, moves = 0, found = 0;
   function deal(){
     grid.innerHTML = ""; first = null; lock = false; moves = 0; found = 0; out.textContent = "";
-    const deck = [...items, ...items].sort(()=>Math.random() - .5);
+    const deck = [...T.mem, ...T.mem].sort(()=>Math.random() - .5);
     deck.forEach((em, i)=>{
       const b = document.createElement("button"); b.type = "button";
       b.textContent = em; b.dataset.v = em; b.setAttribute("aria-label", "Carte " + (i+1) + ", cachée");
@@ -910,7 +1145,7 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
     moves++;
     if(first.dataset.v === b.dataset.v){
       first.classList.add("found"); b.classList.add("found"); first = null; found++;
-      if(found === items.length) out.textContent = "Toutes les paires en " + moves + " coups ! " + (moves <= 10 ? "Gagné 🎉" : "Gagné à 10 coups ou moins : réessayez !");
+      if(found === T.mem.length) out.textContent = "Toutes les paires en " + moves + " coups ! " + (moves <= 10 ? "Gagné 🎉" : "Il fallait 10 coups ou moins : réessayez !");
       else out.textContent = "Bien vu ! (" + moves + " coups)";
     } else {
       lock = true; const a = first; first = null;
@@ -918,37 +1153,48 @@ const fmtEur = v => v.toFixed(2).replace(".", ",") + " €";
       out.textContent = moves + " coups";
     }
   }
-  reset.addEventListener("click", deal); deal();
+  reset.addEventListener("click", deal); onTheme(deal); deal();
 })();
 
 /* ---------- Juste prix ---------- */
 (function(){
-  const target = 18.40, range = document.getElementById("priceRange"), disp = document.getElementById("priceOut"),
-        btn = document.getElementById("priceBtn"), out = document.getElementById("priceResult");
+  const range = document.getElementById("priceRange"), disp = document.getElementById("priceOut"),
+        btn = document.getElementById("priceBtn"), out = document.getElementById("priceResult"),
+        basket = document.getElementById("priceBasket"), text = document.getElementById("priceText");
   let tries = 3;
+  function setup(){
+    const [em, label, , min, max, step] = T.price;
+    basket.textContent = em;
+    text.textContent = "Combien coûte " + label + " ? Trois essais pour trouver à 1 € près.";
+    range.min = min; range.max = max; range.step = step;
+    range.value = Math.round(((min+max)/2)/step)*step; range.disabled = false;
+    disp.textContent = fmtEur(+range.value); tries = 3; btn.textContent = "Valider (3 essais)"; out.textContent = "";
+  }
   range.addEventListener("input", ()=>{ disp.textContent = fmtEur(+range.value); });
   btn.addEventListener("click", ()=>{
-    if(tries <= 0){ tries = 3; range.disabled = false; btn.textContent = "Valider (3 essais)"; out.textContent = ""; return; }
+    const target = T.price[2];
+    if(tries <= 0){ setup(); return; }
     const v = +range.value; tries--;
     if(Math.abs(v - target) <= 1){
-      out.textContent = "Bravo ! Le panier coûte " + fmtEur(target) + ". Gagné 🎉"; tries = 0;
+      out.textContent = "Bravo ! C'est " + fmtEur(target) + ". Gagné 🎉"; tries = 0;
     } else if(tries > 0){
       out.textContent = (v < target ? "C'est plus ! " : "C'est moins ! ") + tries + " essai" + (tries > 1 ? "s" : "") + " restant" + (tries > 1 ? "s" : "") + ".";
       btn.textContent = "Valider (" + tries + " essai" + (tries > 1 ? "s" : "") + ")"; return;
     } else {
-      out.textContent = "Perdu, le panier coûte " + fmtEur(target) + ".";
+      out.textContent = "Perdu, c'était " + fmtEur(target) + ".";
     }
     range.disabled = true; btn.textContent = "Rejouer (démo)";
   });
+  onTheme(setup); setup();
 })();
 
 /* ---------- Classement (mode concours) ---------- */
 const Board = (function(){
-  const list = document.getElementById("boardList");
-  const prizes = ["Galette géante","Boîte de macarons","6 croissants"];
+  const list = document.getElementById("boardList"), title = document.getElementById("boardTitle");
   const players = [["Camille R.",17],["Lucas M.",15],["Inès B.",14],["Thomas D.",12],["Sarah L.",11],["Hugo P.",9],["Léa K.",8]];
   let best = null;
   function render(){
+    title.textContent = T.board[0];
     const all = players.map(p=>({n:p[0], s:p[1], me:false}));
     if(best !== null) all.push({n:"Vous", s:best, me:true});
     all.sort((a,b)=> b.s - a.s || (a.me ? -1 : 1));
@@ -956,30 +1202,38 @@ const Board = (function(){
     if(best !== null && !rows.some(r=>r.me)) rows = [...all.slice(0,7), all.find(r=>r.me)];
     list.innerHTML = rows.map(r=>{
       const rank = all.indexOf(r) + 1;
-      const pz = rank <= 3 ? "<span class='pz'>🎁 " + prizes[rank-1] + "</span>" : "";
+      const pz = rank <= 3 ? "<span class='pz'>🎁 " + T.board[1][rank-1] + "</span>" : "";
       return "<li class='" + (r.me ? "me" : "") + "'><span><span class='rk'>" + rank + "</span>" + r.n + pz + "</span><strong>" + r.s + " pts</strong></li>";
     }).join("");
   }
-  render();
+  onTheme(()=>{ best = null; render(); }); render();
   return { submit(score){ if(best === null || score > best){ best = score; } render(); } };
 })();
 
-/* ---------- Attrape les croissants ---------- */
+/* ---------- Jeu d'adresse (attrape les objets) ---------- */
 (function(){
   const c = document.getElementById("catch"), ctx = c.getContext("2d"),
-        btn = document.getElementById("catchBtn"), out = document.getElementById("catchResult");
+        btn = document.getElementById("catchBtn"), out = document.getElementById("catchResult"),
+        title = document.getElementById("catchTitle"), text = document.getElementById("catchText");
   let W = 0, H = 0, bx = 0, items = [], score = 0, tEnd = 0, last = 0, spawn = 0, playing = false, keys = {};
   function size(){
     const dpr = window.devicePixelRatio || 1; W = c.clientWidth; H = c.clientHeight;
     c.width = W*dpr; c.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); if(!bx) bx = W/2;
   }
-  function text(t, y, s){ ctx.fillStyle = "#1f1b2e"; ctx.font = "600 " + (s||15) + "px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(t, W/2, y); }
+  function label(t, y, s){ ctx.fillStyle = "#1f1b2e"; ctx.font = "600 " + (s||15) + "px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(t, W/2, y); }
   function idle(msg){
-    ctx.clearRect(0,0,W,H); ctx.font = "30px serif"; ctx.textAlign = "center"; ctx.fillText("🧺", W/2, H-12);
-    text(msg || "Appuyez sur Jouer", H/2);
+    ctx.clearRect(0,0,W,H); ctx.font = "30px serif"; ctx.textAlign = "center"; ctx.fillText(T.catch[2], W/2, H-12);
+    label(msg || "Appuyez sur Jouer", H/2);
+  }
+  function setup(){
+    const [good, bad, , goodN, badN, t] = T.catch;
+    title.textContent = t;
+    text.textContent = "15 secondes pour attraper un maximum de " + goodN + " " + good + " en évitant les " + badN + " " + bad + ". 10 points = gagné !";
+    if(!playing){ out.textContent = ""; size(); idle(); }
   }
   function frame(now){
     if(!playing) return;
+    const [good, bad, basket] = T.catch;
     const dt = Math.min(50, now - last) / 16.67; last = now;
     const left = Math.max(0, (tEnd - now) / 1000);
     if(keys.ArrowLeft) bx -= 7*dt; if(keys.ArrowRight) bx += 7*dt;
@@ -989,17 +1243,17 @@ const Board = (function(){
     ctx.clearRect(0,0,W,H);
     ctx.font = "26px serif"; ctx.textAlign = "center";
     items.forEach(it=>{
-      it.y += it.v*dt; ctx.fillText(it.bad ? "🪨" : "🥐", it.x, it.y);
+      it.y += it.v*dt; ctx.fillText(it.bad ? bad : good, it.x, it.y);
       if(!it.done && it.y > H-38 && it.y < H-8 && Math.abs(it.x - bx) < 30){ it.done = true; score += it.bad ? -1 : 1; }
     });
     items = items.filter(it=>!it.done && it.y < H+30);
-    ctx.font = "32px serif"; ctx.fillText("🧺", bx, H-10);
+    ctx.font = "32px serif"; ctx.fillText(basket, bx, H-10);
     ctx.textAlign = "left"; ctx.fillStyle = "#1f1b2e"; ctx.font = "700 15px Inter, sans-serif";
     ctx.fillText("Score : " + score, 10, 22); ctx.textAlign = "right"; ctx.fillText(left.toFixed(1).replace(".", ",") + " s", W-10, 22);
     if(left <= 0){
       playing = false; btn.disabled = false; btn.textContent = "Rejouer";
       idle(score >= 10 ? "Gagné ! 🎉" : "Fin de partie");
-      out.textContent = (score >= 10 ? score + " points : gagné, une viennoiserie offerte ! 🎉" : score + " points. Il en faut 10, réessayez !") + " Votre score est ajouté au classement du mode concours.";
+      out.textContent = (score >= 10 ? score + " points : gagné, " + T.catch[6] + " ! 🎉" : score + " points. Il en faut 10, réessayez !") + " Votre score est ajouté au classement du mode concours.";
       Board.submit(Math.max(0, score));
       return;
     }
@@ -1014,7 +1268,7 @@ const Board = (function(){
     size(); items = []; score = 0; spawn = 0; out.textContent = ""; playing = true;
     btn.disabled = true; last = performance.now(); tEnd = last + 15000; c.focus(); requestAnimationFrame(frame);
   });
-  size(); idle();
+  onTheme(setup); size(); setup();
   window.addEventListener("resize", ()=>{ size(); if(!playing) idle(); });
 })();
 
