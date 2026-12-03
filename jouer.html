@@ -193,7 +193,10 @@ body[data-int=festif] .app,body[data-int=grand] .app{background:#fff var(--mf) 0
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="theme.js"></script>
-<script>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script src="qr.js"></script>
+<script type="module">
 /* ============ Données ============ */
 const KEY_CFG = "kadolio_demo_config_v2", KEY_P = "kadolio_demo_player_v1";
 const LOSE = "__perdu", REPLAY = "__rejouer";
@@ -206,7 +209,7 @@ const FIELD_TYPES = {email:"email", tel:"tel", age:"date"};
 
 const pad2 = n => String(n).padStart(2,"0");
 const iso = d => d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
-const TODAY = iso(new Date());
+let TODAY = iso(new Date());
 const addDays = (s,n)=>{ const d = new Date(s+"T12:00"); d.setDate(d.getDate()+n); return iso(d); };
 const daysBetween = (a,b)=>Math.round((new Date(b+"T12:00") - new Date(a+"T12:00"))/864e5);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -239,10 +242,31 @@ const DEFAULT = {
 
 /* ============ Configuration ============ */
 const params = new URLSearchParams(location.search);
+/* Version en ligne : jouer.html?a=adresse-de-l-animation (tirages, gains et classement sur le serveur) */
+const SLUG = typeof KAPI !== "undefined" && KAPI.enabled ? params.get("a") : null, LIVE = !!SLUG;
+const SRV = {open:true, branded:false, remaining:{}, rank:{}, play:null};
 let C = null, fromCreator = false;
-if(!params.has("demo")){ try { C = JSON.parse(localStorage.getItem(KEY_CFG) || "null"); } catch(e){} }
-fromCreator = !!(C && C.org && C.org.name && C.games && C.games.selected && C.games.selected.length);
-if(!fromCreator) C = DEFAULT;
+function fatal(icon, title, txt){
+  document.getElementById("demoBar").remove();
+  document.getElementById("view").innerHTML = "<div class='pad center' style='padding-top:60px'><div class='big'>"+icon+"</div><h2>"+title+"</h2><p class='muted'>"+txt+"</p></div>";
+  document.querySelector(".top").style.visibility = "hidden";
+}
+if(LIVE){
+  let g = null, err = null;
+  try { g = await KAPI.rpc("get_animation", {p_slug: SLUG}); } catch(e){ err = e; }
+  if(err || !g || g.status !== "publiee"){
+    if(err && err.code === "reseau") fatal("📡", "Pas de connexion", "Vérifiez votre connexion internet puis rechargez la page.");
+    else if(g && g.status === "suspendue") fatal("⏸️", "Animation en pause", "L'organisateur a mis cette animation en pause. Revenez un peu plus tard !");
+    else if(g && g.status === "terminee") fatal("🏁", "Animation terminée", "Merci à tous les participants !");
+    else fatal("🔍", "Animation introuvable", "Vérifiez l'adresse ou scannez à nouveau le QR code.");
+    await new Promise(()=>{});
+  }
+  C = g.config; TODAY = g.today; SRV.open = g.open; SRV.branded = g.branded;
+} else {
+  if(!params.has("demo")){ try { C = JSON.parse(localStorage.getItem(KEY_CFG) || "null"); } catch(e){} }
+  fromCreator = !!(C && C.org && C.org.name && C.games && C.games.selected && C.games.selected.length);
+  if(!fromCreator) C = DEFAULT;
+}
 (function normalize(){
   C.campaign = Object.assign({format:"un", start:TODAY, end:addDays(TODAY,14), occasion:""}, C.campaign);
   C.lots = Object.assign({items:[], redeem:"qr", validity:30}, C.lots);
@@ -264,9 +288,9 @@ const inContest = id => C.contest.on && C.contest.games.includes(id);
 /* ============ État du joueur (démo : dans ce navigateur) ============ */
 const SIG = JSON.stringify([C.org.name, C.games.selected, C.campaign.start, C.access.plays]);
 let P = null;
-try { P = JSON.parse(localStorage.getItem(KEY_P) || "null"); } catch(e){}
+if(!LIVE){ try { P = JSON.parse(localStorage.getItem(KEY_P) || "null"); } catch(e){} }
 if(!P || P.sig !== SIG) P = {sig:SIG, user:null, info:null, plays:{}, cplays:{}, wallet:[], best:{}, opened:{}};
-const saveP = ()=>{ try { localStorage.setItem(KEY_P, JSON.stringify(P)); } catch(e){} updatePill(); };
+const saveP = ()=>{ if(!LIVE){ try { localStorage.setItem(KEY_P, JSON.stringify(P)); } catch(e){} } updatePill(); };
 
 /* ============ Habillage à la marque ============ */
 function onColor(hex){
@@ -295,6 +319,7 @@ if(TD && TD.colors) C.org = Object.assign({}, C.org, {color:TD.colors[0], color2
   document.getElementById("osub").textContent = (C.campaign.occasion && C.campaign.occasion !== "Toute l'année" ? C.campaign.occasion+" · " : "") + "jusqu'au " + fmtDate(C.campaign.end);
   document.title = o.name + " · " + title();
   document.getElementById("foot").innerHTML = esc(o.name) + (o.address ? " · " + esc(o.address) : "") + "<br><button type='button' data-act='rules'>Règlement</button> · <button type='button' data-act='privacy'>Données personnelles</button>";
+  if(LIVE){ document.getElementById("demoBar").remove(); if(SRV.branded) document.getElementById("foot").insertAdjacentHTML("beforeend", "<br><a href='index.html' style='color:inherit'>Propulsé par Kadolio</a>"); return; }
   document.getElementById("demoBar").innerHTML = "Démo · page joueur telle que la voient vos clients" + (fromCreator ? " (votre configuration)" : "") +
     " · <a href='creer.html'>"+(fromCreator?"Modifier":"Créer la mienne")+"</a> · <button type='button' data-act='reset'>Réinitialiser</button>";
 })();
@@ -317,6 +342,7 @@ function closeSheet(){ document.getElementById("sheet").classList.remove("open")
 
 /* Parties restantes */
 function remaining(id){
+  if(LIVE){ const r = SRV.remaining[id]; return r == null || r < 0 ? Infinity : r; }
   if(inContest(id)) return Math.max(0, (+C.contest.playsPerDay||3) - (P.cplays[TODAY+":"+id]||0));
   const a = C.access.plays, t = P.plays[TODAY]||0, all = Object.values(P.plays).reduce((x,y)=>x+y,0);
   if(a === "illimite") return Infinity;
@@ -341,13 +367,48 @@ function home(){
   if(lots.length) h += "<p style='margin:16px 0 0;font-weight:800'>À gagner</p><div class='lots'>" + lots.slice(0,6).map(l=>"<span class='lot'>🎁 "+esc(l)+"</span>").join("") + "</div>";
   if(contest) h += "<button class='contest' type='button' data-act='board'><span class='t'>🏆</span><span><b>Concours jusqu'au "+fmtDate(C.contest.end)+"</b><br>"+(C.contest.podium[0] ? "1er prix : "+esc(C.contest.podium[0])+" · " : "")+"voir le classement</span></button>";
   const single = C.games.selected.length === 1 && C.campaign.format !== "calendrier";
-  h += "<button class='btn' type='button' data-act='start'>" + esc(C.campaign.format==="calendrier" ? "Ouvrir le calendrier" : single ? (cfgOf(C.games.selected[0]).button || "Jouer") : "Choisir un jeu") + "</button>";
+  if(LIVE && !SRV.open) h += "<div class='scorebox'>" + (TODAY < C.campaign.start ? "⏳ Ouverture le <b>" + fmtDate(C.campaign.start) + "</b>. À très vite !" : "🏁 L'animation est terminée. Merci d'avoir participé !") + "</div>" + (TODAY > C.campaign.end ? "<button class='btn ghost' type='button' data-act='wallet'>🎁 Mes gains</button>" : "");
+  else h += "<button class='btn' type='button' data-act='start'>" + esc(C.campaign.format==="calendrier" ? "Ouvrir le calendrier" : single ? (cfgOf(C.games.selected[0]).button || "Jouer") : "Choisir un jeu") + "</button>";
   if(P.user) h += "<p class='muted center'>Connecté" + (P.user.prenom ? " : " + esc(P.user.prenom) : "") + " · <button class='linkbtn' style='display:inline;padding:0' type='button' data-act='logout'>changer</button></p>";
   h += "<p class='muted center' style='font-size:.8rem;margin-top:16px'>En participant, vous acceptez le <button class='linkbtn' style='display:inline;padding:0;font-size:inherit' type='button' data-act='rules'>règlement</button>.</p></div>";
   show(h);
   if(TD && TD.intensity !== "discret") KTheme.fall(document.getElementById("banner"), TD.fall, 10, "220px");
 }
+const LIVE_LOGINS = ()=>{ const L = C.access.logins.filter(l=>l === "emailcode" || (l === "google" && KAPI.google)); return L.length || C.access.logins.includes("none") ? L : ["emailcode"]; };
+async function liveJoin(info){
+  const u = KAPI.user();
+  show("<div class='pad center' style='padding-top:50px'><span class='spin'></span></div>");
+  let j;
+  try { j = await KAPI.rpc("join_animation", {p_slug: SLUG, p_info: info || {}}); }
+  catch(e){ if(e.code === "connexion_requise"){ await KAPI.signOut(); return loginView(); } return liveError(e); }
+  SRV.remaining = j.remaining || {}; P.opened = {};
+  Object.entries(j.opened || {}).forEach(([k, v])=>{ P.opened[k] = v === "🎁" ? "🎁" : (GM[v] ? GM[v][0] : "✓"); });
+  P.user = {method: j.anonymous ? "none" : "emailcode", prenom: j.prenom || "", email: (u && u.email) || ""};
+  const askOpt = C.access.marketing && !localStorage.getItem("kadolio_optin_" + SLUG);
+  if((j.missing && j.missing.length) || askOpt){ SRV.missing = j.missing || []; return completeView(); }
+  loadWallet();
+  afterLogin();
+}
+async function loadWallet(){
+  if(!LIVE || !KAPI.user()) return;
+  try { P.wallet = (await KAPI.rpc("my_wallet", {p_slug: SLUG})).map(liveVoucher); } catch(e){ P.wallet = []; }
+  updatePill();
+}
+const liveVoucher = (v, g)=>({code:v.code, lot:v.lot, game:v.game || g || null, date:(v.date || "").slice(0,10) || TODAY, exp:v.expires_on, used:v.used_at ? String(v.used_at).slice(0,10) : null});
+function liveError(e){
+  if(e.code === "inscription_requise" || e.code === "connexion_requise") return loginView();
+  if(e.code === "infos_manquantes") return liveJoin();
+  if(e.code === "plus_de_partie" || e.code === "case_deja_ouverte" || e.code === "trop_rapide"){ toast(e.message); return C.campaign.format === "calendrier" ? calendarView() : C.games.selected.length > 1 ? gamesView() : home(); }
+  show(backBtn("home","Accueil") + "<div class='pad center'><div class='big'>😶</div><h2>Oups</h2><p class='muted'>"+esc(e.message)+"</p><button class='btn' type='button' data-act='home'>Retour à l'accueil</button></div>");
+}
 function start(){
+  if(LIVE){
+    if(!SRV.open) return home();
+    const u = KAPI.user();
+    if(u && (!u.anonymous || C.access.logins.includes("none"))) return liveJoin();
+    if(!LIVE_LOGINS().length) return KAPI.anonymous().then(()=>liveJoin(), liveError);
+    return loginView();
+  }
   const L = C.access.logins;
   if(L.some(l=>l !== "none") && !P.user && !P.skipLogin) return loginView();
   afterLogin();
@@ -369,7 +430,7 @@ function gamesView(){
 function calendarView(){
   const s = C.campaign.start, n = Math.min(31, Math.max(1, daysBetween(s, C.campaign.end) + 1));
   let t = daysBetween(s, TODAY), demo = false;
-  if(t < 0 || t >= n){ t = Math.min(2, n-1); demo = true; }
+  if(!LIVE && (t < 0 || t >= n)){ t = Math.min(2, n-1); demo = true; }
   let h = backBtn() + "<div class='pad'><h2>"+esc(title())+"</h2><p class='muted'>Une case par jour, un jeu différent à chaque fois." + (demo ? " <b>Démo : nous sommes le jour "+(t+1)+".</b>" : "") + "</p><div class='cal"+(TD && TD.intensity !== "discret" && TD.cell ? " "+TD.cell : "")+"'>";
   for(let i=0;i<n;i++){
     const res = P.opened[i], d = addDays(s, i);
@@ -385,7 +446,7 @@ function dayGame(i){ const g = C.games.selected; return g[i % g.length]; }
 /* ============ Connexion sans mot de passe ============ */
 const PROVIDED = {google:["prenom","nom","email"], apple:["prenom","nom","email"], microsoft:["prenom","nom","email"], facebook:["prenom","nom","email"], sso:["prenom","nom","email"], emailcode:["email"], sms:["tel"], invite:[]};
 function loginView(){
-  const L = C.access.logins.filter(l=>l !== "none");
+  const L = LIVE ? LIVE_LOGINS() : C.access.logins.filter(l=>l !== "none");
   const B = {
     google:"<span class='g'>G</span> Continuer avec Google", apple:" Continuer avec Apple", microsoft:"⊞ Continuer avec Microsoft", facebook:"f Continuer avec Facebook",
     sso:"🏢 Connexion avec mon entreprise", emailcode:"✉️ Recevoir un code par e-mail", sms:"📱 Recevoir un code par SMS", invite:"🎟️ J'ai un code d'invitation"};
@@ -399,6 +460,7 @@ function loginView(){
 function login(m){
   const box = document.getElementById("lstep");
   const names = {google:"Google", apple:"Apple", microsoft:"Microsoft", facebook:"Facebook", sso:"votre entreprise"};
+  if(LIVE && m === "google"){ sessionStorage.setItem("kadolio_autostart", SLUG); location.href = KAPI.googleUrl(location.href); return; }
   if(names[m]){
     box.innerHTML = "<p class='center muted'><span class='spin'></span> Connexion avec "+names[m]+"…</p>";
     const tk = token;
@@ -416,14 +478,27 @@ function login(m){
     document.getElementById("lcode").focus();
   }
 }
-function sendCode(m){
+async function sendCode(m){
   const v = document.getElementById("lid").value.trim(), em = m === "emailcode";
   if(em ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) : v.replace(/\D/g,"").length < 9){ document.getElementById("lerr").textContent = em ? "Cette adresse e-mail ne semble pas valide." : "Ce numéro ne semble pas valide."; return; }
+  if(LIVE){
+    const b = document.querySelector("[data-act='sendcode']"); b.disabled = true; b.innerHTML = "<span class='spin'></span> Envoi…";
+    try { await KAPI.sendCode(v.toLowerCase(), location.href); }
+    catch(e){ document.getElementById("lerr").textContent = e.message; b.disabled = false; b.textContent = "Recevoir mon code"; return; }
+    document.getElementById("lstep").innerHTML = "<p class='muted'>Code envoyé à <b>"+esc(v)+"</b>. Il arrive en moins d'une minute (pensez aux indésirables).</p><label class='field'><span>Code à 6 chiffres</span><input id='lcode' class='codein' inputmode='numeric' autocomplete='one-time-code' maxlength='6' data-dest='"+esc(v.toLowerCase())+"'></label><div class='err' id='lerr'></div><button class='btn' type='button' data-act='verify' data-id='"+m+"'>Valider</button>";
+    document.getElementById("lcode").focus();
+    return;
+  }
   document.getElementById("lstep").innerHTML = "<p class='muted'>Code envoyé à <b>"+esc(v)+"</b>.</p><label class='field'><span>Code à 6 chiffres</span><input id='lcode' class='codein' inputmode='numeric' autocomplete='one-time-code' maxlength='6' data-dest='"+esc(v)+"'></label><p class='muted center'>Démo : le code est 123456</p><div class='err' id='lerr'></div><button class='btn' type='button' data-act='verify' data-id='"+m+"'>Valider</button>";
   document.getElementById("lcode").focus();
 }
-function verify(m){
+async function verify(m){
   const el = document.getElementById("lcode"), v = el.value.trim().toUpperCase();
+  if(LIVE){
+    if(v.replace(/\D/g,"").length !== 6){ document.getElementById("lerr").textContent = "Le code contient 6 chiffres."; return; }
+    try { await KAPI.verifyCode(el.dataset.dest, v.replace(/\D/g,"")); } catch(e){ document.getElementById("lerr").textContent = e.message; el.select(); return; }
+    return liveJoin();
+  }
   if(m === "invite" ? v !== "KADO" : v !== "123456"){ document.getElementById("lerr").textContent = "Code incorrect, vérifiez et réessayez."; el.select(); return; }
   P.user = {method:m}; if(m === "emailcode") P.user.email = el.dataset.dest; if(m === "sms") P.user.tel = el.dataset.dest;
   saveP(); completeView();
@@ -444,23 +519,37 @@ function readForm(){
   return out;
 }
 function completeView(){
-  const miss = requested().filter(k=>!(PROVIDED[P.user.method]||[]).includes(k));
+  const miss = LIVE ? SRV.missing.filter(k=>FIELD_LABELS[k]) : requested().filter(k=>!(PROVIDED[P.user.method]||[]).includes(k));
   if(!miss.length && !C.access.minAge && !C.access.marketing) return afterLogin();
   show(backBtn() + "<div class='pad'><h2>Bienvenue" + (P.user.prenom ? " " + esc(P.user.prenom) : "") + " 👋</h2>" + fieldsForm(miss, "complete", "C'est parti !", miss.length ? "Encore un petit détail :" : "") + "</div>");
 }
 
 /* ============ Lancement d'un jeu ============ */
-let ctxDay = null;
-function playGame(id, day){
+let ctxDay = null, FORCED = null;
+async function playGame(id, day){
   ctxDay = day ?? null;
   if(day == null && remaining(id) <= 0){ toast(remainingText(id)); return; }
   const cfg = cfgOf(id);
   const backAct = C.campaign.format === "calendrier" ? "calendar" : C.games.selected.length > 1 ? "games" : "home";
   show(backBtn(backAct) + "<div class='stage'><h2>"+GM[id][0]+" "+esc(gName(id))+"</h2>" + (inContest(id) ? "<span class='tag'>🏆 Concours · votre meilleur score compte</span>" : "") + "<div id='stage'></div></div>");
   const tk = token, alive = ()=>tk === token;
+  SRV.play = null; FORCED = null;
+  if(LIVE && id !== "coffre"){
+    const st = document.getElementById("stage"); st.innerHTML = "<p class='muted'><span class='spin'></span> Préparation…</p>";
+    try { SRV.play = await KAPI.rpc("play_start", {p_slug: SLUG, p_game: id, p_day: ctxDay}); } catch(e){ if(alive()) liveError(e); return; }
+    if(!alive()) return;
+    SRV.remaining = SRV.play.remaining || SRV.remaining;
+    if(SRV.play.outcome) FORCED = forced(cfg, SRV.play.outcome);
+  }
   GAMES[id](cfg, document.getElementById("stage"), res=>{ if(alive()) finish(id, res); }, alive);
 }
+/* Résultat tiré par le serveur, rattaché à la case correspondante du jeu */
+function forced(cfg, o){
+  const base = (cfg.outcomes || [])[o.index];
+  return base && base.lot === o.lot ? base : Object.assign({}, base || {}, {lot:o.lot, label:o.label || "Perdu", _i:o.index});
+}
 function pick(out){
+  if(FORCED){ const f = FORCED; FORCED = null; return f; }
   const tot = out.reduce((a,o)=>a + (+o.w||0), 0); let r = Math.random()*tot;
   for(const o of out){ r -= (+o.w||0); if(r < 0) return o; }
   return out[out.length-1];
@@ -485,7 +574,7 @@ const GAMES = {
     });
     el.querySelector("#go").onclick = function(){
       this.disabled = true;
-      const o = pick(out), idx = out.indexOf(o), sd = 360/n, jit = (Math.random()-.5)*sd*0.7;
+      const o = pick(out), idx = o._i ?? out.indexOf(o), sd = 360/n, jit = (Math.random()-.5)*sd*0.7;
       const R = 360*7 + ((360 - idx*sd) % 360) + jit;
       cv.style.transition = "transform 7s cubic-bezier(.1,.75,.05,1)"; cv.style.transform = "rotate("+R+"deg)";
       setTimeout(()=>done({outcome:o}), 7300);
@@ -543,6 +632,7 @@ const GAMES = {
     };
   },
   coffre(cfg, el, done){
+    if(LIVE) return coffreLive(cfg, el, done);
     const code = String(cfg.code||"1987"), hint = cfg.hint || "Indice simple";
     const txt = /clair/.test(hint) ? "Le code est : <b>"+esc(code)+"</b>" : /place/.test(hint) ? "Le code se trouve : <b>"+esc(cfg.where||"en boutique")+"</b><br><small>(Démo : le code est "+esc(code)+")</small>" : "Indice : il commence par <b>"+esc(code[0])+"</b> et finit par <b>"+esc(code.slice(-1))+"</b><br><small>(Démo : le code est "+esc(code)+")</small>";
     el.innerHTML = "<div class='big' id='lock'>🔒</div><p class='muted'>"+txt+"</p><label class='field' style='max-width:220px;margin:12px auto'><span class='center'>Code à "+code.length+" chiffres</span><input id='cin' class='codein' inputmode='numeric' maxlength='"+code.length+"' autocomplete='off'></label><div class='err' id='cerr'></div><button class='btn' type='button' id='open'>Ouvrir le coffre</button>";
@@ -555,18 +645,26 @@ const GAMES = {
     el.querySelector("#open").onclick = tryIt; inp.addEventListener("keydown", e=>{ if(e.key === "Enter") tryIt(); });
   },
   quiz(cfg, el, done, alive){
-    const rows = String(cfg.qlist||"").split("\n").map(l=>l.split("|").map(s=>s.trim())).filter(r=>r.length >= 3 && r[0]);
-    const qs = rows.slice(0, Math.max(1, +cfg.questions || rows.length)), nA = Math.max(2, +cfg.answers || 3), T = +cfg.time || 0;
+    const LQ = LIVE && SRV.play && SRV.play.quiz;
+    const rows = LQ ? LQ.map(q=>[q.q, null]) : String(cfg.qlist||"").split("\n").map(l=>l.split("|").map(s=>s.trim())).filter(r=>r.length >= 3 && r[0]);
+    const qs = LQ ? rows : rows.slice(0, Math.max(1, +cfg.questions || rows.length)), nA = Math.max(2, +cfg.answers || 3), T = +cfg.time || 0;
     if(!qs.length){ el.innerHTML = "<p class='muted'>Les questions de ce quiz ne sont pas encore rédigées.</p>"; return; }
     let i = 0, good = 0, bonus = 0, timer = 0;
     const next = ()=>{
       if(!alive()) return;
       if(i >= qs.length){ const pass = Math.min(+cfg.pass || qs.length, qs.length); return done({tier: good === qs.length ? 0 : good >= pass ? 1 : 2, points: good*100 + Math.round(bonus), label: good+" bonne"+(good>1?"s":"")+" réponse"+(good>1?"s":"")+" sur "+qs.length}); }
-      const [q, ok, ...bad] = qs[i], opts = shuffle([ok, ...bad.slice(0, nA-1)]);
+      const [q, ok0, ...bad] = qs[i], opts = LQ ? LQ[i].opts : shuffle([ok0, ...bad.slice(0, nA-1)]);
+      let ok = ok0;
       el.innerHTML = "<p class='muted'>Question "+(i+1)+" / "+qs.length+"</p>" + (T ? "<div class='qbar'><span id='qb'></span></div>" : "") + "<p class='qq'>"+esc(q)+"</p>" + opts.map(a=>"<button class='opt' type='button'>"+esc(a)+"</button>").join("");
       const t0 = Date.now(); let answered = false;
-      const answer = btn=>{
+      const answer = async btn=>{
         if(answered) return; answered = true; clearInterval(timer);
+        if(LQ){
+          el.querySelectorAll(".opt").forEach(b=>b.disabled = true);
+          try { const r = await KAPI.rpc("play_step", {p_play: SRV.play.play, p_value: {i, a: btn ? btn.textContent : ""}}); ok = r.good; }
+          catch(e){ if(alive()) liveError(e); return; }
+          if(!alive()) return;
+        }
         el.querySelectorAll(".opt").forEach(b=>{ if(b.textContent === ok) b.classList.add("good"); else if(b === btn) b.classList.add("bad"); b.disabled = true; });
         if(btn && btn.textContent === ok){ good++; if(T) bonus += Math.max(0, T - (Date.now()-t0)/1000) * 5; }
         i++; setTimeout(next, 1100);
@@ -587,7 +685,7 @@ const GAMES = {
       run = false; b.disabled = true;
       const t = (performance.now()-t0)/1000, d = Math.abs(t-10);
       ck.textContent = t.toFixed(2).replace(".",",");
-      setTimeout(()=>done({tier: d < 0.01 ? 0 : d <= tol ? 1 : 2, points: Math.max(0, Math.round(1000 - d*1000)), label: "Vous avez arrêté à "+t.toFixed(2).replace(".",",")+" s (écart "+d.toFixed(2).replace(".",",")+" s)"}), 900);
+      setTimeout(()=>done({tier: d < 0.01 ? 0 : d <= tol ? 1 : 2, points: Math.max(0, Math.round(1000 - d*1000)), label: "Vous avez arrêté à "+t.toFixed(2).replace(".",",")+" s (écart "+d.toFixed(2).replace(".",",")+" s)", data:{t:+t.toFixed(3)}}), 900);
     };
   },
   memory(cfg, el, done){
@@ -604,11 +702,12 @@ const GAMES = {
       moves++; el.querySelector("#mv").textContent = moves; lock = true;
       const [a,b] = open;
       if(a.textContent === b.textContent){ a.classList.add("ok"); b.classList.add("ok"); open = []; lock = false; found++;
-        if(found === pairs) setTimeout(()=>done({tier: moves === pairs ? 0 : moves <= maxM ? 1 : 2, points: Math.max(0, 1000 - (moves-pairs)*50), label: "Toutes les paires en "+moves+" coups"}), 700);
+        if(found === pairs) setTimeout(()=>done({tier: moves === pairs ? 0 : moves <= maxM ? 1 : 2, points: Math.max(0, 1000 - (moves-pairs)*50), label: "Toutes les paires en "+moves+" coups", data:{moves}}), 700);
       } else setTimeout(()=>{ a.classList.remove("up"); b.classList.remove("up"); a.setAttribute("aria-label","Carte"); b.setAttribute("aria-label","Carte"); open = []; lock = false; }, 800);
     });
   },
-  prix(cfg, el, done){
+  prix(cfg, el, done, alive){
+    if(LIVE) return prixLive(cfg, el, done, alive);
     const price = +cfg.price || 20, tol = +cfg.tol || 1, tries = +cfg.tries || 3;
     let used = 0;
     el.innerHTML = "<div class='big'>"+(ICONS[C.org.univers]||"🏷️")+"</div><p class='qq'>Combien coûte "+esc(cfg.product||"ce produit")+" ?</p><p class='muted'>À "+fmtNum(tol)+" € près, en "+tries+" essai"+(tries>1?"s":"")+".</p><label class='field' style='max-width:220px;margin:10px auto'><span>Votre prix (€)</span><input id='pin' type='number' inputmode='decimal' step='0.01' min='0'></label><p class='err' id='pm' aria-live='polite' style='color:var(--ink);font-weight:700'></p><button class='btn' type='button' id='pb'>Valider</button>";
@@ -643,12 +742,50 @@ const GAMES = {
       x.font = "40px serif"; x.fillText("🧺", bx, H-24);
       el.querySelector("#as").textContent = score + " pt" + (score>1?"s":""); el.querySelector("#at").textContent = Math.ceil(left) + " s";
       if(left <= 0){ run = false; window.removeEventListener("keydown", kd); window.removeEventListener("keyup", kd);
-        return setTimeout(()=>done({tier: score >= Math.ceil(goal*1.5) ? 0 : score >= goal ? 1 : 2, points: score*10, label: score+" point"+(score>1?"s":"")+" (objectif "+goal+")"}), 500); }
+        return setTimeout(()=>done({tier: score >= Math.ceil(goal*1.5) ? 0 : score >= goal ? 1 : 2, points: score*10, label: score+" point"+(score>1?"s":"")+" (objectif "+goal+")", data:{score}}), 500); }
       requestAnimationFrame(frame);
     };
     el.querySelector("#ab").onclick = function(){ if(run) return; run = true; this.style.display = "none"; t0 = last = performance.now(); requestAnimationFrame(frame); };
   }
 };
+function coffreLive(cfg, el, done){
+  const len = +cfg.codeLen || 4, hint = cfg.hint || "";
+  const txt = cfg.codeShown ? "Le code est : <b>"+esc(cfg.codeShown)+"</b>" : cfg.codeHint ? "Indice : il commence par <b>"+esc(cfg.codeHint[0])+"</b> et finit par <b>"+esc(cfg.codeHint.slice(-1))+"</b>" + (cfg.where ? "<br><small>Le code se trouve : "+esc(cfg.where)+"</small>" : "") : "Le code se trouve : <b>"+esc(cfg.where||"en boutique")+"</b>";
+  el.innerHTML = "<div class='big' id='lock'>🔒</div><p class='muted'>"+txt+"</p><label class='field' style='max-width:220px;margin:12px auto'><span class='center'>Code à "+len+" chiffres</span><input id='cin' class='codein' inputmode='numeric' maxlength='"+len+"' autocomplete='off'></label><div class='err' id='cerr'></div><button class='btn' type='button' id='open'>Ouvrir le coffre</button>";
+  const inp = el.querySelector("#cin"), lock = el.querySelector("#lock"), btn = el.querySelector("#open"), tk = token;
+  const tryIt = async ()=>{
+    const v = inp.value.trim(); if(!v || btn.disabled) return;
+    btn.disabled = true;
+    try { SRV.play = await KAPI.rpc("play_start", {p_slug: SLUG, p_game: "coffre", p_day: ctxDay, p_answer: v}); }
+    catch(e){
+      if(tk !== token) return; btn.disabled = false;
+      if(e.code === "code_incorrect"){ el.querySelector("#cerr").textContent = "Ce n'est pas le bon code."; lock.classList.remove("shake"); void lock.offsetWidth; lock.classList.add("shake"); inp.select(); return; }
+      return liveError(e);
+    }
+    if(tk !== token) return;
+    SRV.remaining = SRV.play.remaining || SRV.remaining;
+    lock.textContent = "🔓"; el.querySelector("#cerr").textContent = "";
+    FORCED = forced(cfg, SRV.play.outcome);
+    setTimeout(()=>done({outcome:pick(cfg.outcomes)}), 800);
+  };
+  btn.onclick = tryIt; inp.addEventListener("keydown", e=>{ if(e.key === "Enter") tryIt(); });
+}
+function prixLive(cfg, el, done, alive){
+  const tol = +cfg.tol || 1, tries = +cfg.tries || 3; let used = 0;
+  el.innerHTML = "<div class='big'>"+(ICONS[C.org.univers]||"🏷️")+"</div><p class='qq'>Combien coûte "+esc(cfg.product||"ce produit")+" ?</p><p class='muted'>À "+fmtNum(tol)+" € près, en "+tries+" essai"+(tries>1?"s":"")+".</p><label class='field' style='max-width:220px;margin:10px auto'><span>Votre prix (€)</span><input id='pin' type='number' inputmode='decimal' step='0.01' min='0'></label><p class='err' id='pm' aria-live='polite' style='color:var(--ink);font-weight:700'></p><button class='btn' type='button' id='pb'>Valider</button>";
+  const inp = el.querySelector("#pin"), m = el.querySelector("#pm"), b = el.querySelector("#pb");
+  const go = async ()=>{
+    const v = parseFloat(String(inp.value).replace(",", ".")); if(isNaN(v) || b.disabled) return;
+    b.disabled = true; used++;
+    let r; try { r = await KAPI.rpc("play_step", {p_play: SRV.play.play, p_value: {v}}); } catch(e){ if(alive()) liveError(e); return; }
+    if(!alive()) return;
+    if(r.res === "ok"){ m.textContent = "🎯 Trouvé ! C'était "+fmtNum(r.price)+" €"; return setTimeout(()=>done({tier: used === 1 ? 0 : 1, points:(tries-used+1)*200, label:"Trouvé en "+used+" essai"+(used>1?"s":""), data:{}}), 900); }
+    if(r.res === "fini"){ m.textContent = "C'était "+fmtNum(r.price)+" €"; return setTimeout(()=>done({tier:2, points:0, label:"Prix non trouvé", data:{}}), 1100); }
+    b.disabled = false;
+    m.textContent = (r.res === "plus" ? "C'est plus ! ⬆️" : "C'est moins ! ⬇️") + " · " + r.left + " essai(s) restant(s)"; inp.select();
+  };
+  b.onclick = go; inp.addEventListener("keydown", e=>{ if(e.key === "Enter") go(); });
+}
 function symbolsGrid(win){
   const pool = ["⭐","🍀","💎","🎈","🌙","🔔","🍒","🎵"], cells = [];
   if(win) cells.push("🎁","🎁","🎁");
@@ -680,7 +817,28 @@ function scratch(host, cover, onDone){
 
 /* ============ Résultat ============ */
 let pending = null;
+async function finishLive(id, res){
+  let lot = null, replay = false, drawLost = false, v = null;
+  if(res.outcome){
+    replay = res.outcome.lot === REPLAY;
+    if(isWin(res.outcome)) lot = SRV.play.outcome.lot;
+    v = SRV.play.voucher;
+  } else {
+    let r; try { r = await KAPI.rpc("play_finish", {p_play: SRV.play.play, p_data: res.data || {}}); } catch(e){ return liveError(e); }
+    SRV.remaining = r.remaining || SRV.remaining;
+    lot = r.lot; replay = r.replay; drawLost = r.drawLost; v = r.voucher; res.points = r.points;
+    if(r.rank) SRV.rank[id] = {best:r.best, rank:r.rank, total:r.total};
+    if(r.best != null) P.best[id] = r.best;
+  }
+  if(replay) return show(backBtn("home","Accueil") + "<div class='pad center'><div class='big'>🔄</div><h2>Rejouez !</h2><p class='muted'>Cette partie ne compte pas : vous avez droit à un nouvel essai.</p><button class='btn' type='button' data-act='replay' data-id='"+id+"'>Rejouer</button></div>");
+  if(ctxDay != null) P.opened[ctxDay] = lot ? "🎁" : GM[id][0];
+  const w = v ? liveVoucher(v, id) : null;
+  if(w){ P.wallet.unshift(w); updatePill(); }
+  pending = {id, lot, res, voucher:w};
+  lot ? winView() : loseView(drawLost);
+}
 function finish(id, res){
+  if(LIVE) return finishLive(id, res);
   const cfg = cfgOf(id); let lot = null, replay = false, drawLost = false;
   if(res.outcome){ if(res.outcome.lot === REPLAY) replay = true; else if(res.outcome.lot !== LOSE) lot = res.outcome.lot; }
   else {
@@ -700,7 +858,8 @@ function finish(id, res){
 }
 function scoreBlock(id, res){
   if(res.points == null) return "";
-  let h = "<div class='scorebox'>"+esc(res.label)+(inContest(id) ? "<br><b>"+res.points+" pts</b> · meilleur score : "+(P.best[id]||0)+" pts · rang "+rankOf(id)+" / "+(board(id).length) : "")+"</div>";
+  const rk = LIVE ? SRV.rank[id] : null;
+  let h = "<div class='scorebox'>"+esc(res.label)+(inContest(id) ? "<br><b>"+res.points+" pts</b> · meilleur score : "+(P.best[id]||0)+" pts" + (LIVE ? (rk ? " · rang "+rk.rank+" / "+rk.total : "") : " · rang "+rankOf(id)+" / "+(board(id).length)) : "")+"</div>";
   if(inContest(id)) h += "<button class='btn ghost' type='button' data-act='board'>🏆 Voir le classement</button>";
   return h;
 }
@@ -716,7 +875,8 @@ function winView(){
   confetti();
   let h = "<div class='pad center'><div class='big'>🎉</div><h2>"+esc(msg)+"</h2>" + scoreBlock(id, res);
   const keys = requested();
-  if(!P.user && !P.info && keys.length) h += "<div id='claim' style='text-align:left'>" + fieldsForm(keys, "claim", "Recevoir mon gain", "Pour vous remettre votre gain, indiquez :") + "</div>";
+  if(LIVE) h += pending.voucher ? voucher(pending.voucher) : "";
+  else if(!P.user && !P.info && keys.length) h += "<div id='claim' style='text-align:left'>" + fieldsForm(keys, "claim", "Recevoir mon gain", "Pour vous remettre votre gain, indiquez :") + "</div>";
   else h += voucher(addWin(id, lot));
   show(h + afterButtons(id) + "</div>");
   drawQRs(V);
@@ -738,13 +898,16 @@ function voucher(w){
   let h = "<div class='voucher'><b style='font-size:1.1rem'>🎁 "+esc(w.lot)+"</b>";
   if(w.used) h += "<p class='used'>✓ Utilisé le "+fmtDate(w.used)+"</p>";
   else if(r === "code") h += "<div class='vcode'>"+esc(w.code)+"</div><p class='muted'>Code à donner en caisse ou à saisir sur notre site.</p>";
+  else if(r === "email" && LIVE) h += "<div class='vcode'>"+esc(w.code)+"</div><p class='muted'>Code à présenter à "+esc(C.org.name)+". Il reste disponible dans « Mes gains ».</p>";
   else if(r === "email") h += "<p class='muted'>Votre bon a été envoyé à <b>"+esc((P.user&&P.user.email)||(P.info&&P.info.email)||"votre adresse")+"</b>. (Démo : aucun e-mail n'est réellement envoyé.)</p><div class='vcode'>"+esc(w.code)+"</div>";
   else h += "<div><canvas class='qr' width='174' height='174' data-code='"+esc(w.code)+"' aria-label='QR code du gain'></canvas></div><div class='vcode'>"+esc(w.code)+"</div><p class='muted'>Présentez ce QR code en caisse.</p>";
   h += "<p class='muted' style='font-size:.8rem'>Valable jusqu'au "+fmtDate(w.exp)+" · retrouvez-le dans « Mes gains »</p></div>";
   return h;
 }
 function drawQRs(root){
+  const site = LIVE ? KAPI.site : location.href.replace(/[^/]*([?#].*)?$/, "");
   root.querySelectorAll("canvas.qr").forEach(cv=>{
+    try { KQR.draw(cv, site + "caisse.html?c=" + encodeURIComponent(cv.dataset.code), {size:cv.width, margin:2}); cv.style.width = cv.style.height = "174px"; return; } catch(e){}
     const N = 25, s = Math.floor(cv.width/(N+2)), off = Math.floor((cv.width - s*N)/2), x = cv.getContext("2d");
     let hsh = 2166136261; for(const ch of cv.dataset.code){ hsh = Math.imul(hsh ^ ch.charCodeAt(0), 16777619) >>> 0; }
     const rnd = ()=>{ hsh ^= hsh << 13; hsh >>>= 0; hsh ^= hsh >>> 17; hsh ^= hsh << 5; hsh >>>= 0; return hsh/4294967296; };
@@ -776,7 +939,24 @@ function board(id){
   return rows.map((r,i)=>Object.assign(r, {d: r.me ? r.n + " (vous)" : disp(r.n,i)}));
 }
 function rankOf(id){ return board(id).findIndex(r=>r.me) + 1; }
+async function boardLive(){
+  show(backBtn() + "<div class='pad center' style='padding-top:40px'><span class='spin'></span></div>");
+  const tk = token, ids = C.contest.games.filter(id=>C.games.selected.includes(id));
+  let data; try { data = await Promise.all(ids.map(id=>KAPI.rpc("leaderboard", {p_slug: SLUG, p_game: id}))); } catch(e){ return liveError(e); }
+  if(tk !== token) return;
+  let h = backBtn() + "<div class='pad'><h2>🏆 Classement</h2><p class='muted'>Jusqu'au "+fmtDate(C.contest.end)+". "+(C.contest.podium.filter(Boolean).length ? "À gagner : " + C.contest.podium.map((p,i)=>p ? (i+1)+(i?"e":"er")+" "+esc(p) : "").filter(Boolean).join(" · ") : "")+"</p>";
+  ids.forEach((id, k)=>{
+    const b = data[k];
+    h += "<h3 style='margin:18px 0 4px'>"+GM[id][0]+" "+esc(gName(id))+"</h3>";
+    h += b.rows.length ? "<ol class='board'>" + b.rows.map(r=>"<li class='"+(r.me?"me":"")+"'><span class='r'>"+(r.rank<=3?["🥇","🥈","🥉"][r.rank-1]:r.rank)+"</span>"+esc(r.name)+(r.me?" (vous)":"")+"<span class='s'>"+r.points+" pts</span></li>").join("") + "</ol>" : "<p class='muted'>Personne n'a encore joué : la première place est à prendre !</p>";
+    if(b.me && b.me.rank > 10) h += "<p class='muted'>Vous êtes "+b.me.rank+"e sur "+b.total+" avec "+b.me.points+" pts.</p>";
+    else if(!b.me) h += "<p class='muted'>Jouez pour entrer dans le classement !</p>";
+    h += SRV.open ? "<button class='btn' type='button' data-act='"+(P.user ? "game" : "start")+"' data-id='"+id+"'>Jouer</button>" : "";
+  });
+  show(h + "<p class='muted' style='font-size:.78rem;margin-top:16px'>Classement réservé aux participants de "+esc(C.org.name)+". En cas d'égalité, le premier à avoir atteint le score l'emporte.</p></div>");
+}
 function boardView(){
+  if(LIVE) return boardLive();
   let h = backBtn() + "<div class='pad'><h2>🏆 Classement</h2><p class='muted'>Jusqu'au "+fmtDate(C.contest.end)+". "+(C.contest.podium.filter(Boolean).length ? "À gagner : " + C.contest.podium.map((p,i)=>p ? (i+1)+(i?"e":"er")+" "+esc(p) : "").filter(Boolean).join(" · ") : "")+"</p>";
   C.contest.games.filter(id=>C.games.selected.includes(id)).forEach(id=>{
     h += "<h3 style='margin:18px 0 4px'>"+GM[id][0]+" "+esc(gName(id))+"</h3><ol class='board'>" + board(id).slice(0,10).map((r,i)=>"<li class='"+(r.me?"me":"")+"'><span class='r'>"+(i<3?["🥇","🥈","🥉"][i]:i+1)+"</span>"+esc(r.d)+"<span class='s'>"+r.s+" pts</span></li>").join("") + "</ol>";
@@ -788,15 +968,22 @@ function boardView(){
 }
 
 /* ============ Mes gains ============ */
-function walletView(){
+async function walletView(){
+  if(LIVE){
+    if(!KAPI.user()) return show(backBtn() + "<div class='pad'><h2>🎁 Mes gains</h2><p class='muted'>Identifiez-vous pour retrouver vos gains.</p><button class='btn' type='button' data-act='start'>M'identifier</button></div>");
+    show(backBtn() + "<div class='pad center' style='padding-top:40px'><span class='spin'></span></div>");
+    const tk = token; await loadWallet(); if(tk !== token) return;
+  }
   let h = backBtn() + "<div class='pad'><h2>🎁 Mes gains</h2>";
   if(!P.wallet.length) h += "<p class='muted'>Vous n'avez pas encore de gain. À vous de jouer !</p><button class='btn' type='button' data-act='start'>Jouer</button>";
-  else h += P.wallet.map((w,i)=>"<button class='wcard' type='button' data-act='voucher' data-id='"+i+"'><span class='e'>"+(w.used?"✅":"🎁")+"</span><span><b>"+esc(w.lot)+"</b><small>"+(w.used ? "Utilisé le "+fmtDate(w.used) : "À utiliser avant le "+fmtDate(w.exp))+" · "+esc(gName(w.game))+"</small></span></button>").join("");
-  if(P.user) h += "<p class='muted center' style='margin-top:18px'>Connecté"+(P.user.email?" : "+esc(P.user.email):P.user.tel?" : "+esc(P.user.tel):"")+" · <button class='linkbtn' style='display:inline;padding:0' type='button' data-act='logout'>se déconnecter</button></p>";
+  else h += P.wallet.map((w,i)=>"<button class='wcard' type='button' data-act='voucher' data-id='"+i+"'><span class='e'>"+(w.used?"✅":"🎁")+"</span><span><b>"+esc(w.lot)+"</b><small>"+(w.used ? "Utilisé le "+fmtDate(w.used) : "À utiliser avant le "+fmtDate(w.exp))+(w.game && GM[w.game] ? " · "+esc(gName(w.game)) : "")+"</small></span></button>").join("");
+  if(LIVE && KAPI.user()) h += "<p class='muted center' style='margin-top:18px'>"+(KAPI.user().email ? "Connecté : "+esc(KAPI.user().email) : "Gains enregistrés sur cet appareil")+" · <button class='linkbtn' style='display:inline;padding:0' type='button' data-act='logout'>se déconnecter</button></p>";
+  else if(P.user) h += "<p class='muted center' style='margin-top:18px'>Connecté"+(P.user.email?" : "+esc(P.user.email):P.user.tel?" : "+esc(P.user.tel):"")+" · <button class='linkbtn' style='display:inline;padding:0' type='button' data-act='logout'>se déconnecter</button></p>";
   show(h + "</div>");
 }
 function voucherSheet(i){
   const w = P.wallet[i];
+  if(LIVE) return sheet("<h2>Votre gain</h2>" + voucher(w) + (w.used ? "" : "<p class='muted center' style='font-size:.85rem'>Montrez ce QR code en caisse : "+esc(C.org.name)+" le scanne et vous remet votre gain.</p>"));
   sheet("<h2>Votre gain</h2>" + voucher(w) + (w.used ? "" : "<button class='btn ghost' type='button' data-act='redeem' data-id='"+i+"'>Démo : simuler le scan en caisse</button><p class='muted center' style='font-size:.8rem'>En vrai, c'est le commerçant qui scanne le code avec son téléphone : le gain passe à « utilisé ».</p>"));
 }
 
@@ -823,10 +1010,10 @@ document.addEventListener("click", e=>{
     replay:()=>playGame(id, ctxDay),
     day:()=>playGame(dayGame(+id), +id),
     login:()=>login(id), sendcode:()=>sendCode(id), verify:()=>verify(id),
-    skiplogin:()=>{ P.skipLogin = true; afterLogin(); },
-    complete:()=>{ const v = readForm(); if(!v) return; Object.assign(P.user, v); saveP(); afterLogin(); },
+    skiplogin:()=>{ if(LIVE) return KAPI.anonymous().then(()=>liveJoin(), liveError); P.skipLogin = true; afterLogin(); },
+    complete:()=>{ const v = readForm(); if(!v) return; if(LIVE){ if(C.access.minAge) v.age_ok = true; localStorage.setItem("kadolio_optin_" + SLUG, "1"); return liveJoin(v); } Object.assign(P.user, v); saveP(); afterLogin(); },
     claim:()=>{ const v = readForm(); if(!v) return; P.info = v; saveP(); const box = document.getElementById("claim"); box.outerHTML = voucher(addWin(pending.id, pending.lot)); drawQRs(V); },
-    logout:()=>{ P.user = null; P.skipLogin = false; saveP(); toast("Vous êtes déconnecté."); home(); },
+    logout:async ()=>{ if(LIVE){ await KAPI.signOut(); P.wallet = []; } P.user = null; P.skipLogin = false; saveP(); toast("Vous êtes déconnecté."); home(); },
     voucher:()=>voucherSheet(+id),
     redeem:()=>{ P.wallet[+id].used = TODAY; saveP(); voucherSheet(+id); toast("Gain validé en caisse ✓"); if(V.querySelector(".wcard")) walletView(); },
     reset:()=>{ if(confirm("Effacer vos parties, gains et connexion de démo ?")){ localStorage.removeItem(KEY_P); location.reload(); } }
@@ -835,7 +1022,8 @@ document.addEventListener("click", e=>{
 document.getElementById("sheet").addEventListener("click", e=>{ if(e.target.id === "sheet") closeSheet(); });
 document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeSheet(); });
 updatePill();
-home();
+if(LIVE && KAPI.user() && sessionStorage.getItem("kadolio_autostart") === SLUG){ sessionStorage.removeItem("kadolio_autostart"); start(); }
+else { home(); if(LIVE && KAPI.user()) loadWallet(); }
 </script>
 </body>
 </html>

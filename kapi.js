@@ -1,0 +1,122 @@
+/* Kadolio — accès au serveur (Supabase), sans bibliothèque externe.
+   KAPI.enabled est faux tant que config.js n'est pas rempli : les pages restent alors en mode démo. */
+const KAPI = (()=>{
+  const C = window.KADOLIO_CONFIG || {};
+  let base = (C.supabaseUrl || "").replace(/\/$/, ""), key = C.supabaseAnonKey || "";
+  // Tests en local uniquement : serveur de test indiqué dans ce navigateur
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+    const dev = localStorage.getItem("kadolio_dev_api");
+    if(dev){ base = dev.replace(/\/$/, ""); key = key || "dev"; }
+  }
+  const enabled = !!(base && key);
+  const SKEY = "kadolio_session_v1";
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch(e){}
+  const save = s => { session = s; if(s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); };
+
+  const MSG = {
+    connexion_requise: "Merci de vous connecter.",
+    organisation_absente: "Votre espace n'est pas encore créé. Reconnectez-vous.",
+    animation_introuvable: "Cette animation est introuvable.",
+    animation_indisponible: "Cette animation n'est pas disponible.",
+    animation_fermee: "Cette animation n'est pas ouverte aujourd'hui.",
+    inscription_requise: "Merci de vous identifier avant de jouer.",
+    infos_manquantes: "Merci de compléter vos informations.",
+    jeu_inconnu: "Ce jeu n'est pas proposé.",
+    jeu_mal_configure: "Ce jeu n'est pas encore prêt. Prévenez l'organisateur.",
+    trop_rapide: "Doucement ! Réessayez dans un instant.",
+    plus_de_partie: "Vous avez utilisé toutes vos parties pour le moment.",
+    case_fermee: "Cette case n'est pas celle du jour.",
+    case_deja_ouverte: "Vous avez déjà ouvert la case du jour.",
+    code_incorrect: "Ce n'est pas le bon code.",
+    partie_invalide: "Cette partie n'est plus valable. Recommencez.",
+    stock_epuise: "Tous les lots ont été gagnés : l'animation est terminée.",
+    aucun_jeu: "Choisissez au moins un jeu.",
+    aucun_lot: "Ajoutez au moins un lot.",
+    nom_manquant: "Indiquez le nom de votre établissement.",
+    chances_invalides: "Les chances d'un jeu ne font pas 100 %.",
+    dates_passees: "La date de fin est déjà passée.",
+    paiement_requis: "Choisissez une formule pour publier.",
+    suspendre_avant_suppression: "Suspendez l'animation avant de la supprimer.",
+    code_inconnu: "Code inconnu pour votre établissement.",
+    configuration_trop_lourde: "Vos photos sont trop lourdes. Utilisez des images plus petites.",
+    reseau: "Pas de connexion au serveur. Vérifiez votre réseau et réessayez.",
+    code_otp: "Code incorrect ou expiré. Vérifiez et réessayez.",
+    trop_de_demandes: "Trop de demandes. Patientez une minute puis réessayez."
+  };
+  function fail(code, detail){ const e = new Error(MSG[code] || detail || "Une erreur est survenue. Réessayez."); e.code = code; return e; }
+
+  async function http(path, opt, auth){
+    let r;
+    const headers = Object.assign({"apikey": key, "Content-Type": "application/json"}, opt.headers || {});
+    if(auth !== false) headers.Authorization = "Bearer " + (auth || key);
+    try { r = await fetch(base + path, Object.assign({}, opt, {headers})); }
+    catch(e){ throw fail("reseau"); }
+    const txt = await r.text(); let body = null;
+    try { body = txt ? JSON.parse(txt) : null; } catch(e){ body = txt; }
+    if(!r.ok){
+      const m = body && (body.message || body.msg || body.error_description || body.error) || "";
+      if(r.status === 429) throw fail("trop_de_demandes");
+      const code = String(m).split(":")[0].trim();
+      const e = fail(MSG[code] ? code : "", m); e.status = r.status; e.raw = body; throw e;
+    }
+    return body;
+  }
+  function decode(t){ try { return JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); } catch(e){ return {}; } }
+  function fromAuth(b){
+    if(!b || !b.access_token) throw fail("", "Connexion impossible.");
+    const c = decode(b.access_token);
+    save({access_token: b.access_token, refresh_token: b.refresh_token,
+      expires_at: b.expires_at || (Math.floor(Date.now()/1000) + (+b.expires_in || 3600)),
+      user: {id: c.sub, email: c.email || (b.user && b.user.email) || "", anonymous: !!c.is_anonymous,
+        name: (b.user && b.user.user_metadata && (b.user.user_metadata.full_name || b.user.user_metadata.name)) || ""}});
+    return session.user;
+  }
+  async function token(){
+    if(!session) return null;
+    if(session.expires_at - 60 > Date.now()/1000) return session.access_token;
+    try { fromAuth(await http("/auth/v1/token?grant_type=refresh_token", {method:"POST", body: JSON.stringify({refresh_token: session.refresh_token})}, false)); }
+    catch(e){ if(e.code === "reseau") throw e; save(null); return null; }
+    return session.access_token;
+  }
+  // Retour d'une connexion Google ou d'un lien magique : jetons dans l'adresse (#access_token=…)
+  (function fromUrl(){
+    if(!enabled || !location.hash.includes("access_token=")) return;
+    const h = new URLSearchParams(location.hash.slice(1));
+    try { fromAuth({access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: h.get("expires_in"), expires_at: +h.get("expires_at") || 0}); } catch(e){}
+    history.replaceState(null, "", location.pathname + location.search);
+  })();
+
+  return {
+    enabled,
+    site: C.siteUrl || location.origin + location.pathname.replace(/[^/]*$/, ""),
+    google: !!C.googleLogin,
+    stripe: C.stripe || {},
+    contact: C.contact || "",
+    message: code => MSG[code],
+    user: () => session && session.user,
+    async rpc(fn, args){
+      const t = await token();
+      return http("/rest/v1/rpc/" + fn, {method: "POST", body: JSON.stringify(args || {})}, t || key);
+    },
+    // Code à 6 chiffres (et lien) envoyé par e-mail
+    async sendCode(email, redirect){
+      await http("/auth/v1/otp" + (redirect ? "?redirect_to=" + encodeURIComponent(redirect) : ""), {method: "POST",
+        body: JSON.stringify({email, create_user: true})}, false);
+    },
+    async verifyCode(email, code){
+      try { return fromAuth(await http("/auth/v1/verify", {method: "POST", body: JSON.stringify({type: "email", email, token: String(code).trim()})}, false)); }
+      catch(e){ if(e.code === "reseau" || e.code === "trop_de_demandes") throw e; throw fail("code_otp"); }
+    },
+    async anonymous(){
+      if(session && session.user) return session.user;
+      return fromAuth(await http("/auth/v1/signup", {method: "POST", body: JSON.stringify({data: {}})}, false));
+    },
+    googleUrl(redirect){ return base + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redirect || location.href); },
+    async signOut(){
+      const t = session && session.access_token;
+      save(null);
+      if(t){ try { await http("/auth/v1/logout", {method: "POST"}, t); } catch(e){} }
+    }
+  };
+})();

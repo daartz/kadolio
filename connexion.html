@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion — Kadolio</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><div class="hd"><a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a></div></header>
+<main>
+  <div class="narrow">
+    <div class="card" id="box">
+      <h1>Mon espace organisateur</h1>
+      <p class="muted">Sans mot de passe : recevez un code par e-mail. Le compte est créé automatiquement à la première connexion.</p>
+      <div id="step1">
+        <button class="gbtn" type="button" id="google" hidden><span class="g">G</span> Continuer avec Google</button>
+        <div class="or" id="or" hidden>ou</div>
+        <form id="f1" novalidate>
+          <label class="field"><span>Votre e-mail professionnel</span><input id="email" type="email" autocomplete="email" inputmode="email" placeholder="contact@mon-commerce.fr" required></label>
+          <div class="err" id="e1" role="alert"></div>
+          <button class="btn block" type="submit" id="b1">Recevoir mon code</button>
+        </form>
+      </div>
+      <div id="step2" hidden>
+        <p>Nous avons envoyé un code à <b id="sentTo"></b>. Il arrive en moins d'une minute (pensez aux indésirables).</p>
+        <form id="f2" novalidate>
+          <label class="field"><span>Code à 6 chiffres</span><input id="code" class="codein" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+          <div class="err" id="e2" role="alert"></div>
+          <button class="btn block" type="submit" id="b2">Me connecter</button>
+        </form>
+        <p class="small muted center">Vous pouvez aussi cliquer sur le lien reçu dans l'e-mail. <button class="linkbtn" type="button" id="back">Changer d'adresse</button> · <button class="linkbtn" type="button" id="resend">Renvoyer</button></p>
+      </div>
+      <div id="demo" hidden>
+        <p class="ok">Le site est en mode démonstration : aucun compte n'est encore ouvert.</p>
+        <p class="muted">Vous pouvez tout essayer sans inscription : la configuration reste dans votre navigateur.</p>
+        <a class="btn block" href="creer.html">Essayer l'assistant</a>
+      </div>
+    </div>
+    <p class="small muted center" style="margin-top:16px">En vous connectant, vous acceptez les <a href="mentions-legales.html">conditions</a> et la <a href="confidentialite.html">politique de confidentialité</a>.</p>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const next = /^[a-z]+\.html(\?[^#]*)?$/i.test(params.get("next") || "") ? params.get("next") : "espace.html";
+const $ = id => document.getElementById(id);
+async function done(){
+  try { await KAPI.rpc("ensure_org"); location.replace(next); }
+  catch(e){ $("e1").textContent = e.message; $("step1").hidden = false; $("step2").hidden = true; }
+}
+if(!KAPI.enabled){ $("step1").hidden = true; $("demo").hidden = false; }
+else {
+  const u = KAPI.user();
+  if(u && !u.anonymous) done();
+  if(KAPI.google){ $("google").hidden = false; $("or").hidden = false; }
+}
+$("google").onclick = ()=>{ location.href = KAPI.googleUrl(location.href); };
+let email = "";
+async function send(){
+  email = $("email").value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $("e1").textContent = "Cette adresse e-mail ne semble pas valide."; $("email").focus(); return; }
+  $("e1").textContent = ""; $("b1").disabled = true; $("b1").innerHTML = "<span class='spin'></span> Envoi…";
+  try {
+    await KAPI.sendCode(email, location.href);
+    $("sentTo").textContent = email; $("step1").hidden = true; $("step2").hidden = false; $("code").value = ""; $("code").focus();
+  } catch(e){ $("e1").textContent = e.message; }
+  $("b1").disabled = false; $("b1").textContent = "Recevoir mon code";
+}
+$("f1").onsubmit = e=>{ e.preventDefault(); send(); };
+$("f2").onsubmit = async e=>{
+  e.preventDefault();
+  const c = $("code").value.replace(/\D/g, "");
+  if(c.length !== 6){ $("e2").textContent = "Le code contient 6 chiffres."; return; }
+  $("b2").disabled = true; $("b2").innerHTML = "<span class='spin'></span> Vérification…";
+  try { await KAPI.verifyCode(email, c); await done(); }
+  catch(err){ $("e2").textContent = err.message; $("code").select(); }
+  $("b2").disabled = false; $("b2").textContent = "Me connecter";
+};
+$("code").addEventListener("input", ()=>{ if($("code").value.replace(/\D/g, "").length === 6) $("f2").requestSubmit(); });
+$("back").onclick = ()=>{ $("step2").hidden = true; $("step1").hidden = false; $("email").focus(); };
+$("resend").onclick = async ()=>{ try { await KAPI.sendCode(email, location.href); $("e2").textContent = ""; $("e2").insertAdjacentHTML("beforeend", "<span class='ok'>Nouveau code envoyé.</span>"); } catch(e){ $("e2").textContent = e.message; } };
+</script>
+</body>
+</html>

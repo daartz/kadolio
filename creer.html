@@ -214,7 +214,8 @@ body.advanced .adv-grid{display:grid}
 <header>
   <div class="hd">
     <a class="logo" href="index.html" aria-label="Kadolio, retour à l'accueil"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a>
-    <span class="demo">Démo de l'assistant</span>
+    <span class="demo" id="modeTag">Démo de l'assistant</span>
+    <a class="btn btn-ghost btn-sm" id="spaceLink" href="espace.html" hidden>Mon espace</a>
     <span class="sp"></span>
     <span class="saved" id="saved" aria-live="polite"></span>
     <button class="btn btn-soft btn-sm" type="button" data-player>👀 Page joueur</button>
@@ -244,7 +245,7 @@ body.advanced .adv-grid{display:grid}
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-  <div class="box">
+  <div class="box" id="mBox">
     <h2 id="mTitle">Prêt à publier 🎉</h2>
     <p>Dans la version réelle de Kadolio, ce bouton :</p>
     <ul>
@@ -261,6 +262,9 @@ body.advanced .adv-grid{display:grid}
 </div>
 
 <script src="theme.js"></script>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script src="qr.js"></script>
 <script>
 /* =========================================================
    Données de référence
@@ -452,7 +456,22 @@ function freshState(){
   };
 }
 let S;
+const QP = new URLSearchParams(location.search);
+if(QP.has("new")){ localStorage.removeItem(KEY); history.replaceState(null, "", location.pathname); }
 try { S = Object.assign(freshState(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch(e){ S = freshState(); }
+/* Version en ligne : l'animation est enregistrée dans l'espace du commerçant connecté */
+const LIVE = KAPI.enabled, ME = () => { const u = KAPI.user(); return u && !u.anonymous ? u : null; };
+let SRV_ID = LIVE ? QP.get("id") : null, srvTimer = 0, srvBusy = false, srvAgain = false;
+if(LIVE){
+  for(const k of ["apple","microsoft","facebook","sms","sso","invite"]) LOGINS[k] = [LOGINS[k][0] + " (bientôt)", "Bientôt disponible. En attendant, vos joueurs reçoivent un code par e-mail."];
+  if(!KAPI.google) LOGINS.google = [LOGINS.google[0] + " (bientôt)", LOGINS.google[1]];
+  // Les niveaux de protection n'utilisent que les connexions déjà disponibles
+  const ok = k => k === "none" || k === "emailcode" || (k === "google" && KAPI.google);
+  for(const p of Object.values(PROTECT)){ p.login = p.login.filter(ok); if(!p.login.length) p.login = ["emailcode"]; }
+  PROTECT.standard.desc = KAPI.google ? "Connexion en un clic avec Google, ou code reçu par e-mail. 1 partie par personne et par jour." : "Code reçu par e-mail, sans mot de passe. 1 partie par personne et par jour.";
+  PROTECT.renforce.desc = "Connexion obligatoire (" + (KAPI.google ? "Google ou " : "") + "code par e-mail). 1 seule participation par personne sur toute l'opération, contrôle des doublons et vérification des gagnants.";
+  document.title = "Créer mon animation — Kadolio";
+}
 if(!S.path && S.org.name && S.games.selected.length) S.path = "complet";
 S.campaign.theme = Object.assign({style:-1, intensity:"festif", colors:false, objects:"mix"}, S.campaign.theme || {});
 let saveTimer = 0;
@@ -460,8 +479,9 @@ function save(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=>{
     const el = document.getElementById("saved");
-    try { try { S.reglement = reglement(); S.themeData = themeData(); } catch(_){} localStorage.setItem(KEY, JSON.stringify(S)); el.textContent = "✓ Enregistré dans ce navigateur"; }
-    catch(e){ el.textContent = "Images trop lourdes pour la sauvegarde de démo"; }
+    try { try { S.reglement = reglement(); S.themeData = themeData(); } catch(_){} localStorage.setItem(KEY, JSON.stringify(S)); el.textContent = LIVE && ME() ? "Modifications…" : "✓ Enregistré dans ce navigateur"; }
+    catch(e){ el.textContent = LIVE && ME() ? "Modifications…" : "Images trop lourdes pour la sauvegarde de démo"; }
+    if(LIVE && ME()) srvSave(1200);
   }, 300);
   renderPreview(); renderProgress(); renderSteps();
 }
@@ -569,6 +589,26 @@ function applyModel(id){
   render(); window.scrollTo({top:0});
 }
 function saveNow(){ clearTimeout(saveTimer); try { S.reglement = reglement(); S.themeData = themeData(); localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+/* Enregistrement en ligne (commerçant connecté) */
+function payload(){ try { S.reglement = reglement(); S.themeData = themeData(); } catch(_){} return JSON.parse(JSON.stringify(S)); }
+function srvSave(delay){
+  clearTimeout(srvTimer);
+  return new Promise(res=>{ srvTimer = setTimeout(async ()=>{ res(await srvFlush()); }, delay || 0); });
+}
+async function srvFlush(){
+  if(srvBusy){ srvAgain = true; return SRV_ID; }
+  srvBusy = true; const el = document.getElementById("saved");
+  el.textContent = "Enregistrement…";
+  try {
+    const id = await KAPI.rpc("save_animation", {p_id: SRV_ID, p_config: payload()});
+    if(id !== SRV_ID){ SRV_ID = id; history.replaceState(null, "", "?id=" + id); }
+    if(S._srvId !== id){ S._srvId = id; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(_){} }
+    el.textContent = "✓ Enregistré dans votre espace";
+  } catch(e){ el.textContent = "⚠️ " + e.message; }
+  srvBusy = false;
+  if(srvAgain){ srvAgain = false; return srvFlush(); }
+  return SRV_ID;
+}
 function openPlayer(){ saveNow(); window.open("jouer.html", "kadolio_joueur"); }
 /* Liaison générique : data-k="org.name" */
 function getK(k){ return k.split(".").reduce((o,p)=>o?.[p], S); }
@@ -1108,9 +1148,36 @@ function stepSummary(){
 }
 STEPS[6].after = function(){
   document.querySelectorAll("[data-goto]").forEach(a=>a.onclick=e=>{ e.preventDefault(); go(+a.dataset.goto); });
-  document.getElementById("publish").onclick = ()=>{ document.getElementById("modal").classList.add("open"); document.getElementById("mClose").focus(); };
+  document.getElementById("publish").onclick = ()=>{ if(LIVE) return publishLive(); document.getElementById("modal").classList.add("open"); document.getElementById("mClose").focus(); };
   document.getElementById("reset").onclick = ()=>{ if(confirm("Effacer toute la configuration de démo ?")){ const adv = S.advanced; S = freshState(); S.advanced = adv; render(); } };
 };
+
+/* Publication réelle */
+function mOpen(h){ const b = document.getElementById("mBox"); b.innerHTML = h + "<div style='display:flex;justify-content:flex-end;margin-top:16px'><button class='btn btn-ghost' type='button' data-mclose>Fermer</button></div>"; document.getElementById("modal").classList.add("open"); b.querySelector("[data-mclose]").focus(); }
+async function publishLive(){
+  if(!ME()){ saveNow(); location.href = "connexion.html?next=" + encodeURIComponent("creer.html?import=1"); return; }
+  const btn = document.getElementById("publish"); btn.disabled = true; btn.textContent = "Publication…";
+  try {
+    await srvSave(0);
+    const r = await KAPI.rpc("publish_animation", {p_id: SRV_ID});
+    const url = KAPI.site + "jouer.html?a=" + encodeURIComponent(r.slug);
+    mOpen("<h2>C'est en ligne 🎉</h2><p>Vos clients peuvent jouer dès " + (S.campaign.start > iso(new Date()) ? "le " + fmtDate(S.campaign.start) : "maintenant") + ".</p><canvas class='qrc' id='pubQr' style='display:block;margin:8px auto;image-rendering:pixelated'></canvas><div style='display:flex;gap:8px'><input id='pubUrl' readonly value='" + esc(url) + "' style='flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px'><button class='btn btn-primary btn-sm' type='button' id='pubCopy'>Copier</button></div>" +
+      (r.branded ? "<p class='help'>La mention « Propulsé par Kadolio » apparaît en bas de page (retirée avec l'abonnement annuel).</p>" : "") +
+      "<p style='margin-top:14px'><a class='btn btn-primary' href='espace.html'>Mon espace : affiche, stats, caisse</a> <a class='btn btn-ghost' href='" + esc(url) + "' target='_blank' rel='noopener'>Ouvrir la page</a></p>");
+    KQR.draw(document.getElementById("pubQr"), url, {size: 200});
+    document.getElementById("pubCopy").onclick = async ()=>{ try { await navigator.clipboard.writeText(url); } catch(e){ document.getElementById("pubUrl").select(); document.execCommand("copy"); } document.getElementById("pubCopy").textContent = "Copié ✓"; };
+  } catch(e){
+    if(e.code === "paiement_requis"){
+      let org = {}; try { org = await KAPI.rpc("ensure_org"); } catch(_){}
+      const link = k => { const l = KAPI.stripe[k]; return l ? l + (l.includes("?") ? "&" : "?") + "client_reference_id=" + encodeURIComponent(org.id || "") + (org.email ? "&prefilled_email=" + encodeURIComponent(org.email) : "") : ""; };
+      mOpen("<h2>Dernière étape : votre formule</h2><p>Votre animation est enregistrée. Choisissez une formule pour la mettre en ligne ; après le paiement, revenez dans votre espace et cliquez sur « Publier ».</p>" +
+        (link("operation") ? "<p><a class='btn btn-primary' href='" + esc(link("operation")) + "'>Une opération · 59 €</a></p>" : "") +
+        (link("annuel") ? "<p><a class='btn btn-ghost' href='" + esc(link("annuel")) + "'>Annuel · 24 €/mois, animations illimitées</a></p>" : "") +
+        (!link("operation") && !link("annuel") ? "<p class='help'>Le paiement en ligne arrive très bientôt. Écrivez-nous : <a href='mailto:" + esc(KAPI.contact) + "'>" + esc(KAPI.contact) + "</a></p>" : ""));
+    } else mOpen("<h2>Pas encore publiable</h2><p>" + esc(e.message) + "</p>");
+  }
+  btn.disabled = false; btn.textContent = "Publier mon animation";
+}
 
 /* =========================================================
    Aperçu en direct
@@ -1164,9 +1231,31 @@ document.addEventListener("click", e=>{ if(e.target.closest("[data-player]")) op
 document.getElementById("mSimple").onclick = ()=>{ S.advanced = false; render(); };
 document.getElementById("mAdv").onclick = ()=>{ S.advanced = true; render(); };
 document.getElementById("mClose").onclick = ()=>document.getElementById("modal").classList.remove("open");
+document.getElementById("modal").addEventListener("click", e=>{ if(e.target.closest("[data-mclose]")) document.getElementById("modal").classList.remove("open"); });
 document.getElementById("modal").addEventListener("click", e=>{ if(e.target.id==="modal") e.currentTarget.classList.remove("open"); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getElementById("modal").classList.remove("open"); });
-render();
+(async function boot(){
+  if(LIVE){
+    document.getElementById("modeTag").textContent = ME() ? "Mon animation" : "Assistant";
+    if(ME()) document.getElementById("spaceLink").hidden = false;
+    if(!SRV_ID && ME() && S._srvId){ SRV_ID = S._srvId; history.replaceState(null, "", "?id=" + SRV_ID); }
+    if(SRV_ID){
+      if(!ME()){ location.replace("connexion.html?next=" + encodeURIComponent("creer.html?id=" + SRV_ID)); return; }
+      try {
+        const a = await KAPI.rpc("get_my_animation", {p_id: SRV_ID});
+        S = Object.assign(freshState(), a.config || {}); S._srvId = SRV_ID;
+        S.campaign.theme = Object.assign({style:-1, intensity:"festif", colors:false, objects:"mix"}, S.campaign.theme || {});
+        if(!S.path) S.path = "complet";
+        document.getElementById("saved").textContent = a.status === "publiee" ? (a.dirty ? "En ligne · modifications à publier" : "✓ En ligne") : "✓ Enregistré dans votre espace";
+      } catch(e){ if(S._srvId === SRV_ID){ delete S._srvId; localStorage.setItem(KEY, JSON.stringify(S)); } alert(e.message); location.replace("espace.html"); return; }
+    } else if(ME() && (QP.has("import") || (S.org.name && S.games.selected.length))){
+      // Brouillon préparé avant connexion : on le range dans l'espace
+      history.replaceState(null, "", location.pathname);
+      await srvSave(0);
+    }
+  }
+  render();
+})();
 </script>
 </body>
 </html>

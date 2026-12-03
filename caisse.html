@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caisse : valider un gain — Kadolio</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.res{border-radius:18px;padding:22px;text-align:center;margin-top:16px}
+.res .e{font-size:3rem;line-height:1}
+.res.valide{background:#e6f7f1;border:2px solid var(--mint)}
+.res.utilise{background:#fff4e0;border:2px solid var(--sun)}
+.res.expire,.res.inconnu{background:#fdeaea;border:2px solid var(--ko)}
+.res .lot{font:800 1.6rem var(--display);margin:8px 0}
+.tip{background:#f4f0fe;border-radius:14px;padding:14px 16px;font-size:.9rem;margin-top:18px}
+</style>
+</head>
+<body>
+<header><div class="hd"><a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a><span class="sp"></span><a class="btn ghost sm" href="espace.html">Mon espace</a></div></header>
+<main>
+  <div class="narrow">
+    <h1>Valider un gain</h1>
+    <p class="muted">Scannez le QR code du client avec l'appareil photo de ce téléphone, ou saisissez son code.</p>
+    <form id="f" class="card" novalidate>
+      <label class="field"><span>Code du gain</span><input id="code" autocomplete="off" autocapitalize="characters" placeholder="BOUL-7K3QD" style="text-transform:uppercase;font-weight:700;letter-spacing:.08em"></label>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn block" type="submit">Vérifier</button>
+    </form>
+    <div id="out" aria-live="polite"></div>
+    <div class="tip">💡 Astuce : ajoutez cette page à l'écran d'accueil du téléphone de la caisse. Quand un client montre son QR code, ouvrez l'appareil photo : le lien s'ouvre ici, il ne reste qu'à appuyer sur « Valider ».</div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = d => d ? new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}) : "";
+const fmtH = d => new Date(d).toLocaleString("fr-FR", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
+const params = new URLSearchParams(location.search);
+const code0 = (params.get("c") || "").toUpperCase();
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"), 2600); }
+
+if(!KAPI.enabled){
+  $("out").innerHTML = "<div class='res inconnu'><div class='e'>🧪</div><p class='lot'>Mode démo</p><p>Le site n'est pas encore relié au serveur. Dans la démo, la validation se fait depuis « Mes gains » sur la page joueur.</p></div>";
+} else {
+  const u = KAPI.user();
+  if(!u || u.anonymous) location.replace("connexion.html?next=" + encodeURIComponent("caisse.html" + (code0 ? "?c=" + code0 : "")));
+  else if(code0){ $("code").value = code0; check(code0); }
+}
+function view(v){
+  if(v.status === "valide") return "<div class='res valide'><div class='e'>🎁</div><p class='lot'>" + esc(v.lot) + "</p><p>" + esc(v.prenom || "Client") + (v.nom ? " " + esc(v.nom) + "." : "") + " · " + esc(v.animation) + "<br><span class='muted small'>Gagné le " + fmt(v.created_at) + " · valable jusqu'au " + fmt(v.expires_on) + "</span></p><button class='btn mint block' type='button' id='redeem' data-code='" + esc(v.code) + "'>✓ Valider : remettre le gain</button></div>";
+  if(v.status === "utilise") return "<div class='res utilise'><div class='e'>⚠️</div><p class='lot'>Déjà utilisé</p><p>" + esc(v.lot) + "<br>Validé le " + fmtH(v.used_at) + ".</p></div>";
+  return "<div class='res expire'><div class='e'>⌛</div><p class='lot'>Expiré</p><p>" + esc(v.lot) + "<br>Il fallait l'utiliser avant le " + fmt(v.expires_on) + ".</p></div>";
+}
+async function check(c){
+  $("err").textContent = ""; $("out").innerHTML = "<p class='center muted' style='margin-top:16px'><span class='spin'></span> Vérification…</p>";
+  try { $("out").innerHTML = view(await KAPI.rpc("voucher_check", {p_code: c})); }
+  catch(e){ $("out").innerHTML = e.code === "code_inconnu" ? "<div class='res inconnu'><div class='e'>❌</div><p class='lot'>Code inconnu</p><p>Ce code n'existe pas ou appartient à un autre établissement.</p></div>" : ""; if(e.code !== "code_inconnu") $("err").textContent = e.message; }
+}
+$("f").onsubmit = e=>{ e.preventDefault(); const c = $("code").value.trim().toUpperCase(); if(c.length < 6){ $("err").textContent = "Saisissez le code complet (ex. BOUL-7K3QD)."; return; } history.replaceState(null, "", "?c=" + encodeURIComponent(c)); check(c); };
+document.addEventListener("click", async e=>{
+  const b = e.target.closest("#redeem"); if(!b) return;
+  b.disabled = true; b.innerHTML = "<span class='spin'></span> Validation…";
+  try {
+    const v = await KAPI.rpc("voucher_redeem", {p_code: b.dataset.code});
+    $("out").innerHTML = "<div class='res valide'><div class='e'>✅</div><p class='lot'>Gain validé</p><p>" + esc(v.lot) + " · remis à " + esc(v.prenom || "votre client") + ".</p></div>";
+    if(navigator.vibrate) navigator.vibrate(80); toast("Gain validé ✓"); $("code").value = "";
+  } catch(err){ $("err").textContent = err.message; b.disabled = false; b.textContent = "✓ Valider : remettre le gain"; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+/* Kadolio — réglages de mise en service (valeurs publiques uniquement).
+   Tant que supabaseUrl est vide, le site fonctionne en mode démo (tout reste dans le navigateur).
+   Voir docs/MISE_EN_SERVICE.md pour remplir ces valeurs. */
+window.KADOLIO_CONFIG = {
+  supabaseUrl: "",          // ex. "https://abcdefghijkl.supabase.co"
+  supabaseAnonKey: "",      // clé « anon public » du projet Supabase (elle est faite pour être publique)
+  siteUrl: "https://daartz.github.io/kadolio/",  // adresse publique du site, avec le / final
+  googleLogin: false,       // true une fois la connexion Google activée dans Supabase
+  stripe: {                 // liens de paiement Stripe (Payment Links)
+    operation: "",          // 59 € : une opération
+    annuel: "",             // 288 € : abonnement annuel (24 €/mois)
+    organisation: ""        // CSE, mairies, réseaux
+  },
+  contact: "contact@kadolio.fr"
+};

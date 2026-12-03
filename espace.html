@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon espace — Kadolio</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.anim{display:flex;flex-direction:column;gap:10px}
+.anim .h{display:flex;gap:12px;align-items:flex-start}
+.anim .ico{font-size:2rem;line-height:1;width:48px;height:48px;border-radius:14px;background:#fff3e4;display:flex;align-items:center;justify-content:center;flex:none}
+.anim h3{margin:0 0 3px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.kpis div{background:#faf6f0;border-radius:10px;padding:7px 4px}
+.kpis b{display:block;font:800 1.15rem var(--display)}
+.kpis small{font-size:.72rem;color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.empty{text-align:center;padding:44px 20px}
+.empty .e{font-size:3rem}
+.plan{display:grid;grid-template-columns:1.2fr 2fr;gap:16px;margin-top:28px;align-items:start}
+.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.offer{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.offer b{font:800 1.3rem var(--display)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin:8px 0 2px}
+.bars span{flex:1;max-width:28px;background:var(--coral);border-radius:3px 3px 0 0;min-height:2px}
+.stock{width:100%;border-collapse:collapse;font-size:.9rem}
+.stock td{padding:6px 0;border-bottom:1px solid var(--line)}
+.meter{height:8px;background:#f0e9df;border-radius:6px;overflow:hidden;min-width:80px}
+.meter i{display:block;height:100%;background:var(--mint)}
+.note{background:#f4f0fe;border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:.92rem}
+@media (max-width:760px){ .plan{grid-template-columns:1fr} .who{display:none} }
+</style>
+</head>
+<body>
+<header><div class="hd"><a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a><span class="sp"></span><span class="who" id="who"></span><a class="btn ghost sm" href="caisse.html">📷 Caisse</a><button class="btn ghost sm" type="button" id="out">Déconnexion</button></div></header>
+<main>
+  <div id="note"></div>
+  <div class="top">
+    <div><h1 id="hello">Mon espace</h1><p class="muted" style="margin:4px 0 0" id="sub">Vos animations, vos participants, vos gains.</p></div>
+    <a class="btn" href="creer.html?new=1">+ Nouvelle animation</a>
+  </div>
+  <div id="list"><p class="muted"><span class="spin"></span> Chargement…</p></div>
+  <section class="plan">
+    <div class="card"><h2>Ma formule</h2><div id="planInfo"></div></div>
+    <div class="card"><h2>Formules</h2><div class="offers" id="offers"></div><p class="small muted" style="margin:10px 0 0">Paiement sécurisé par Stripe. Facture envoyée par e-mail. Sans engagement pour l'opération.</p></div>
+  </section>
+</main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box"><button class="x" type="button" data-close aria-label="Fermer">✕</button><div id="mbody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script src="qr.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = d => d ? new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("fr-FR", {day:"numeric", month:"short"}) : "";
+const GI = {roue:"🎡", grattage:"🪙", cadeau:"🎁", jackpot:"🎰", coffre:"🧰", quiz:"❓", chrono:"⏱️", memory:"🃏", prix:"🏷️", attrape:"🧺"};
+const ST = {publiee:["En ligne","pub"], brouillon:["Brouillon","brouillon"], suspendue:["Suspendue","susp"], terminee:["Terminée","fin"]};
+let ORG = null, LIST = [];
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("on"), 2800); }
+function modal(h){ $("mbody").innerHTML = h; $("modal").classList.add("open"); }
+function closeModal(){ $("modal").classList.remove("open"); }
+const playUrl = slug => KAPI.site + "jouer.html?a=" + encodeURIComponent(slug);
+
+if(!KAPI.enabled){ location.replace("connexion.html"); }
+else {
+  const u = KAPI.user();
+  if(!u || u.anonymous) location.replace("connexion.html?next=espace.html");
+  else boot();
+}
+async function boot(){
+  try { ORG = await KAPI.rpc("ensure_org"); }
+  catch(e){ if(e.code === "connexion_requise" || e.status === 401){ await KAPI.signOut(); return location.replace("connexion.html?next=espace.html"); } $("list").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
+  $("who").textContent = ORG.email || "";
+  if(ORG.name) $("hello").textContent = ORG.name;
+  const p = new URLSearchParams(location.search);
+  if(p.get("paiement") === "ok") $("note").innerHTML = "<div class='note'>✅ Merci ! Votre paiement est enregistré. S'il n'apparaît pas encore ci-dessous, actualisez la page dans une minute.</div>";
+  plan(); load();
+}
+async function load(){
+  try { LIST = await KAPI.rpc("list_animations"); } catch(e){ $("list").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
+  if(!LIST.length){
+    $("list").innerHTML = "<div class='card empty'><div class='e'>🎁</div><h2>Créez votre première animation</h2><p class='muted'>Trois questions, et l'assistant prépare tout : jeux, lots, habillage, règlement.</p><a class='btn' href='creer.html?new=1'>Créer mon animation en 2 min</a></div>";
+    return;
+  }
+  $("list").innerHTML = "<div class='grid'>" + LIST.map(card).join("") + "</div>";
+}
+function card(a){
+  const st = ST[a.status] || ST.brouillon, games = (a.games || []).map(g => GI[g] || "").join(" ");
+  const dates = a.starts_on ? "Du " + fmt(a.starts_on) + " au " + fmt(a.ends_on) : "Dates à définir";
+  let acts = "<a class='btn sm' href='creer.html?id=" + a.id + "'>✏️ Modifier</a>";
+  if(a.status === "publiee") acts += "<button class='btn sm ghost' type='button' data-act='share' data-id='" + a.id + "'>🔗 Partager</button><button class='btn sm ghost' type='button' data-act='stats' data-id='" + a.id + "'>📊 Stats</button>";
+  else acts += "<button class='btn sm mint' type='button' data-act='publish' data-id='" + a.id + "'>🚀 Publier</button>";
+  if(a.published_at && a.status !== "publiee") acts += "<button class='btn sm ghost' type='button' data-act='stats' data-id='" + a.id + "'>📊 Stats</button>";
+  acts += "<button class='btn sm ghost' type='button' data-act='more' data-id='" + a.id + "' aria-label='Autres actions'>⋯</button>";
+  return "<article class='card anim'><div class='h'><span class='ico' aria-hidden='true'>" + esc(a.icon || "🎁") + "</span><div style='flex:1;min-width:0'><h3>" + esc(a.title || "Animation") + "</h3><span class='badge " + st[1] + "'>" + st[0] + "</span> <span class='small muted'>" + esc(dates) + "</span><div class='small muted' style='margin-top:3px'>" + games + "</div></div></div>" +
+    (a.dirty ? "<p class='small' style='margin:0;color:#8a5a00'>⚠️ Modifications non publiées. <button class='linkbtn small' type='button' data-act='publish' data-id='" + a.id + "'>Publier les changements</button></p>" : "") +
+    "<div class='kpis'><div><b>" + a.participants + "</b><small>joueurs</small></div><div><b>" + a.plays + "</b><small>parties</small></div><div><b>" + a.wins + "</b><small>gains</small></div><div><b>" + a.used + "</b><small>utilisés</small></div></div><div class='acts'>" + acts + "</div></article>";
+}
+function plan(){
+  const now = new Date(), sub = ORG.subscription_active;
+  let h = "";
+  if(sub) h += "<p><span class='badge pub'>" + (ORG.plan === "organisation" ? "Organisation" : "Abonnement annuel") + "</span></p><p>Animations illimitées, sans la mention Kadolio, jusqu'au <b>" + new Date(ORG.plan_until).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}) + "</b>.</p>";
+  else if(ORG.credits > 0) h += "<p><b>" + ORG.credits + " opération" + (ORG.credits > 1 ? "s" : "") + "</b> disponible" + (ORG.credits > 1 ? "s" : "") + " : publiez quand vous voulez.</p>";
+  else if(ORG.free_publish) h += "<p><span class='badge brouillon'>Lancement</span></p><p>Pendant le lancement, la publication est <b>offerte</b> (avec la mention « Propulsé par Kadolio »).</p>";
+  else h += "<p>Aucune formule active. Vous pouvez tout préparer et tester gratuitement ; choisissez une formule au moment de publier.</p>";
+  h += "<p class='small muted'>Une question ? <a href='mailto:" + esc(KAPI.contact) + "'>" + esc(KAPI.contact) + "</a></p>";
+  $("planInfo").innerHTML = h;
+  const O = [["operation", "Une opération", "59 €", "Une animation, sur la durée de votre choix (jusqu'à 2 mois)."], ["annuel", "Annuel", "24 €/mois", "Animations illimitées toute l'année, sans mention Kadolio. 288 € par an."], ["organisation", "Organisation", "Sur devis", "CSE, mairies, réseaux : plusieurs sites et équipes."]];
+  $("offers").innerHTML = O.map(([k, n, p, d]) => {
+    const link = KAPI.stripe[k];
+    const btn = k === "organisation" && !link ? "<a class='btn sm ghost' href='mailto:" + esc(KAPI.contact) + "?subject=Kadolio%20Organisation'>Nous écrire</a>"
+      : link ? "<a class='btn sm' href='" + esc(payUrl(link)) + "'>Choisir</a>" : "<button class='btn sm ghost' type='button' disabled>Bientôt</button>";
+    return "<div class='offer'><span class='small muted'>" + n + "</span><b>" + p + "</b><span class='small'>" + d + "</span>" + btn + "</div>";
+  }).join("");
+}
+function payUrl(link){ return link + (link.includes("?") ? "&" : "?") + "client_reference_id=" + encodeURIComponent(ORG.id) + (ORG.email ? "&prefilled_email=" + encodeURIComponent(ORG.email) : ""); }
+
+/* Partager : lien, QR code à imprimer, affiche */
+function share(a){
+  const url = playUrl(a.slug);
+  modal("<h2>Partager votre animation</h2><p class='muted'>Vos clients scannent le QR code ou ouvrent le lien : c'est tout.</p><canvas class='qr' id='qrc'></canvas><div class='copy'><input id='lnk' readonly value='" + esc(url) + "'><button class='btn sm' type='button' id='cp'>Copier</button></div>" +
+    "<div class='acts' style='margin-top:14px;justify-content:center'><button class='btn sm ghost' type='button' id='dl'>⬇️ QR code (image)</button><button class='btn sm ghost' type='button' id='poster'>🖨️ Affiche A4</button><a class='btn sm ghost' href='" + esc(url) + "' target='_blank' rel='noopener'>👀 Ouvrir</a></div>" +
+    "<p class='small muted' style='margin-top:14px'>Idées : affiche en vitrine et en caisse, lien sur vos réseaux sociaux, QR code sur vos tickets et sacs.</p>");
+  KQR.draw($("qrc"), url, {size: 240});
+  $("cp").onclick = async ()=>{ try { await navigator.clipboard.writeText(url); toast("Lien copié ✓"); } catch(e){ $("lnk").select(); document.execCommand("copy"); toast("Lien copié ✓"); } };
+  $("dl").onclick = ()=>{ const c = document.createElement("canvas"); KQR.draw(c, url, {px: 16}); const l = document.createElement("a"); l.download = "qr-" + a.slug + ".png"; l.href = c.toDataURL("image/png"); l.click(); };
+  $("poster").onclick = ()=>poster(a, url);
+}
+function poster(a, url){
+  const c = document.createElement("canvas"); KQR.draw(c, url, {px: 12});
+  const w = window.open("", "_blank"); if(!w){ toast("Autorisez les fenêtres pour imprimer l'affiche."); return; }
+  w.document.write("<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>Affiche</title><style>@page{size:A4;margin:0}body{margin:0;font-family:system-ui,sans-serif;text-align:center;color:#1f1b2e}.p{width:210mm;height:297mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8mm;padding:20mm;box-sizing:border-box}h1{font-size:44pt;margin:0}p{font-size:20pt;margin:0}img{width:110mm;height:110mm;image-rendering:pixelated}.s{font-size:12pt;color:#666}</style></head><body><div class='p'><div style='font-size:70pt'>" + esc(a.icon || "🎁") + "</div><h1>" + esc(a.title || "Jouez et gagnez") + "</h1><p>Scannez, jouez, gagnez !</p><img alt='QR code' src='" + c.toDataURL() + "'><p><b>" + esc(ORG.name || "") + "</b></p><p class='s'>Gratuit et sans obligation d'achat · " + esc(url.replace(/^https?:\/\//, "")) + "</p></div><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>");
+  w.document.close();
+}
+async function stats(a){
+  modal("<h2>📊 " + esc(a.title) + "</h2><p class='muted'><span class='spin'></span> Chargement…</p>");
+  let s; try { s = await KAPI.rpc("animation_stats", {p_id: a.id}); } catch(e){ $("mbody").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
+  const days = s.days || [], max = Math.max(1, ...days.map(d => d.plays));
+  let h = "<h2>📊 " + esc(a.title) + "</h2><div class='kpis' style='margin:12px 0'><div><b>" + s.participants + "</b><small>joueurs</small></div><div><b>" + s.plays + "</b><small>parties</small></div><div><b>" + s.wins + "</b><small>gains</small></div><div><b>" + s.used + "</b><small>utilisés</small></div></div>";
+  h += "<p class='small'>" + s.optins + " joueur" + (s.optins > 1 ? "s acceptent" : " accepte") + " de recevoir vos actualités.</p>";
+  if(days.length) h += "<h3>Parties par jour</h3><div class='bars'>" + days.map(d => "<span title='" + fmt(d.day) + " : " + d.plays + "' style='height:" + Math.round(d.plays / max * 100) + "%'></span>").join("") + "</div><p class='small muted' style='display:flex;justify-content:space-between'><span>" + fmt(days[0].day) + "</span><span>" + fmt(days[days.length - 1].day) + "</span></p>";
+  if(s.stock.length) h += "<h3>Lots</h3><table class='stock'>" + s.stock.map(r => "<tr><td>" + esc(r.lot) + "</td><td style='width:45%'><div class='meter'><i style='width:" + (r.total ? Math.min(100, r.won / r.total * 100) : 0) + "%'></i></div></td><td style='text-align:right;white-space:nowrap'>" + r.won + " / " + r.total + "</td></tr>").join("") + "</table>";
+  h += "<div class='acts' style='margin-top:16px'><button class='btn sm' type='button' data-act='csv' data-id='" + a.id + "'>⬇️ Participants (CSV)</button><a class='btn sm ghost' href='caisse.html'>📷 Valider un gain</a></div>";
+  $("mbody").innerHTML = h;
+}
+async function csv(a){
+  let rows; try { rows = await KAPI.rpc("participants_export", {p_id: a.id}); } catch(e){ toast(e.message); return; }
+  const cols = [["prenom","Prénom"],["nom","Nom"],["email","E-mail"],["tel","Téléphone"],["cp","Code postal"],["optin","Accepte les actualités"],["inscrit_le","Inscrit le"],["parties","Parties"],["gains","Gains"]];
+  const cell = v => { v = v === true ? "oui" : v === false ? "non" : v == null ? "" : String(v); if(/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const txt = "﻿" + cols.map(c => c[1]).join(";") + "\n" + rows.map(r => cols.map(([k]) => cell(k === "inscrit_le" && r[k] ? new Date(r[k]).toLocaleString("fr-FR") : r[k])).join(";")).join("\n");
+  const l = document.createElement("a"); l.download = "participants-" + (a.slug || a.id.slice(0, 8)) + ".csv"; l.href = URL.createObjectURL(new Blob([txt], {type: "text/csv;charset=utf-8"})); l.click();
+  toast(rows.length + " participant" + (rows.length > 1 ? "s" : "") + " exporté" + (rows.length > 1 ? "s" : ""));
+}
+async function publish(a){
+  try {
+    const r = await KAPI.rpc("publish_animation", {p_id: a.id});
+    toast("En ligne ✓"); await load(); ORG = await KAPI.rpc("ensure_org"); plan();
+    const fresh = LIST.find(x => x.id === a.id); if(fresh) share(fresh);
+  } catch(e){
+    if(e.code === "paiement_requis"){ modal("<h2>Choisissez une formule</h2><p>Votre animation est prête. Pour la mettre en ligne, choisissez une formule : vous revenez ici ensuite.</p><div class='offers' style='margin-top:12px'>" + $("offers").innerHTML + "</div>"); return; }
+    toast(e.message);
+  }
+}
+function more(a){
+  modal("<h2>" + esc(a.title) + "</h2><div style='display:flex;flex-direction:column;gap:8px;margin-top:12px'>" +
+    (a.status === "publiee" ? "<button class='btn ghost' type='button' data-act='suspend' data-id='" + a.id + "'>⏸️ Suspendre (les joueurs ne peuvent plus jouer)</button>" : "") +
+    "<button class='btn ghost' type='button' data-act='dup' data-id='" + a.id + "'>📄 Dupliquer (pour une prochaine opération)</button>" +
+    (a.status !== "publiee" ? "<button class='btn ghost' type='button' data-act='del' data-id='" + a.id + "' style='color:var(--ko)'>🗑️ Supprimer définitivement</button>" : "") + "</div>");
+}
+document.addEventListener("click", async e=>{
+  if(e.target.closest("[data-close]") || e.target.id === "modal") return closeModal();
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  const a = LIST.find(x => x.id === b.dataset.id), act = b.dataset.act;
+  if(!a) return;
+  if(act === "share") share(a);
+  if(act === "stats") stats(a);
+  if(act === "csv") csv(a);
+  if(act === "publish"){ b.disabled = true; await publish(a); b.disabled = false; }
+  if(act === "more") more(a);
+  if(act === "suspend"){ if(!confirm("Suspendre « " + a.title + " » ? Les joueurs verront que l'animation est en pause. Vous pourrez la republier.")) return; try { await KAPI.rpc("unpublish_animation", {p_id: a.id}); closeModal(); toast("Animation suspendue"); load(); } catch(err){ toast(err.message); } }
+  if(act === "dup"){ try { const id = await KAPI.rpc("duplicate_animation", {p_id: a.id}); location.href = "creer.html?id=" + id; } catch(err){ toast(err.message); } }
+  if(act === "del"){ if(!confirm("Supprimer définitivement « " + a.title + " », ses participants et ses gains ? Cette action est irréversible.")) return; try { await KAPI.rpc("delete_animation", {p_id: a.id}); closeModal(); toast("Animation supprimée"); load(); } catch(err){ toast(err.message); } }
+});
+document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeModal(); });
+$("out").onclick = async ()=>{ await KAPI.signOut(); location.href = "index.html"; };
+</script>
+</body>
+</html>
