@@ -93,7 +93,7 @@ async function sendCode(e){
   $("bm").disabled = true;
   try { await KAPI.sendCode(email, location.href); }
   catch(err){ $("err").textContent = err.message; $("bm").disabled = false; return; }
-  $("box").innerHTML = "<p class='center' style='margin:0'>Code envoyé à <b>" + esc(email) + "</b>.</p>" +
+  $("box").innerHTML = "<p class='center' style='margin:0'>E-mail envoyé à <b>" + esc(email) + "</b>. Saisissez le code reçu, ou cliquez sur le lien de l'e-mail.</p>" +
     "<form id='fc' novalidate><label class='field'><span>Code reçu par e-mail</span><input id='cd' inputmode='numeric' autocomplete='one-time-code' maxlength='10' placeholder='123456' style='text-align:center;font-size:1.4rem;letter-spacing:.3em'></label>" +
     "<div class='err' id='err' role='alert'></div><button class='btn block' type='submit' id='bc'>Valider</button></form>" +
     "<button class='btn ghost block' type='button' id='back'>Changer d'adresse</button>";
