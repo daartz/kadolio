@@ -7,9 +7,10 @@ window.KADOLIO_CONFIG = {
   siteUrl: "https://daartz.github.io/kadolio/",  // adresse publique du site, avec le / final
   googleLogin: false,       // true une fois la connexion Google activée dans Supabase
   stripe: {                 // liens de paiement Stripe (Payment Links)
-    operation: "",          // 59 € : une opération
-    annuel: "",             // 288 € : abonnement annuel (24 €/mois)
-    organisation: ""        // CSE, mairies, réseaux
+    operation: "",          // 59 € : une opération (un jeu)
+    fidelite: "",           // 19 €/mois : fidélité illimitée + invitations aux avis
+    commerce: "",           // 39 €/mois : tout (jeux illimités, fidélité, avis, relances)
+    organisation: ""        // CSE, mairies, réseaux (sur devis si vide)
   },
   contact: "contact@kadolio.fr"
 };

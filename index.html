@@ -248,7 +248,22 @@ ul.check li::before{content:"✓";position:absolute;left:0;top:0;width:21px;heig
 
 /* Pricing */
 .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px}
-@media (max-width:900px){.prices{grid-template-columns:1fr}}
+.prices.p5{grid-template-columns:repeat(5,1fr);gap:14px}
+.prices.p5 .price{padding:22px}
+.prices.p5 .amount{font-size:1.7rem}
+.prices.p5 .price.best::before{content:"Le plus complet"}
+@media (max-width:1250px){.prices.p5{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){.prices,.prices.p5{grid-template-columns:1fr}}
+.mods4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:30px;text-align:left}
+.mods4 .card{padding:24px;display:flex;flex-direction:column;gap:8px}
+.mods4 .mi{font-size:2rem}
+.mods4 h3{margin:0}
+.mods4 p{margin:0}
+.mods4 .free{font-size:.8rem;font-weight:700;color:#137a64;background:#dff5ee;border-radius:999px;padding:3px 10px;align-self:flex-start}
+.links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px;font-weight:600}
+.links span{background:#fff;border:1px solid var(--line,#eadfce);border-radius:999px;padding:8px 14px;font-size:.9rem}
+@media (max-width:1000px){.mods4{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.mods4{grid-template-columns:1fr}}
 .price{padding:30px;display:flex;flex-direction:column}
 .price.best{border:2px solid var(--coral);position:relative}
 .price.best::before{content:"Le plus choisi au lancement";position:absolute;top:-13px;left:24px;background:var(--coral);color:#fff;font:600 .75rem var(--body);padding:3px 12px;border-radius:999px}
@@ -302,9 +317,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <a class="logo" href="#" aria-label="Kadolio, accueil"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a>
     <nav class="main" aria-label="Navigation principale">
       <a href="#pourqui">Pour qui</a>
+      <a href="#modules">Modules</a>
       <a href="#jeux">Jeux</a>
       <a href="#comment">Comment ça marche</a>
-      <a href="#marque">Marque blanche</a>
       <a href="#collectif">Villes &amp; unions</a>
       <a href="#tarifs">Tarifs</a>
       <a class="btn btn-primary" href="#liste">Être prévenu</a>
@@ -371,6 +386,22 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="card who-c"><div class="who-i" style="background:#ffecea">🗺️</div><h3>Tourisme &amp; événements</h3><p>Chasse au trésor dans la ville, jeu-concours pendant un salon ou un festival, découverte d'une destination.</p></div>
     </div>
     <p class="disclaimer" style="margin-top:26px">Vous êtes une agence ? Revendez Kadolio à vos clients, entièrement à votre marque.</p>
+  </div>
+</section>
+
+<!-- MODULES -->
+<section id="modules" class="bg-white">
+  <div class="wrap center">
+    <span class="eyebrow">Quatre modules</span>
+    <h2>Prenez ce dont vous avez besoin, ensemble ou séparément</h2>
+    <p class="lead">Chaque module fonctionne seul. Combinés, ils partagent le même fichier clients : un client qui joue, prend sa carte de fidélité ou laisse un avis n'a qu'une seule fiche, et vous le retrouvez partout.</p>
+    <div class="mods4">
+      <div class="card"><span class="mi">🎁</span><h3>Jeux</h3><p>Roue, grattage, quiz, calendrier de l'Avent, jeu-concours. Pour une occasion ou toute l'année, gains validés en caisse.</p><span class="free">Dès 59 € l'opération</span></div>
+      <div class="card"><span class="mi">🎟️</span><h3>Fidélité</h3><p>Une carte à tampons sur le téléphone de vos clients, sans application. Un scan en caisse, un tampon ; la récompense arrive toute seule.</p><span class="free">Gratuit jusqu'à 50 clients</span></div>
+      <div class="card"><span class="mi">⭐</span><h3>Avis Google</h3><p>Affiche « Votre avis compte », invitation après chaque passage, dans les règles de Google : le même message pour tous, aucune contrepartie.</p><span class="free">Affiche gratuite</span></div>
+      <div class="card"><span class="mi">✉️</span><h3>Clients et relances</h3><p>Un fichier clients unique et des e-mails à vos couleurs, envoyés seulement à ceux qui ont donné leur accord. Rappel automatique des gains qui expirent.</p><span class="free">Inclus dans Commerce</span></div>
+    </div>
+    <div class="links"><span>🎁 Le jeu fait venir</span><span>→</span><span>🎟️ la carte fait revenir</span><span>→</span><span>⭐ l'avis attire de nouveaux clients</span><span>→</span><span>✉️ la relance les ramène</span></div>
   </div>
 </section>
 
@@ -652,25 +683,37 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <section id="tarifs">
   <div class="wrap center">
     <span class="eyebrow">Tarifs</span>
-    <h2>Simple, sans engagement caché</h2>
-    <p class="lead">La création et la prévisualisation sont gratuites. Vous payez uniquement pour publier.</p>
-    <div class="prices" style="text-align:left">
+    <h2>Commencez gratuitement, ajoutez ce qui vous sert</h2>
+    <p class="lead">Créer et tester est toujours gratuit. Vous ne payez que les modules que vous utilisez, sans engagement.</p>
+    <div class="prices p5" style="text-align:left">
       <div class="card price">
-        <h3>Opération ponctuelle</h3>
+        <h3>Découverte</h3>
+        <div class="amount">0 € <small>pour toujours</small></div>
+        <ul class="check"><li>Carte de fidélité jusqu'à 50 clients</li><li>Affiche « Votre avis compte »</li><li>Fichier clients</li><li>Validation en caisse</li></ul>
+        <a class="btn btn-ghost" href="#liste">Être prévenu</a>
+      </div>
+      <div class="card price">
+        <h3>Opération</h3>
         <div class="amount">59 € <small>HT / opération</small></div>
-        <ul class="check"><li>1 animation au choix</li><li>Jusqu'à 1 000 participants</li><li>À vos couleurs : nom, logo, couleurs</li><li>QR code + affiche</li><li>Validation en caisse</li><li>Petite mention « Propulsé par Kadolio »</li></ul>
+        <ul class="check"><li>1 jeu au choix, jusqu'à 2 mois</li><li>Jusqu'à 1 000 participants</li><li>À vos couleurs, QR code et affiche</li><li>Rappel des gains qui expirent</li><li>Mention « Propulsé par Kadolio »</li></ul>
+        <a class="btn btn-ghost" href="#liste">Être prévenu</a>
+      </div>
+      <div class="card price">
+        <h3>Fidélité</h3>
+        <div class="amount">19 € <small>HT / mois</small></div>
+        <ul class="check"><li>Cartes de fidélité illimitées</li><li>Invitations aux avis Google par e-mail</li><li>Fichier clients et export</li><li>Sans engagement</li></ul>
         <a class="btn btn-ghost" href="#liste">Être prévenu</a>
       </div>
       <div class="card price best">
-        <h3>Commerce — à l'année</h3>
-        <div class="amount">24 € <small>HT / mois, payé à l'année</small></div>
-        <ul class="check"><li>Animations illimitées toute l'année</li><li>Jusqu'à 5 000 participants par an</li><li>IA complète et modèles premium</li><li>Récolte de contacts et statistiques</li><li><strong>Marque blanche</strong> : aucune mention Kadolio</li><li>Votre adresse web (jeux.votre-nom.fr)</li></ul>
+        <h3>Commerce</h3>
+        <div class="amount">39 € <small>HT / mois</small></div>
+        <ul class="check"><li><strong>Tous les modules</strong></li><li>Jeux illimités toute l'année</li><li><strong>Marque blanche</strong> : aucune mention Kadolio</li><li>Fidélité et avis illimités</li><li>4 relances e-mail par mois</li></ul>
         <a class="btn btn-primary" href="#liste">Être prévenu</a>
       </div>
       <div class="card price">
         <h3>Organisations</h3>
         <div class="amount">Sur devis</div>
-        <ul class="check"><li>Mairies, CSE, entreprises, associations, unions commerciales</li><li>Animations collectives et multi-sites</li><li>Marque blanche complète, votre domaine</li><li>Accès par service, magasin ou commerçant</li><li>Connexion des salariés (SSO) sur demande</li><li>Accompagnement au lancement</li></ul>
+        <ul class="check"><li>Mairies, CSE, entreprises, associations, unions commerciales</li><li>Plusieurs établissements</li><li>Animations collectives</li><li>Votre domaine, accompagnement</li></ul>
         <a class="btn btn-ghost" href="#liste">Nous contacter</a>
       </div>
     </div>
@@ -682,11 +725,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 <section class="bg-white">
   <div class="wrap" style="max-width:780px">
     <div class="center"><span class="eyebrow">Questions fréquentes</span><h2>Vous vous demandez…</h2></div>
+    <details><summary>Puis-je utiliser seulement la carte de fidélité, sans jeu ?</summary><p>Oui. Chaque module fonctionne seul : vous pouvez ne prendre que la fidélité, que les avis, ou seulement un jeu pour Noël. Vous ajoutez les autres quand vous voulez, et vos clients restent dans le même fichier.</p></details>
     <details><summary>Mes clients doivent-ils installer une application ?</summary><p>Non. Ils scannent un QR code ou cliquent sur un lien et jouent directement dans leur navigateur, sur téléphone comme sur ordinateur.</p></details>
     <details><summary>Est-ce que je dois fournir les cadeaux ?</summary><p>Oui : vous choisissez vos récompenses (remise, produit offert, bon d'achat…) et vous les remettez en boutique. Kadolio gère l'attribution, les quantités et la validation en caisse.</p></details>
     <details><summary>L'IA peut-elle inventer des promotions ?</summary><p>Non. L'IA propose des textes et des idées, mais les remises, les prix et les lots sont toujours ceux que vous saisissez. Rien n'est publié sans votre validation.</p></details>
-    <details><summary>Et les données de mes clients ?</summary><p>Elles vous appartiennent et sont hébergées en Union européenne. Kadolio ne les revend jamais. La récolte de contacts est facultative et soumise à l'accord du participant.</p></details>
-    <details><summary>Puis-je offrir un cadeau en échange d'un avis Google ?</summary><p>Non, et nous ne le proposons pas : Google interdit d'offrir un avantage en échange d'un avis. Vos animations restent indépendantes de tout avis.</p></details>
+    <details><summary>Et les données de mes clients ?</summary><p>Elles vous appartiennent et sont hébergées en Union européenne. Kadolio ne les revend jamais. Vos clients ne reçoivent vos e-mails que s'ils ont donné leur accord, et peuvent se désabonner en un clic.</p></details>
+    <details><summary>Puis-je offrir un cadeau en échange d'un avis Google ?</summary><p>Non, et nous ne le proposons pas : Google interdit d'offrir un avantage en échange d'un avis. Le module Avis invite tous vos clients de la même façon, gagnants ou non, sans aucune contrepartie.</p></details>
     <details><summary>Les jeux-concours sont-ils légaux ?</summary><p>Oui, dans un cadre précis. Kadolio génère un règlement type, effectue les tirages côté serveur de façon traçable et ne propose aucune participation payante.</p></details>
   </div>
 </section>

@@ -65,19 +65,22 @@ async function boot(){
   document.title = "Ma carte de fidélité — " + (G.name || "");
   G.card ? showCard(G.card) : welcome();
 }
+let OPTIN = false;
+const optinBox = () => "<label style='display:flex;gap:10px;align-items:flex-start;font-size:.9rem;margin:2px 0 12px;cursor:pointer'><input type='checkbox' id='opt' style='width:20px;height:20px;flex:none;margin:1px 0 0'" + (OPTIN ? " checked" : "") + "> <span>J'accepte de recevoir par e-mail les offres et nouvelles de " + esc(G.name || "cet établissement") + ". Désabonnement en un clic.</span></label>";
+const readOptin = () => { const o = document.getElementById("opt"); if(o) OPTIN = o.checked; };
 function welcome(){
   const u = KAPI.user();
   let h = "<p class='goal'><b>" + G.goal + "</b> passages = <b>" + esc(G.reward || "un cadeau") + "</b></p>" +
     "<p class='muted center' style='margin:0'>Votre carte reste sur votre téléphone : à chaque passage, montrez-la en caisse pour recevoir un tampon.</p>";
   if(u){
-    h += "<button class='btn block' type='button' id='get'>Obtenir ma carte</button>";
+    h += (u.anonymous ? "" : optinBox()) + "<button class='btn block' type='button' id='get'>Obtenir ma carte</button>";
   } else {
     h += "<div class='opts'><form id='fm' novalidate><label class='field'><span>Votre e-mail (pour retrouver votre carte sur un autre téléphone)</span><input id='em' type='email' autocomplete='email' inputmode='email' placeholder='prenom@exemple.fr'></label>" +
-      "<div class='err' id='err' role='alert'></div><button class='btn block' type='submit' id='bm'>Recevoir mon code</button></form>" +
+      optinBox() + "<div class='err' id='err' role='alert'></div><button class='btn block' type='submit' id='bm'>Recevoir mon code</button></form>" +
       "<button class='btn ghost block' type='button' id='anon'>Continuer sans e-mail</button></div>";
   }
   $("box").innerHTML = h;
-  if(u) $("get").onclick = create;
+  if(u) $("get").onclick = ()=>{ readOptin(); create(); };
   else {
     $("anon").onclick = async ()=>{ try { await KAPI.anonymous(); await create(); } catch(e){ toast(e.message); } };
     $("fm").onsubmit = sendCode;
@@ -85,7 +88,7 @@ function welcome(){
 }
 async function sendCode(e){
   e.preventDefault();
-  email = $("em").value.trim().toLowerCase();
+  email = $("em").value.trim().toLowerCase(); readOptin();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $("err").textContent = "Saisissez une adresse e-mail valide."; return; }
   $("bm").disabled = true;
   try { await KAPI.sendCode(email, location.href); }
@@ -103,12 +106,13 @@ async function sendCode(e){
     try { await KAPI.verifyCode(email, c); }
     catch(err){ $("err").textContent = err.message; $("bc").disabled = false; return; }
     try { G = await KAPI.rpc("get_loyalty", {p_org: ORG_CODE}); } catch(err){}
+    if(G.card && OPTIN){ try { G.card = await KAPI.rpc("loyalty_card", {p_org: ORG_CODE, p_optin: true}); } catch(err){} }
     G.card ? showCard(G.card) : create();
   };
 }
 async function create(){
   $("box").innerHTML = "<p class='muted center'><span class='spin'></span> Création de votre carte…</p>";
-  try { showCard(await KAPI.rpc("loyalty_card", {p_org: ORG_CODE})); toast("Votre carte est prête ✓"); }
+  try { showCard(await KAPI.rpc("loyalty_card", {p_org: ORG_CODE, p_optin: OPTIN})); toast("Votre carte est prête ✓"); }
   catch(e){ $("box").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; }
 }
 function showCard(c){

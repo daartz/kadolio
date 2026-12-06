@@ -50,7 +50,9 @@ const KAPI = (()=>{
     audience_vide: "Aucun contact n'a encore accepté de recevoir vos nouvelles.",
     fidelite_inactive: "La carte de fidélité n'est pas proposée par cet établissement.",
     tampon_recent: "Un tampon vient déjà d'être ajouté sur cette carte. Attendez 30 secondes.",
-    carte_incomplete: "La carte n'est pas encore complète."
+    carte_incomplete: "La carte n'est pas encore complète.",
+    formule_requise: "Cette fonction n'est pas incluse dans votre formule. Voir l'onglet Formule.",
+    fidelite_complete: "Les cartes de fidélité de cet établissement sont toutes attribuées pour le moment. Revenez bientôt !"
   };
   function fail(code, detail){ const e = new Error(MSG[code] || detail || "Une erreur est survenue. Réessayez."); e.code = code; return e; }
 
