@@ -62,7 +62,8 @@ const KAPI = (()=>{
   async function http(path, opt, auth){
     let r;
     const headers = Object.assign({"apikey": key, "Content-Type": "application/json"}, opt.headers || {});
-    if(auth !== false) headers.Authorization = "Bearer " + (auth || key);
+    // Nouvelles clés Supabase (sb_publishable_…) : pas de jeton « Bearer » sans session connectée
+    if(auth !== false && !(auth === key && key.startsWith("sb_"))) headers.Authorization = "Bearer " + (auth || key);
     try { r = await fetch(base + path, Object.assign({}, opt, {headers})); }
     catch(e){ throw fail("reseau"); }
     const txt = await r.text(); let body = null;
