@@ -52,6 +52,9 @@ const KAPI = (()=>{
     tampon_recent: "Un tampon vient déjà d'être ajouté sur cette carte. Attendez 30 secondes.",
     carte_incomplete: "La carte n'est pas encore complète.",
     formule_requise: "Cette fonction n'est pas incluse dans votre formule. Voir l'onglet Formule.",
+    validite_avant_fin: "La date limite des gains doit être au plus tôt le dernier jour du jeu.",
+    horaires_invalides: "Les horaires d'utilisation des gains ne sont pas valables (l'heure de fin doit suivre l'heure de début).",
+    jours_invalides: "Choisissez au moins un jour où les gains sont acceptés.",
     fidelite_complete: "Les cartes de fidélité de cet établissement sont toutes attribuées pour le moment. Revenez bientôt !"
   };
   function fail(code, detail){ const e = new Error(MSG[code] || detail || "Une erreur est survenue. Réessayez."); e.code = code; return e; }

@@ -105,6 +105,7 @@ h2{font:800 1.3rem/1.2 var(--font);margin:0 0 8px}
 .voucher canvas{width:170px;height:170px;image-rendering:pixelated}
 .vcode{font:800 1.5rem ui-monospace,Consolas,monospace;letter-spacing:.08em;margin:6px 0}
 .used{color:var(--ok);font-weight:700}
+.vcond{background:#fff7e8;border-radius:10px;padding:8px 10px;font-size:.85rem;font-weight:600;margin:10px 0 4px}
 .scorebox{background:var(--bg);border-radius:14px;padding:12px;margin:12px 0;font-size:.95rem}
 .board{list-style:none;padding:0;margin:10px 0;text-align:left}
 .board li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px}
@@ -196,6 +197,7 @@ body[data-int=festif] .app,body[data-int=grand] .app{background:#fff var(--mf) 0
 <script src="config.js"></script>
 <script src="kapi.js"></script>
 <script src="qr.js"></script>
+<script src="validite.js"></script>
 <script type="module">
 /* ============ Données ============ */
 const KEY_CFG = "kadolio_demo_config_v2", KEY_P = "kadolio_demo_player_v1";
@@ -395,7 +397,7 @@ async function loadWallet(){
   try { P.wallet = (await KAPI.rpc("my_wallet", {p_slug: SLUG})).map(liveVoucher); } catch(e){ P.wallet = []; }
   updatePill();
 }
-const liveVoucher = (v, g)=>({code:v.code, lot:v.lot, game:v.game || g || null, date:(v.date || "").slice(0,10) || TODAY, exp:v.expires_on, used:v.used_at ? String(v.used_at).slice(0,10) : null});
+const liveVoucher = (v, g)=>({code:v.code, lot:v.lot, game:v.game || g || null, date:(v.date || "").slice(0,10) || TODAY, exp:v.expires_on, from:v.valid_from || null, rules:v.rules || {}, used:v.used_at ? String(v.used_at).slice(0,10) : null});
 function liveError(e){
   if(e.code === "inscription_requise" || e.code === "connexion_requise") return loginView();
   if(e.code === "infos_manquantes") return liveJoin();
@@ -899,7 +901,8 @@ function loseView(drawLost){
 function addWin(id, lot){
   const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", pre = (C.org.name||"KDO").normalize("NFD").replace(/[^A-Za-z]/g,"").slice(0,4).toUpperCase() || "KDO";
   let code = pre + "-"; for(let i=0;i<5;i++) code += A[Math.floor(Math.random()*A.length)];
-  const w = {code, lot, game:id, date:TODAY, exp:addDays(TODAY, +C.lots.validity || 30), used:null};
+  const k = KVAL.make(C.lots, lot, TODAY);
+  const w = {code, lot, game:id, date:TODAY, exp:k.exp, from:k.from, rules:k.rules, used:null};
   P.wallet.unshift(w); saveP(); return w;
 }
 function voucher(w){
@@ -910,7 +913,8 @@ function voucher(w){
   else if(r === "email" && LIVE) h += "<div class='vcode'>"+esc(w.code)+"</div><p class='muted'>Code à présenter à "+esc(C.org.name)+". Il reste disponible dans « Mes gains ».</p>";
   else if(r === "email") h += "<p class='muted'>Votre bon a été envoyé à <b>"+esc((P.user&&P.user.email)||(P.info&&P.info.email)||"votre adresse")+"</b>. (Démo : aucun e-mail n'est réellement envoyé.)</p><div class='vcode'>"+esc(w.code)+"</div>";
   else h += "<div><canvas class='qr' width='174' height='174' data-code='"+esc(w.code)+"' aria-label='QR code du gain'></canvas></div><div class='vcode'>"+esc(w.code)+"</div><p class='muted'>Présentez ce QR code en caisse.</p>";
-  h += "<p class='muted' style='font-size:.8rem'>Valable jusqu'au "+fmtDate(w.exp)+" · retrouvez-le dans « Mes gains »</p></div>";
+  if(!w.used) h += "<p class='vcond'>⏳ "+esc(KVAL.voucherText(w))+"</p>";
+  h += "<p class='muted' style='font-size:.8rem'>Retrouvez-le dans « Mes gains »</p></div>";
   return h;
 }
 function drawQRs(root){
@@ -985,7 +989,7 @@ async function walletView(){
   }
   let h = backBtn() + "<div class='pad'><h2>🎁 Mes gains</h2>";
   if(!P.wallet.length) h += "<p class='muted'>Vous n'avez pas encore de gain. À vous de jouer !</p><button class='btn' type='button' data-act='start'>Jouer</button>";
-  else h += P.wallet.map((w,i)=>"<button class='wcard' type='button' data-act='voucher' data-id='"+i+"'><span class='e'>"+(w.used?"✅":"🎁")+"</span><span><b>"+esc(w.lot)+"</b><small>"+(w.used ? "Utilisé le "+fmtDate(w.used) : "À utiliser avant le "+fmtDate(w.exp))+(w.game && GM[w.game] ? " · "+esc(gName(w.game)) : "")+"</small></span></button>").join("");
+  else h += P.wallet.map((w,i)=>"<button class='wcard' type='button' data-act='voucher' data-id='"+i+"'><span class='e'>"+(w.used?"✅":"🎁")+"</span><span><b>"+esc(w.lot)+"</b><small>"+(w.used ? "Utilisé le "+fmtDate(w.used) : w.exp < TODAY ? "Expiré le "+fmtDate(w.exp) : KVAL.voucherText(w))+(w.game && GM[w.game] ? " · "+esc(gName(w.game)) : "")+"</small></span></button>").join("");
   if(LIVE && KAPI.user()) h += "<p class='muted center' style='margin-top:18px'>"+(KAPI.user().email ? "Connecté : "+esc(KAPI.user().email) : "Gains enregistrés sur cet appareil")+" · <button class='linkbtn' style='display:inline;padding:0' type='button' data-act='logout'>se déconnecter</button></p>";
   else if(P.user) h += "<p class='muted center' style='margin-top:18px'>Connecté"+(P.user.email?" : "+esc(P.user.email):P.user.tel?" : "+esc(P.user.tel):"")+" · <button class='linkbtn' style='display:inline;padding:0' type='button' data-act='logout'>se déconnecter</button></p>";
   show(h + "</div>");

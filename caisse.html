@@ -15,6 +15,8 @@
 .res .e{font-size:3rem;line-height:1}
 .res.valide{background:#e6f7f1;border:2px solid var(--mint)}
 .res.utilise{background:#fff4e0;border:2px solid var(--sun)}
+.res.cond{background:#fff4e0;border:2px solid var(--sun)}
+.res .why{font-weight:700;margin:6px 0}
 .res.expire,.res.inconnu{background:#fdeaea;border:2px solid var(--ko)}
 .res .lot{font:800 1.6rem var(--display);margin:8px 0}
 .stamps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
@@ -43,6 +45,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="kapi.js"></script>
+<script src="validite.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -60,10 +63,16 @@ if(!KAPI.enabled){
   if(!u || u.anonymous) location.replace("connexion.html?next=" + encodeURIComponent("caisse.html" + (code0 ? "?c=" + code0 : "")));
   else if(code0){ $("code").value = code0; isCard(code0) ? checkCard(code0) : check(code0); }
 }
+const WHY = {pas_encore: v => "Pas encore utilisable : à partir du " + fmt(v.valid_from) + ".", hors_jour: () => "Gain non accepté aujourd'hui.", hors_horaire: () => "Gain non accepté à cette heure-ci.", expire: v => "Expiré depuis le " + fmt(v.expires_on) + "."};
 function view(v){
-  if(v.status === "valide") return "<div class='res valide'><div class='e'>🎁</div><p class='lot'>" + esc(v.lot) + "</p><p>" + esc(v.prenom || "Client") + (v.nom ? " " + esc(v.nom) + "." : "") + " · " + esc(v.animation) + "<br><span class='muted small'>Gagné le " + fmt(v.created_at) + " · valable jusqu'au " + fmt(v.expires_on) + "</span></p><button class='btn mint block' type='button' id='redeem' data-code='" + esc(v.code) + "'>✓ Valider : remettre le gain</button></div>";
+  const who = esc(v.prenom || "Client") + (v.nom ? " " + esc(v.nom) + "." : "") + " · " + esc(v.animation);
+  const cond = esc(KVAL.voucherText({from: v.valid_from, exp: v.expires_on, rules: v.rules}));
+  if(v.status === "valide") return "<div class='res valide'><div class='e'>🎁</div><p class='lot'>" + esc(v.lot) + "</p><p>" + who + "<br><span class='muted small'>Gagné le " + fmt(v.created_at) + " · " + cond + "</span></p><button class='btn mint block' type='button' id='redeem' data-code='" + esc(v.code) + "'>✓ Valider : remettre le gain</button></div>";
   if(v.status === "utilise") return "<div class='res utilise'><div class='e'>⚠️</div><p class='lot'>Déjà utilisé</p><p>" + esc(v.lot) + "<br>Validé le " + fmtH(v.used_at) + ".</p></div>";
-  return "<div class='res expire'><div class='e'>⌛</div><p class='lot'>Expiré</p><p>" + esc(v.lot) + "<br>Il fallait l'utiliser avant le " + fmt(v.expires_on) + ".</p></div>";
+  // Hors conditions : le commerçant décide
+  const exp = v.status === "expire";
+  return "<div class='res " + (exp ? "expire" : "cond") + "'><div class='e'>" + (exp ? "⌛" : "🕒") + "</div><p class='lot'>" + esc(v.lot) + "</p><p class='why'>" + esc((WHY[v.status] || WHY.expire)(v)) + "</p><p>" + who + "<br><span class='muted small'>Gagné le " + fmt(v.created_at) + " · " + cond + "</span></p>" +
+    "<button class='btn ghost block' type='button' id='redeem' data-force='1' data-code='" + esc(v.code) + "'>Remettre quand même (geste commercial)</button></div>";
 }
 async function check(c){
   $("err").textContent = ""; $("out").innerHTML = "<p class='center muted' style='margin-top:16px'><span class='spin'></span> Vérification…</p>";
@@ -102,7 +111,9 @@ document.addEventListener("click", async e=>{
   const b = e.target.closest("#redeem"); if(!b) return;
   b.disabled = true; b.innerHTML = "<span class='spin'></span> Validation…";
   try {
-    const v = await KAPI.rpc("voucher_redeem", {p_code: b.dataset.code});
+    if(b.dataset.force && !confirm("Ce gain est hors de ses conditions d'utilisation. Le remettre quand même ?")){ b.disabled = false; b.textContent = "Remettre quand même (geste commercial)"; return; }
+    const v = await KAPI.rpc("voucher_redeem", {p_code: b.dataset.code, p_force: !!b.dataset.force});
+    if(v.status !== "utilise"){ $("out").innerHTML = view(v); return; }
     $("out").innerHTML = "<div class='res valide'><div class='e'>✅</div><p class='lot'>Gain validé</p><p>" + esc(v.lot) + " · remis à " + esc(v.prenom || "votre client") + ".</p></div>";
     if(navigator.vibrate) navigator.vibrate(80); toast("Gain validé ✓"); $("code").value = "";
   } catch(err){ $("err").textContent = err.message; b.disabled = false; b.textContent = "✓ Valider : remettre le gain"; }

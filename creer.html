@@ -77,6 +77,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--plum);outline:none}
 textarea{min-height:70px;resize:vertical}
 input[type=color]{width:46px;height:40px;border:2px solid var(--line);border-radius:10px;padding:2px;background:#fff;cursor:pointer}
 .help{font-size:.82rem;color:var(--muted);margin-top:4px}
+.vdays{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.vdays label{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:6px 11px;cursor:pointer;font-size:.88rem;background:#fff}
+.vdays label.on{border-color:var(--coral);background:#fff3f1}
+.vsum{background:#f4f0fe;border-radius:12px;padding:10px 14px;font-size:.9rem;margin-top:10px}
 .tip{background:#fff8e6;border:1px solid #f6dfa6;border-radius:12px;padding:12px 14px;font-size:.88rem;margin:14px 0;color:#6b4a00}
 .tip.info{background:#efeafd;border-color:#d9cff8;color:#3b2a85}
 .tip.ok{background:#e6f7f3;border-color:#bfe8de;color:#0f5e4e}
@@ -265,6 +269,7 @@ body.advanced .adv-grid{display:grid}
 <script src="config.js"></script>
 <script src="kapi.js"></script>
 <script src="qr.js"></script>
+<script src="validite.js"></script>
 <script>
 /* =========================================================
    Données de référence
@@ -450,7 +455,7 @@ function freshState(){
     org:{source:"", name:"", univers:"", address:"", phone:"", website:"", hours:"", logo:"", photos:[], color:"#ff5a4e", color2:"#ffb547", font:"moderne", tone:"Chaleureux", googleRating:""},
     campaign:{occasion:"", goals:[], start:plus(7), end:plus(21), format:"un", theme:{style:-1, intensity:"festif", colors:false, objects:"mix"}},
     games:{selected:[], cfg:{}},
-    lots:{items:[], redeem:"qr", onEmpty:"perdu", validity:30},
+    lots:{items:[], redeem:"qr", onEmpty:"perdu", validity:30, validMode:"jours", validFrom:0},
     contest:{on:false, games:[], start:plus(7), end:plus(21), rankBy:"personne", names:"pseudo", podium:["","",""], topN:3, playsPerDay:3, tie:"premier"},
     access:{preset:"standard", logins:["google","apple","emailcode"], plays:"1j", playsN:3, fields:{prenom:true, nom:false, email:true, tel:false, cp:false, age:false}, minAge:"", marketing:true, captcha:true, geo:false}
   };
@@ -989,19 +994,38 @@ function autoLots(){
   const u = U(), q = [200,120,60,30,10,2];
   S.lots.items = u.gains.map((g,i)=>({name:g, qty:q[i], value:"", chance:""}));
 }
+function vRefresh(){
+  const L = S.lots, el = document.getElementById("vSum"); save();
+  if(!el) return;
+  let warn = "";
+  if(Array.isArray(L.validDays) && !L.validDays.length) warn = " ⚠️ Cochez au moins un jour.";
+  else if(L.validHours && (!L.validHours.from || !L.validHours.to || L.validHours.from >= L.validHours.to)) warn = " ⚠️ Indiquez une heure de début et une heure de fin (la fin après le début).";
+  else if(L.validMode === "date" && (!L.validUntil || L.validUntil < S.campaign.end)) warn = " ⚠️ Choisissez une date au plus tôt le " + fmtDate(S.campaign.end) + ", dernier jour du jeu.";
+  el.textContent = KVAL.summary(L) + warn;
+}
 function stepLots(){
   autoLots();
   const L = S.lots, luck = S.games.selected.some(id=>G[id].type==="luck");
   let h = "<h2>Vos lots</h2><p class='lead'>Ce que vos joueurs peuvent gagner. Les quantités sont respectées automatiquement : un lot épuisé n'est plus attribué.</p>";
-  h += "<div class='tablewrap'><table class='ptable'><thead><tr><th>Lot</th><th>Quantité</th><th class='adv' style='display:table-cell'>Valeur (€)</th><th></th></tr></thead><tbody>" +
-    L.items.map((l,i)=>"<tr><td><input type='text' data-lot='"+i+".name' value='"+esc(l.name)+"' aria-label='Nom du lot "+(i+1)+"'></td><td style='width:110px'><input type='number' min='0' data-lot='"+i+".qty' value='"+esc(l.qty)+"' aria-label='Quantité du lot "+(i+1)+"'></td><td style='width:110px'><input type='number' min='0' step='0.5' data-lot='"+i+".value' value='"+esc(l.value)+"' placeholder='—' aria-label='Valeur du lot "+(i+1)+"'></td><td style='width:36px'><button class='x' type='button' data-lotdel='"+i+"' aria-label='Supprimer le lot "+(i+1)+"'>✕</button></td></tr>").join("") +
+  h += "<div class='tablewrap'><table class='ptable'><thead><tr><th>Lot</th><th>Quantité</th><th class='adv' style='display:table-cell'>Valeur (€)</th><th class='adv' style='display:table-cell' title='Laisser vide : durée générale'>Durée (j)</th><th></th></tr></thead><tbody>" +
+    L.items.map((l,i)=>"<tr><td><input type='text' data-lot='"+i+".name' value='"+esc(l.name)+"' aria-label='Nom du lot "+(i+1)+"'></td><td style='width:110px'><input type='number' min='0' data-lot='"+i+".qty' value='"+esc(l.qty)+"' aria-label='Quantité du lot "+(i+1)+"'></td><td style='width:110px'><input type='number' min='0' step='0.5' data-lot='"+i+".value' value='"+esc(l.value)+"' placeholder='—' aria-label='Valeur du lot "+(i+1)+"'></td><td style='width:96px'><input type='number' min='1' max='3650' data-lot='"+i+".validity' value='"+esc(l.validity||"")+"' placeholder='"+(L.validMode==="date"?"—":(L.validity||30))+"' aria-label='Durée de validité du lot "+(i+1)+" en jours'"+(L.validMode==="date"?" disabled":"")+"></td><td style='width:36px'><button class='x' type='button' data-lotdel='"+i+"' aria-label='Supprimer le lot "+(i+1)+"'>✕</button></td></tr>").join("") +
     "</tbody></table></div><button class='btn btn-soft btn-sm' type='button' id='lotAdd' style='margin-top:10px'>+ Ajouter un lot</button>";
   if(luck) h += "<p class='help'>Pour les jeux de hasard, les chances de gagner se règlent à l'étape Jeux (par niveau ou zone par zone pour la roue).</p>";
   h += "<fieldset style='margin-top:18px'><legend>Comment le gagnant récupère son lot ?</legend><div class='choices'>" +
     choice("redeem","qr",L.redeem,"📲","QR code à présenter","Vous le scannez avec votre téléphone : le lot passe à « utilisé ».") +
     choice("redeem","code",L.redeem,"🏷️","Code promo","À saisir en caisse ou sur votre boutique en ligne.") +
     choice("redeem","email",L.redeem,"✉️","Envoi par e-mail","Bon cadeau ou lien envoyé au gagnant.") + "</div></fieldset>";
-  h += "<div class='adv'><div class='grid2'><div class='f'><label class='l' for='val'>Validité des gains (jours)</label><input type='number' id='val' min='1' data-k='lots.validity'></div>" +
+  if(!L.validMode) L.validMode = "jours"; if(L.validFrom == null) L.validFrom = 0;
+  const vd = Array.isArray(L.validDays) ? L.validDays.map(Number) : [1,2,3,4,5,6,7], vh = L.validHours || {};
+  h += "<fieldset style='margin-top:18px'><legend>Durée d'utilisation des gains</legend><p class='help' style='margin:0 0 12px'>Vous choisissez combien de temps, et quand, vos clients peuvent utiliser leurs gains en boutique.</p>" +
+    "<div class='grid2'><div class='f'><label class='l' for='vMode'>Les gains sont valables</label><select id='vMode' data-k='lots.validMode' data-rerender><option value='jours'>Pendant un nombre de jours</option><option value='date'>Jusqu'à une date précise</option></select></div>" +
+    (L.validMode === "date" ? "<div class='f'><label class='l' for='vUntil'>Jusqu'au (inclus)</label><input type='date' id='vUntil' data-k='lots.validUntil'><div class='help'>Au plus tôt le dernier jour du jeu.</div></div>"
+                            : "<div class='f'><label class='l' for='val'>Nombre de jours</label><input type='number' id='val' min='1' max='3650' data-k='lots.validity'><div class='help'>En mode avancé, chaque lot peut avoir sa propre durée.</div></div>") + "</div>" +
+    "<div class='f' style='max-width:420px'><label class='l' for='vFrom'>Utilisables</label><select id='vFrom' data-k='lots.validFrom'><option value='0'>Tout de suite</option><option value='1'>Dès le lendemain</option><option value='2'>Après 2 jours</option><option value='7'>Après une semaine</option></select><div class='help'>« Dès le lendemain » fait revenir le client une deuxième fois en boutique.</div></div>" +
+    "<div class='adv'><span class='l'>Jours où les gains sont acceptés</span><div class='vdays'>" + KVAL.DAYS.map((d,i)=>"<label class='"+(vd.includes(i+1)?"on":"")+"'><input type='checkbox' data-vday='"+(i+1)+"'"+(vd.includes(i+1)?" checked":"")+"> "+d.slice(0,3)+".</label>").join("") + "</div>" +
+    "<div class='grid2' style='max-width:420px'><div class='f'><label class='l' for='vh1'>À partir de</label><input type='time' id='vh1' data-vh='from' value='"+esc(vh.from||"")+"'></div><div class='f'><label class='l' for='vh2'>Jusqu'à</label><input type='time' id='vh2' data-vh='to' value='"+esc(vh.to||"")+"'></div></div><div class='help'>Laissez les heures vides pour accepter les gains toute la journée.</div></div>" +
+    "<div class='vsum' id='vSum'>" + esc(KVAL.summary(L)) + "</div><p class='help'>En caisse, vous pourrez toujours décider de remettre un gain hors de ces conditions.</p></fieldset>";
+  h += "<div class='adv'><div class='grid2'>" +
     "<div class='f'><label class='l' for='oe'>Quand un lot est épuisé</label><select id='oe' data-k='lots.onEmpty'><option value='perdu'>La zone devient « perdu »</option><option value='suivant'>On attribue le lot suivant disponible</option><option value='stop'>On met le jeu en pause et je suis prévenu</option></select></div></div></div>";
   return h + navButtons();
 }
@@ -1018,7 +1042,19 @@ STEPS[3].after = function(){
   document.getElementById("lotAdd").onclick = ()=>{ S.lots.items.push({name:"", qty:10, value:""}); render(); };
   onChoices("redeem", i=>{ S.lots.redeem = i.value; render(); });
   document.querySelectorAll(".ptable .adv").forEach(th=>th.style.display = S.advanced ? "table-cell" : "none");
-  document.querySelectorAll(".ptable tbody tr").forEach(tr=>{ tr.children[2].style.display = S.advanced ? "" : "none"; });
+  document.querySelectorAll(".ptable tbody tr").forEach(tr=>{ tr.children[2].style.display = tr.children[3].style.display = S.advanced ? "" : "none"; });
+  // Durée d'utilisation des gains
+  document.querySelectorAll("[data-vday]").forEach(el=>el.addEventListener("change", ()=>{
+    const on = [...document.querySelectorAll("[data-vday]")].filter(x=>x.checked).map(x=>+x.dataset.vday);
+    if(on.length === 7) delete S.lots.validDays; else S.lots.validDays = on;
+    el.parentNode.classList.toggle("on", el.checked); vRefresh();
+  }));
+  document.querySelectorAll("[data-vh]").forEach(el=>el.addEventListener("change", ()=>{
+    const hr = Object.assign({from:"", to:""}, S.lots.validHours); hr[el.dataset.vh] = el.value;
+    if(!hr.from && !hr.to) delete S.lots.validHours; else S.lots.validHours = hr; vRefresh();
+  }));
+  ["vMode","val","vUntil","vFrom"].forEach(id=>{ const el = document.getElementById(id); if(el) el.addEventListener("change", vRefresh); if(el) el.addEventListener("input", vRefresh); });
+  document.querySelectorAll("[data-lot$='.validity']").forEach(el=>el.addEventListener("input", vRefresh));
 };
 
 /* ---------- Étape 5 : concours ---------- */
@@ -1124,7 +1160,7 @@ function reglement(){
     "Article 2 — Participation\nParticipation gratuite et sans obligation d'achat. "+({ "1t":"Une seule participation par personne.", "1j":"Une participation par personne et par jour.", "nj":S.access.playsN+" participations maximum par personne et par jour.", "illimite":"Nombre de participations illimité." })[S.access.plays]+(S.access.minAge?" Réservé aux personnes de "+S.access.minAge+" ans et plus.":"")+"\n\n" +
     "Article 3 — Jeux\n"+games+". "+(C.on?"Mode concours : les participants sont classés selon leur meilleur score du "+fmtDate(C.start)+" au "+fmtDate(C.end)+" ; en cas d'égalité, "+({premier:"le premier à avoir atteint le score l'emporte",departage:"une partie de départage est organisée",tirage:"un tirage au sort départage les ex æquo"})[C.tie]+".":"Les gains des jeux de hasard sont attribués aléatoirement par le serveur dans la limite des stocks.")+"\n" +
     "Probabilités : "+(S.games.selected.filter(id=>G[id].type==="luck").map(id=>{ const g = {}; (S.games.cfg[id]?.outcomes||[]).forEach(r=>{ const l = outLabel(r.lot); g[l] = r1((g[l]||0)+(+r.w||0)); }); return gName(id)+" : "+Object.entries(g).map(([l,w])=>l+" "+fmtNum(w)+" %").join(", "); }).join(" ; ") || "sans objet")+".\n\n" +
-    "Article 4 — Lots\n"+lots+(C.on&&C.podium.some(x=>x)?"\nClassement : "+C.podium.map((p,i)=>p?(i+1)+(i?"e":"er")+" : "+p:"").filter(Boolean).join(" ; "):"")+"\nLes lots sont à retirer dans un délai de "+S.lots.validity+" jours.\n\n" +
+    "Article 4 — Lots\n"+lots+(C.on&&C.podium.some(x=>x)?"\nClassement : "+C.podium.map((p,i)=>p?(i+1)+(i?"e":"er")+" : "+p:"").filter(Boolean).join(" ; "):"")+"\n"+KVAL.summary(S.lots)+" Les lots non utilisés dans ce délai sont perdus.\n\n" +
     "Article 5 — Données personnelles\nDonnées collectées : "+(Object.entries(S.access.fields).filter(([,v])=>v).map(([k])=>({prenom:"prénom",nom:"nom",email:"e-mail",tel:"téléphone",cp:"code postal",age:"date de naissance"})[k]).join(", ")||"aucune")+". Responsable du traitement : l'organisateur. Kadolio agit comme sous-traitant.";
 }
 function stepSummary(){
