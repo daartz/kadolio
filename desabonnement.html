@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Désabonnement — Kadolio</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><div class="hd"><a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a></div></header>
+<main>
+  <div class="narrow">
+    <div class="card center" id="box"><p class="muted"><span class="spin"></span> Un instant…</p></div>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script>
+const box = document.getElementById("box");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tok = new URLSearchParams(location.search).get("t") || "";
+const show = (e, t, m) => box.innerHTML = "<div style='font-size:2.6rem'>" + e + "</div><h1>" + esc(t) + "</h1><p class='muted'>" + m + "</p>";
+(async ()=>{
+  if(!KAPI.enabled) return show("🧪", "Démonstration", "Cette page fonctionne une fois le site relié au serveur.");
+  if(!/^[0-9a-f-]{36}$/i.test(tok)) return show("🔍", "Lien incomplet", "Ouvrez le lien « Se désabonner » directement depuis l'e-mail reçu.");
+  try {
+    const r = await KAPI.rpc("unsubscribe", {p_token: tok});
+    show("✅", "C'est fait", "Vous ne recevrez plus d'e-mails de <b>" + esc(r.org || "cet établissement") + "</b>. Vos gains restent valables.");
+  } catch(e){
+    show("⚠️", "Désabonnement impossible", esc(e.code === "lien_invalide" ? "Ce lien n'est plus valable. Vous êtes peut-être déjà désabonné." : e.message));
+  }
+})();
+</script>
+</body>
+</html>

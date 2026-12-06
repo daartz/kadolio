@@ -42,7 +42,15 @@ const KAPI = (()=>{
     configuration_trop_lourde: "Vos photos sont trop lourdes. Utilisez des images plus petites.",
     reseau: "Pas de connexion au serveur. Vérifiez votre réseau et réessayez.",
     code_otp: "Code incorrect ou expiré. Vérifiez et réessayez.",
-    trop_de_demandes: "Trop de demandes. Patientez une minute puis réessayez."
+    trop_de_demandes: "Trop de demandes. Patientez une minute puis réessayez.",
+    lien_invalide: "Ce lien n'est pas valable. Il doit commencer par https://",
+    objet_invalide: "L'objet doit faire entre 3 et 120 caractères.",
+    message_invalide: "Le message doit faire entre 10 et 3 000 caractères.",
+    limite_campagnes: "Vous avez atteint 4 envois sur 30 jours. Réessayez un peu plus tard.",
+    audience_vide: "Aucun contact n'a encore accepté de recevoir vos nouvelles.",
+    fidelite_inactive: "La carte de fidélité n'est pas proposée par cet établissement.",
+    tampon_recent: "Un tampon vient déjà d'être ajouté sur cette carte. Attendez 30 secondes.",
+    carte_incomplete: "La carte n'est pas encore complète."
   };
   function fail(code, detail){ const e = new Error(MSG[code] || detail || "Une erreur est survenue. Réessayez."); e.code = code; return e; }
 

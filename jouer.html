@@ -262,6 +262,7 @@ if(LIVE){
     await new Promise(()=>{});
   }
   C = g.config; TODAY = g.today; SRV.open = g.open; SRV.branded = g.branded;
+  SRV.review = /^https:\/\/[^\s"<>]+$/i.test(g.review_url || "") ? g.review_url : ""; SRV.loyalty = g.loyalty || null;
 } else {
   if(!params.has("demo")){ try { C = JSON.parse(localStorage.getItem(KEY_CFG) || "null"); } catch(e){} }
   fromCreator = !!(C && C.org && C.org.name && C.games && C.games.selected && C.games.selected.length);
@@ -863,12 +864,20 @@ function scoreBlock(id, res){
   if(inContest(id)) h += "<button class='btn ghost' type='button' data-act='board'>🏆 Voir le classement</button>";
   return h;
 }
+// Après chaque partie, gagnée ou perdue : le même message pour tous (pas de tri des clients, aucune contrepartie)
+function extras(){
+  if(!LIVE) return "";
+  let h = "";
+  if(SRV.review) h += "<div class='scorebox'>⭐ Votre avis compte ! <a href='" + esc(SRV.review) + "' target='_blank' rel='noopener'>Donner mon avis sur Google</a></div>";
+  if(SRV.loyalty && SRV.loyalty.code) h += "<p class='center'><a href='fidelite.html?o=" + encodeURIComponent(SRV.loyalty.code) + "'>🎟️ Ma carte de fidélité" + (SRV.loyalty.reward ? " : " + esc(SRV.loyalty.reward) + " au bout de " + (SRV.loyalty.stamps || 10) + " passages" : "") + "</a></p>";
+  return h;
+}
 function afterButtons(id){
   let h = "";
-  if(ctxDay != null) return "<button class='btn ghost' type='button' data-act='calendar'>Retour au calendrier</button><p class='muted center'>Prochaine case demain : revenez découvrir le jeu du jour !</p>";
+  if(ctxDay != null) return "<button class='btn ghost' type='button' data-act='calendar'>Retour au calendrier</button><p class='muted center'>Prochaine case demain : revenez découvrir le jeu du jour !</p>" + extras();
   if(remaining(id) > 0) h += "<button class='btn' type='button' data-act='game' data-id='"+id+"'>Rejouer</button>";
   if(C.games.selected.length > 1) h += "<button class='btn ghost' type='button' data-act='games'>Les autres jeux</button>";
-  return h + "<p class='muted center'>"+esc(remainingText(id))+"</p>";
+  return h + "<p class='muted center'>"+esc(remainingText(id))+"</p>" + extras();
 }
 function winView(){
   const {id, lot, res} = pending, cfg = cfgOf(id), msg = (cfg.winMsg || "Bravo ! Vous gagnez : {lot}").replace(/\{lot\}/g, lot);

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma carte de fidélité</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+:root{--brand:#ff5a4e}
+.fcard{border-radius:22px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 10px 30px rgba(31,27,46,.08)}
+.fcard .top{background:var(--brand);color:#fff;padding:20px 22px}
+.fcard .top small{opacity:.85;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem}
+.fcard .top h1{color:#fff;margin:4px 0 0;font-size:1.6rem}
+.fcard .in{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;justify-items:center}
+.stamps i{width:46px;height:46px;border-radius:50%;border:2px dashed #cfc5b8;display:flex;align-items:center;justify-content:center;font-style:normal;color:#b3a898;font-weight:700}
+.stamps i.on{background:var(--brand);border:2px solid var(--brand);color:#fff;font-size:1.2rem}
+.goal{text-align:center;font-weight:600}
+.goal b{font:800 1.4rem var(--display)}
+.qrbox{text-align:center}
+.qrbox canvas{width:200px;height:200px;image-rendering:pixelated}
+.qrbox .c{font-weight:800;letter-spacing:.12em;margin-top:4px}
+.full{background:#e6f7f1;border:2px solid var(--mint);border-radius:14px;padding:12px;text-align:center;font-weight:600}
+.opts{display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<main>
+  <div class="narrow" style="padding-top:18px">
+    <div class="fcard">
+      <div class="top"><small>Carte de fidélité</small><h1 id="org">…</h1></div>
+      <div class="in" id="box"><p class="muted center"><span class="spin"></span> Chargement…</p></div>
+    </div>
+    <p class="small muted center" style="margin-top:16px">Carte gratuite et sans engagement · <a href="index.html" style="color:inherit">Kadolio</a></p>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script src="qr.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ORG_CODE = (new URLSearchParams(location.search).get("o") || "").trim().toLowerCase();
+let G = null, email = "";
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("on"), 2600); }
+function fatal(e, t, m){ $("org").textContent = t; $("box").innerHTML = "<div class='center'><div style='font-size:2.6rem'>" + e + "</div><p class='muted'>" + esc(m) + "</p></div>"; }
+
+async function boot(){
+  if(!KAPI.enabled) return fatal("🧪", "Démonstration", "La carte de fidélité fonctionne une fois le site relié au serveur.");
+  if(!ORG_CODE) return fatal("🔍", "Carte introuvable", "Scannez à nouveau le QR code affiché en boutique.");
+  try { G = await KAPI.rpc("get_loyalty", {p_org: ORG_CODE}); }
+  catch(e){
+    if(e.code === "fidelite_inactive") return fatal("🎟️", "Carte indisponible", "Cet établissement ne propose pas de carte de fidélité pour le moment.");
+    return fatal("📡", "Oups", e.message);
+  }
+  const col = G.brand && /^#[0-9a-f]{6}$/i.test(G.brand.color || "") ? G.brand.color : null;
+  if(col){ document.documentElement.style.setProperty("--brand", col); document.querySelector("meta[name=theme-color]").content = col; }
+  $("org").textContent = G.name || "Ma carte";
+  document.title = "Ma carte de fidélité — " + (G.name || "");
+  G.card ? showCard(G.card) : welcome();
+}
+function welcome(){
+  const u = KAPI.user();
+  let h = "<p class='goal'><b>" + G.goal + "</b> passages = <b>" + esc(G.reward || "un cadeau") + "</b></p>" +
+    "<p class='muted center' style='margin:0'>Votre carte reste sur votre téléphone : à chaque passage, montrez-la en caisse pour recevoir un tampon.</p>";
+  if(u){
+    h += "<button class='btn block' type='button' id='get'>Obtenir ma carte</button>";
+  } else {
+    h += "<div class='opts'><form id='fm' novalidate><label class='field'><span>Votre e-mail (pour retrouver votre carte sur un autre téléphone)</span><input id='em' type='email' autocomplete='email' inputmode='email' placeholder='prenom@exemple.fr'></label>" +
+      "<div class='err' id='err' role='alert'></div><button class='btn block' type='submit' id='bm'>Recevoir mon code</button></form>" +
+      "<button class='btn ghost block' type='button' id='anon'>Continuer sans e-mail</button></div>";
+  }
+  $("box").innerHTML = h;
+  if(u) $("get").onclick = create;
+  else {
+    $("anon").onclick = async ()=>{ try { await KAPI.anonymous(); await create(); } catch(e){ toast(e.message); } };
+    $("fm").onsubmit = sendCode;
+  }
+}
+async function sendCode(e){
+  e.preventDefault();
+  email = $("em").value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ $("err").textContent = "Saisissez une adresse e-mail valide."; return; }
+  $("bm").disabled = true;
+  try { await KAPI.sendCode(email, location.href); }
+  catch(err){ $("err").textContent = err.message; $("bm").disabled = false; return; }
+  $("box").innerHTML = "<p class='center' style='margin:0'>Code envoyé à <b>" + esc(email) + "</b>.</p>" +
+    "<form id='fc' novalidate><label class='field'><span>Code reçu par e-mail</span><input id='cd' inputmode='numeric' autocomplete='one-time-code' maxlength='6' placeholder='123456' style='text-align:center;font-size:1.4rem;letter-spacing:.3em'></label>" +
+    "<div class='err' id='err' role='alert'></div><button class='btn block' type='submit' id='bc'>Valider</button></form>" +
+    "<button class='btn ghost block' type='button' id='back'>Changer d'adresse</button>";
+  $("cd").focus();
+  $("back").onclick = welcome;
+  $("fc").onsubmit = async ev=>{
+    ev.preventDefault(); const c = $("cd").value.replace(/\D/g, "");
+    if(c.length !== 6){ $("err").textContent = "Le code fait 6 chiffres."; return; }
+    $("bc").disabled = true;
+    try { await KAPI.verifyCode(email, c); }
+    catch(err){ $("err").textContent = err.message; $("bc").disabled = false; return; }
+    try { G = await KAPI.rpc("get_loyalty", {p_org: ORG_CODE}); } catch(err){}
+    G.card ? showCard(G.card) : create();
+  };
+}
+async function create(){
+  $("box").innerHTML = "<p class='muted center'><span class='spin'></span> Création de votre carte…</p>";
+  try { showCard(await KAPI.rpc("loyalty_card", {p_org: ORG_CODE})); toast("Votre carte est prête ✓"); }
+  catch(e){ $("box").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; }
+}
+function showCard(c){
+  const goal = c.goal || G.goal || 10, n = c.stamps || 0, full = n >= goal;
+  let dots = ""; for(let i = 0; i < goal; i++) dots += "<i class='" + (i < n ? "on" : "") + "'>" + (i < n ? "★" : i + 1) + "</i>";
+  const u = KAPI.user();
+  $("box").innerHTML = "<p class='goal'><b>" + Math.min(n, goal) + " / " + goal + "</b> tampons" + (n > goal ? " <span class='small muted'>(+" + (n - goal) + ")</span>" : "") + "</p>" +
+    "<div class='stamps'>" + dots + "</div>" +
+    (full ? "<div class='full'>🎉 Carte complète ! Montrez-la en caisse pour recevoir : " + esc(c.reward || G.reward || "votre récompense") + "</div>"
+          : "<p class='center muted' style='margin:0'>Encore " + (goal - n) + " passage" + (goal - n > 1 ? "s" : "") + " pour : <b>" + esc(c.reward || G.reward || "votre récompense") + "</b></p>") +
+    "<div class='qrbox'><canvas id='qr'></canvas><div class='c'>" + esc(c.code) + "</div><p class='small muted' style='margin:4px 0 0'>À montrer en caisse à chaque passage</p></div>" +
+    (c.rewards ? "<p class='small muted center' style='margin:0'>" + c.rewards + " récompense" + (c.rewards > 1 ? "s" : "") + " déjà obtenue" + (c.rewards > 1 ? "s" : "") + " 👏</p>" : "") +
+    "<button class='btn ghost block' type='button' id='refresh'>↻ Actualiser</button>" +
+    (u && u.anonymous ? "<p class='small muted center' style='margin:0'>Cette carte est enregistrée sur ce téléphone. Ajoutez cette page à votre écran d'accueil pour la retrouver facilement.</p>" : "");
+  KQR.draw($("qr"), KAPI.site + "caisse.html?f=" + encodeURIComponent(c.code), {px: 6});
+  $("refresh").onclick = async ()=>{ try { G = await KAPI.rpc("get_loyalty", {p_org: ORG_CODE}); if(G.card) showCard(G.card); toast("Carte à jour ✓"); } catch(e){ toast(e.message); } };
+}
+boot();
+</script>
+</body>
+</html>

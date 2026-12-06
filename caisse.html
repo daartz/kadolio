@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Caisse : valider un gain — Kadolio</title>
+<title>Caisse : gains et fidélité — Kadolio</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#fff8f0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -17,6 +17,11 @@
 .res.utilise{background:#fff4e0;border:2px solid var(--sun)}
 .res.expire,.res.inconnu{background:#fdeaea;border:2px solid var(--ko)}
 .res .lot{font:800 1.6rem var(--display);margin:8px 0}
+.stamps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+.stamps i{width:30px;height:30px;border-radius:50%;border:2px dashed #c9bfb2;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.95rem}
+.stamps i.on{background:var(--coral);border:2px solid var(--coral);color:#fff}
+.res.fid{background:#f4f0fe;border:2px solid var(--plum)}
+.res .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .tip{background:#f4f0fe;border-radius:14px;padding:14px 16px;font-size:.9rem;margin-top:18px}
 </style>
 </head>
@@ -24,10 +29,10 @@
 <header><div class="hd"><a class="logo" href="index.html"><span class="logo-mark" aria-hidden="true"></span>Kadolio</a><span class="sp"></span><a class="btn ghost sm" href="espace.html">Mon espace</a></div></header>
 <main>
   <div class="narrow">
-    <h1>Valider un gain</h1>
-    <p class="muted">Scannez le QR code du client avec l'appareil photo de ce téléphone, ou saisissez son code.</p>
+    <h1>Caisse</h1>
+    <p class="muted">Scannez le QR code du client (gain ou carte de fidélité) avec l'appareil photo de ce téléphone, ou saisissez son code.</p>
     <form id="f" class="card" novalidate>
-      <label class="field"><span>Code du gain</span><input id="code" autocomplete="off" autocapitalize="characters" placeholder="BOUL-7K3QD" style="text-transform:uppercase;font-weight:700;letter-spacing:.08em"></label>
+      <label class="field"><span>Code du gain ou de la carte</span><input id="code" autocomplete="off" autocapitalize="characters" placeholder="BOUL-7K3QD" style="text-transform:uppercase;font-weight:700;letter-spacing:.08em"></label>
       <div class="err" id="err" role="alert"></div>
       <button class="btn block" type="submit">Vérifier</button>
     </form>
@@ -44,7 +49,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;"
 const fmt = d => d ? new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}) : "";
 const fmtH = d => new Date(d).toLocaleString("fr-FR", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
 const params = new URLSearchParams(location.search);
-const code0 = (params.get("c") || "").toUpperCase();
+const code0 = (params.get("c") || params.get("f") || "").toUpperCase();
+const isCard = c => /^FID-/.test(c);
 function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"), 2600); }
 
 if(!KAPI.enabled){
@@ -52,7 +58,7 @@ if(!KAPI.enabled){
 } else {
   const u = KAPI.user();
   if(!u || u.anonymous) location.replace("connexion.html?next=" + encodeURIComponent("caisse.html" + (code0 ? "?c=" + code0 : "")));
-  else if(code0){ $("code").value = code0; check(code0); }
+  else if(code0){ $("code").value = code0; isCard(code0) ? checkCard(code0) : check(code0); }
 }
 function view(v){
   if(v.status === "valide") return "<div class='res valide'><div class='e'>🎁</div><p class='lot'>" + esc(v.lot) + "</p><p>" + esc(v.prenom || "Client") + (v.nom ? " " + esc(v.nom) + "." : "") + " · " + esc(v.animation) + "<br><span class='muted small'>Gagné le " + fmt(v.created_at) + " · valable jusqu'au " + fmt(v.expires_on) + "</span></p><button class='btn mint block' type='button' id='redeem' data-code='" + esc(v.code) + "'>✓ Valider : remettre le gain</button></div>";
@@ -64,7 +70,34 @@ async function check(c){
   try { $("out").innerHTML = view(await KAPI.rpc("voucher_check", {p_code: c})); }
   catch(e){ $("out").innerHTML = e.code === "code_inconnu" ? "<div class='res inconnu'><div class='e'>❌</div><p class='lot'>Code inconnu</p><p>Ce code n'existe pas ou appartient à un autre établissement.</p></div>" : ""; if(e.code !== "code_inconnu") $("err").textContent = e.message; }
 }
-$("f").onsubmit = e=>{ e.preventDefault(); const c = $("code").value.trim().toUpperCase(); if(c.length < 6){ $("err").textContent = "Saisissez le code complet (ex. BOUL-7K3QD)."; return; } history.replaceState(null, "", "?c=" + encodeURIComponent(c)); check(c); };
+function cardView(c, msg){
+  if(c.active === false) return "<div class='res inconnu'><div class='e'>🎟️</div><p class='lot'>Carte de fidélité désactivée</p><p>Réactivez-la dans votre espace pour ajouter des tampons.</p></div>";
+  const goal = c.goal || 10, full = c.stamps >= goal;
+  let dots = ""; for(let i = 0; i < Math.max(goal, Math.min(c.stamps, 40)); i++) dots += "<i class='" + (i < c.stamps ? "on" : "") + "'>" + (i < c.stamps ? "✓" : i + 1) + "</i>";
+  return "<div class='res fid'><div class='e'>🎟️</div><p class='lot'>" + c.stamps + " / " + goal + " tampons</p>" + (msg ? "<p><b>" + esc(msg) + "</b></p>" : "") +
+    "<div class='stamps'>" + dots + "</div><p class='small muted'>Carte " + esc(c.code) + (c.rewards ? " · " + c.rewards + " récompense" + (c.rewards > 1 ? "s" : "") + " déjà remise" + (c.rewards > 1 ? "s" : "") : "") + "</p>" +
+    (full ? "<p>🎉 Carte complète : <b>" + esc(c.reward || "la récompense") + "</b></p>" : "") +
+    "<div class='row'><button class='btn block' type='button' data-fid='stamp' data-code='" + esc(c.code) + "'>+1 tampon</button>" +
+    (full ? "<button class='btn mint block' type='button' data-fid='reward' data-code='" + esc(c.code) + "'>🎁 Remettre la récompense</button>" : "") + "</div></div>";
+}
+async function checkCard(c){
+  $("err").textContent = ""; $("out").innerHTML = "<p class='center muted' style='margin-top:16px'><span class='spin'></span> Vérification…</p>";
+  try { $("out").innerHTML = cardView(await KAPI.rpc("loyalty_check", {p_code: c})); }
+  catch(e){
+    if(e.code === "code_inconnu") return check(c); // au cas où un code de gain commencerait aussi par FID-
+    $("out").innerHTML = ""; $("err").textContent = e.message;
+  }
+}
+$("f").onsubmit = e=>{ e.preventDefault(); const c = $("code").value.trim().toUpperCase(); if(c.length < 6){ $("err").textContent = "Saisissez le code complet (ex. BOUL-7K3QD ou FID-7K3QD2)."; return; } history.replaceState(null, "", "?c=" + encodeURIComponent(c)); isCard(c) ? checkCard(c) : check(c); };
+document.addEventListener("click", async e=>{
+  const b = e.target.closest("[data-fid]"); if(!b) return;
+  const act = b.dataset.fid; b.disabled = true;
+  try {
+    const c = await KAPI.rpc(act === "stamp" ? "loyalty_stamp" : "loyalty_reward", {p_code: b.dataset.code});
+    $("out").innerHTML = cardView(c, act === "stamp" ? "Tampon ajouté ✓" : "Récompense remise ✓");
+    if(navigator.vibrate) navigator.vibrate(80); toast(act === "stamp" ? "Tampon ajouté ✓" : "Récompense remise ✓");
+  } catch(err){ $("err").textContent = err.message; b.disabled = false; }
+});
 document.addEventListener("click", async e=>{
   const b = e.target.closest("#redeem"); if(!b) return;
   b.disabled = true; b.innerHTML = "<span class='spin'></span> Validation…";

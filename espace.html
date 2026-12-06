@@ -36,6 +36,18 @@
 .meter{height:8px;background:#f0e9df;border-radius:6px;overflow:hidden;min-width:80px}
 .meter i{display:block;height:100%;background:var(--mint)}
 .note{background:#f4f0fe;border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:.92rem}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:12px;align-items:start}
+.grid3 .card{display:flex;flex-direction:column;gap:12px}
+.grid3 h3{margin:0}
+.grid3 .card>p{margin:0}
+.kpis.k2{grid-template-columns:repeat(2,1fr)}
+.kpis.k3{grid-template-columns:repeat(3,1fr)}
+.tog{display:flex;gap:10px;align-items:flex-start;font-weight:600;font-size:.92rem;cursor:pointer}
+.tog input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--coral)}
+.field textarea{width:100%;border:1px solid #d9d0c4;border-radius:12px;padding:11px 13px;background:#fff;resize:vertical}
+.grid3 .field{margin:0}
+details summary{cursor:pointer;color:var(--ink-2);font-weight:600}
+details ul{margin:8px 0 0;padding-left:18px}
 @media (max-width:760px){ .plan{grid-template-columns:1fr} .who{display:none} }
 </style>
 </head>
@@ -51,6 +63,15 @@
   <section class="plan">
     <div class="card"><h2>Ma formule</h2><div id="planInfo"></div></div>
     <div class="card"><h2>Formules</h2><div class="offers" id="offers"></div><p class="small muted" style="margin:10px 0 0">Paiement sécurisé par Stripe. Facture envoyée par e-mail. Sans engagement pour l'opération.</p></div>
+  </section>
+  <section style="margin-top:34px" id="retour">
+    <h2 style="margin:0">Faire revenir vos clients</h2>
+    <p class="muted" style="margin:4px 0 0">Relances par e-mail, avis Google et carte de fidélité : inclus, rien à installer.</p>
+    <div class="grid3">
+      <div class="card" id="mkMail"><p class="muted"><span class="spin"></span> Chargement…</p></div>
+      <div class="card" id="mkAvis"></div>
+      <div class="card" id="mkFid"></div>
+    </div>
   </section>
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box"><button class="x" type="button" data-close aria-label="Fermer">✕</button><div id="mbody"></div></div></div>
@@ -83,7 +104,7 @@ async function boot(){
   if(ORG.name) $("hello").textContent = ORG.name;
   const p = new URLSearchParams(location.search);
   if(p.get("paiement") === "ok") $("note").innerHTML = "<div class='note'>✅ Merci ! Votre paiement est enregistré. S'il n'apparaît pas encore ci-dessous, actualisez la page dans une minute.</div>";
-  plan(); load();
+  plan(); load(); mkt();
 }
 async function load(){
   try { LIST = await KAPI.rpc("list_animations"); } catch(e){ $("list").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
@@ -136,11 +157,106 @@ function share(a){
   $("poster").onclick = ()=>poster(a, url);
 }
 function poster(a, url){
+  printPoster(a.icon || "🎁", a.title || "Jouez et gagnez", "Scannez, jouez, gagnez !", url, "Gratuit et sans obligation d'achat · " + url.replace(/^https?:\/\//, ""));
+}
+function printPoster(icon, title, line, url, foot){
   const c = document.createElement("canvas"); KQR.draw(c, url, {px: 12});
   const w = window.open("", "_blank"); if(!w){ toast("Autorisez les fenêtres pour imprimer l'affiche."); return; }
-  w.document.write("<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>Affiche</title><style>@page{size:A4;margin:0}body{margin:0;font-family:system-ui,sans-serif;text-align:center;color:#1f1b2e}.p{width:210mm;height:297mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8mm;padding:20mm;box-sizing:border-box}h1{font-size:44pt;margin:0}p{font-size:20pt;margin:0}img{width:110mm;height:110mm;image-rendering:pixelated}.s{font-size:12pt;color:#666}</style></head><body><div class='p'><div style='font-size:70pt'>" + esc(a.icon || "🎁") + "</div><h1>" + esc(a.title || "Jouez et gagnez") + "</h1><p>Scannez, jouez, gagnez !</p><img alt='QR code' src='" + c.toDataURL() + "'><p><b>" + esc(ORG.name || "") + "</b></p><p class='s'>Gratuit et sans obligation d'achat · " + esc(url.replace(/^https?:\/\//, "")) + "</p></div><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>");
+  w.document.write("<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>Affiche</title><style>@page{size:A4;margin:0}body{margin:0;font-family:system-ui,sans-serif;text-align:center;color:#1f1b2e}.p{width:210mm;height:297mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8mm;padding:20mm;box-sizing:border-box}h1{font-size:44pt;margin:0}p{font-size:20pt;margin:0}img{width:110mm;height:110mm;image-rendering:pixelated}.s{font-size:12pt;color:#666}</style></head><body><div class='p'><div style='font-size:70pt'>" + esc(icon) + "</div><h1>" + esc(title) + "</h1><p>" + esc(line) + "</p><img alt='QR code' src='" + c.toDataURL() + "'><p><b>" + esc(ORG.name || "") + "</b></p><p class='s'>" + esc(foot || "") + "</p></div><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>");
   w.document.close();
 }
+
+/* ---------- Faire revenir vos clients ---------- */
+let MK = null;
+async function mkt(){
+  try { MK = await KAPI.rpc("marketing_overview"); }
+  catch(e){ $("mkMail").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
+  const S = ORG.settings || {};
+  mkMail(S); mkAvis(S); mkFid(S);
+}
+async function saveSettings(v, msg){
+  try { ORG.settings = await KAPI.rpc("org_settings_save", {p_settings: v}); toast(msg || "Enregistré ✓"); return true; }
+  catch(e){ toast(e.message); return false; }
+}
+function mkMail(S){
+  const rem = !(S.reminders && S.reminders.expiry === false);
+  let h = "<h3>✉️ Relances par e-mail</h3><p class='small muted'>Écrivez aux joueurs qui ont accepté de recevoir vos nouvelles : nouvelle animation, offre du moment, fermeture exceptionnelle…</p>";
+  h += "<div class='kpis k2'><div><b>" + MK.audience + "</b><small>contacts</small></div><div><b>" + MK.month_count + " / " + MK.month_limit + "</b><small>envois sur 30 jours</small></div></div>";
+  h += "<div><button class='btn sm' type='button' data-mk='write'" + (MK.audience ? "" : " disabled") + ">✍️ Écrire à mes clients</button></div>";
+  if(!MK.audience) h += "<p class='small muted'>Vos contacts apparaîtront ici quand des joueurs auront coché « recevoir les offres ».</p>";
+  h += "<label class='tog'><input type='checkbox' id='remChk'" + (rem ? " checked" : "") + "> Rappeler automatiquement les gains non utilisés, 3 jours avant leur expiration</label>";
+  h += "<p class='small muted'>" + MK.reminders_sent + " rappel" + (MK.reminders_sent > 1 ? "s" : "") + " envoyé" + (MK.reminders_sent > 1 ? "s" : "") + " jusqu'ici.</p>";
+  if(MK.campaigns.length) h += "<details><summary class='small'>Historique des envois (" + MK.campaigns.length + ")</summary><table class='stock'>" + MK.campaigns.map(c =>
+    "<tr><td>" + esc(c.subject) + "<br><span class='small muted'>" + fmt(c.created_at) + "</span></td><td class='small' style='text-align:right'>" +
+    (c.status === "envoyee" ? c.sent + " envoyé" + (c.sent > 1 ? "s" : "") : "En cours (" + c.sent + " / " + c.recipients + ")") + "</td></tr>").join("") + "</table></details>";
+  $("mkMail").innerHTML = h;
+  $("remChk").onchange = e => saveSettings({reminders: {expiry: e.target.checked}}, e.target.checked ? "Rappels activés ✓" : "Rappels désactivés");
+}
+function writeMail(){
+  if(MK.month_count >= MK.month_limit){ toast("Vous avez atteint 4 envois sur 30 jours. Réessayez un peu plus tard."); return; }
+  modal("<h2>Écrire à mes clients</h2><p class='muted'>" + MK.audience + " contact" + (MK.audience > 1 ? "s recevront" : " recevra") + " ce message au nom de <b>" + esc(ORG.name || "votre commerce") + "</b>. Le lien de désabonnement est ajouté automatiquement.</p>" +
+    "<label class='field'><span>Objet</span><input id='cS' maxlength='120' placeholder='Ex. La galette des rois est arrivée !'></label>" +
+    "<label class='field'><span>Message</span><textarea id='cB' rows='7' maxlength='3000' placeholder=\"Ex. Bonne nouvelle : nos galettes frangipane sont de retour jusqu'au 31 janvier. Venez tenter votre chance à notre nouveau jeu en boutique !\"></textarea></label>" +
+    "<div style='display:grid;grid-template-columns:1fr 1.6fr;gap:8px'><label class='field'><span>Bouton (facultatif)</span><input id='cL' maxlength='40' placeholder='Jouer maintenant'></label><label class='field'><span>Lien du bouton</span><input id='cU' placeholder='https://…'></label></div>" +
+    (LIST.some(a => a.status === "publiee") ? "<p class='small' style='margin:-6px 0 12px'><a href='#' id='cPlay'>Mettre le lien de mon animation en ligne</a></p>" : "") +
+    "<p class='err' id='cE'></p><button class='btn block' type='button' id='cGo'>Envoyer à " + MK.audience + " contact" + (MK.audience > 1 ? "s" : "") + "</button>" +
+    "<p class='small muted' style='margin-top:10px'>Les e-mails partent dans les 10 minutes. 4 envois sur 30 jours au maximum, pour ne pas lasser vos clients.</p>");
+  if($("cPlay")) $("cPlay").onclick = e => { e.preventDefault(); const a = LIST.find(x => x.status === "publiee"); $("cU").value = playUrl(a.slug); if(!$("cL").value) $("cL").value = "Jouer maintenant"; };
+  $("cGo").onclick = async ()=>{
+    const subj = $("cS").value.trim(), body = $("cB").value.trim(), lab = $("cL").value.trim(), url = $("cU").value.trim();
+    if(subj.length < 3) return $("cE").textContent = "Écrivez un objet.";
+    if(body.length < 10) return $("cE").textContent = "Écrivez votre message (10 caractères au moins).";
+    if(url && !/^https:\/\//i.test(url)) return $("cE").textContent = "Le lien doit commencer par https://";
+    if(!confirm("Envoyer ce message à " + MK.audience + " contact(s) ? Il ne pourra pas être annulé.")) return;
+    $("cGo").disabled = true; $("cE").textContent = "";
+    try { const r = await KAPI.rpc("campaign_send", {p_subject: subj, p_body: body, p_cta_label: lab || null, p_cta_url: url || null}); closeModal(); toast("Envoi programmé à " + r.recipients + " contact(s) ✓"); mkt(); }
+    catch(e){ $("cE").textContent = e.message; $("cGo").disabled = false; }
+  };
+}
+function mkAvis(S){
+  const u = S.review_url || "";
+  let h = "<h3>⭐ Avis Google</h3><p class='small muted'>Après chaque partie, et par e-mail après un gain utilisé, vos clients sont invités à donner leur avis sur votre fiche Google.</p>";
+  h += "<label class='field'><span>Lien vers vos avis Google</span><input id='rvU' value='" + esc(u) + "' placeholder='https://g.page/r/…/review'></label>";
+  h += "<div class='acts'><button class='btn sm' type='button' data-mk='rvSave'>Enregistrer</button>" + (u ? "<button class='btn sm ghost' type='button' data-mk='rvPoster'>🖨️ Affiche « Votre avis compte »</button><a class='btn sm ghost' target='_blank' rel='noopener' href='" + esc(u) + "'>Tester</a>" : "") + "</div>";
+  h += "<details><summary class='small'>Où trouver ce lien ?</summary><p class='small'>Recherchez votre commerce sur Google en étant connecté au compte qui gère la fiche, puis cliquez sur « Demander des avis » (ou, dans Google Business Profile, « Recevoir plus d'avis »). Copiez le lien proposé et collez-le ici.</p></details>";
+  h += "<details><summary class='small'>Les règles, que Kadolio respecte pour vous</summary><ul class='small'><li>Le même message pour tous les clients, gagnants ou perdants : on ne trie pas les clients satisfaits.</li><li>Aucun cadeau, aucune participation en échange d'un avis : c'est interdit par Google et par la loi.</li><li>N'écrivez pas d'avis vous-même et ne les faites pas écrire par vos proches.</li></ul></details>";
+  if(u) h += "<p class='small muted'>" + MK.reviews_asked + " invitation" + (MK.reviews_asked > 1 ? "s" : "") + " envoyée" + (MK.reviews_asked > 1 ? "s" : "") + " par e-mail.</p>";
+  $("mkAvis").innerHTML = h;
+}
+function mkFid(S){
+  const L = S.loyalty || {}, on = !!L.on, url = KAPI.site + "fidelite.html?o=" + encodeURIComponent(MK.code);
+  let h = "<h3>🎟️ Carte de fidélité</h3><p class='small muted'>Une carte à tampons sur le téléphone de vos clients : rien à installer, rien à imprimer, rien à perdre.</p>";
+  h += "<label class='tog'><input type='checkbox' id='lyOn'" + (on ? " checked" : "") + "> Proposer la carte de fidélité</label>";
+  h += "<div style='display:grid;grid-template-columns:96px 1fr;gap:8px'><label class='field'><span>Tampons</span><input id='lyN' type='number' min='3' max='30' value='" + (L.stamps || 10) + "'></label><label class='field'><span>Récompense</span><input id='lyR' maxlength='80' value='" + esc(L.reward || "") + "' placeholder='Un café offert'></label></div>";
+  h += "<div class='acts'><button class='btn sm' type='button' data-mk='lySave'>Enregistrer</button>" + (on ? "<button class='btn sm ghost' type='button' data-mk='lyPoster'>🖨️ Affiche</button><button class='btn sm ghost' type='button' data-mk='lyLink'>🔗 Lien</button>" : "") + "</div>";
+  if(on) h += "<div class='kpis k3'><div><b>" + MK.loyalty.cards + "</b><small>cartes</small></div><div><b>" + MK.loyalty.stamps + "</b><small>tampons</small></div><div><b>" + MK.loyalty.rewards + "</b><small>récompenses</small></div></div>" +
+    "<p class='small muted'>En caisse : ouvrez <a href='caisse.html'>📷 Caisse</a>, scannez la carte du client, puis « +1 tampon ».</p>";
+  $("mkFid").innerHTML = h;
+  $("mkFid")._url = url;
+}
+document.addEventListener("click", async e=>{
+  const b = e.target.closest("[data-mk]"); if(!b) return;
+  const k = b.dataset.mk, S = ORG.settings || {};
+  if(k === "write") writeMail();
+  if(k === "rvSave"){
+    const u = $("rvU").value.trim();
+    if(u && !/^https:\/\//i.test(u)){ toast("Le lien doit commencer par https://"); return; }
+    if(await saveSettings({review_url: u}, u ? "Lien d'avis enregistré ✓" : "Lien d'avis retiré")) mkAvis(ORG.settings);
+  }
+  if(k === "rvPoster") printPoster("⭐", "Votre avis compte", "Scannez pour donner votre avis sur Google", S.review_url, "Merci de votre visite !");
+  if(k === "lySave"){
+    const v = {on: $("lyOn").checked, stamps: Math.min(30, Math.max(3, parseInt($("lyN").value, 10) || 10)), reward: $("lyR").value.trim()};
+    if(v.on && !v.reward){ toast("Indiquez la récompense, par exemple « Un café offert »."); return; }
+    if(await saveSettings({loyalty: v}, v.on ? "Carte de fidélité activée ✓" : "Carte de fidélité désactivée")) mkt();
+  }
+  if(k === "lyPoster"){ const L = S.loyalty || {}; printPoster("🎟️", "Votre carte de fidélité", L.stamps + " passages = " + (L.reward || "un cadeau"), $("mkFid")._url, "Scannez pour obtenir votre carte · gratuit"); }
+  if(k === "lyLink"){
+    const url = $("mkFid")._url;
+    modal("<h2>Carte de fidélité</h2><p class='muted'>Vos clients ouvrent ce lien (ou scannent le QR code) pour obtenir leur carte.</p><canvas class='qr' id='qrc'></canvas><div class='copy'><input id='lnk' readonly value='" + esc(url) + "'><button class='btn sm' type='button' id='cp'>Copier</button></div>");
+    KQR.draw($("qrc"), url, {size: 240});
+    $("cp").onclick = async ()=>{ try { await navigator.clipboard.writeText(url); toast("Lien copié ✓"); } catch(err){ $("lnk").select(); document.execCommand("copy"); toast("Lien copié ✓"); } };
+  }
+});
 async function stats(a){
   modal("<h2>📊 " + esc(a.title) + "</h2><p class='muted'><span class='spin'></span> Chargement…</p>");
   let s; try { s = await KAPI.rpc("animation_stats", {p_id: a.id}); } catch(e){ $("mbody").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
