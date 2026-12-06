@@ -488,17 +488,17 @@ async function sendCode(m){
     const b = document.querySelector("[data-act='sendcode']"); b.disabled = true; b.innerHTML = "<span class='spin'></span> Envoi…";
     try { await KAPI.sendCode(v.toLowerCase(), location.href); }
     catch(e){ document.getElementById("lerr").textContent = e.message; b.disabled = false; b.textContent = "Recevoir mon code"; return; }
-    document.getElementById("lstep").innerHTML = "<p class='muted'>Code envoyé à <b>"+esc(v)+"</b>. Il arrive en moins d'une minute (pensez aux indésirables).</p><label class='field'><span>Code à 6 chiffres</span><input id='lcode' class='codein' inputmode='numeric' autocomplete='one-time-code' maxlength='6' data-dest='"+esc(v.toLowerCase())+"'></label><div class='err' id='lerr'></div><button class='btn' type='button' data-act='verify' data-id='"+m+"'>Valider</button>";
+    document.getElementById("lstep").innerHTML = "<p class='muted'>Code envoyé à <b>"+esc(v)+"</b>. Il arrive en moins d'une minute (pensez aux indésirables).</p><label class='field'><span>Code reçu par e-mail</span><input id='lcode' class='codein' inputmode='numeric' autocomplete='one-time-code' maxlength='10' data-dest='"+esc(v.toLowerCase())+"'></label><div class='err' id='lerr'></div><button class='btn' type='button' data-act='verify' data-id='"+m+"'>Valider</button>";
     document.getElementById("lcode").focus();
     return;
   }
-  document.getElementById("lstep").innerHTML = "<p class='muted'>Code envoyé à <b>"+esc(v)+"</b>.</p><label class='field'><span>Code à 6 chiffres</span><input id='lcode' class='codein' inputmode='numeric' autocomplete='one-time-code' maxlength='6' data-dest='"+esc(v)+"'></label><p class='muted center'>Démo : le code est 123456</p><div class='err' id='lerr'></div><button class='btn' type='button' data-act='verify' data-id='"+m+"'>Valider</button>";
+  document.getElementById("lstep").innerHTML = "<p class='muted'>Code envoyé à <b>"+esc(v)+"</b>.</p><label class='field'><span>Code reçu par e-mail</span><input id='lcode' class='codein' inputmode='numeric' autocomplete='one-time-code' maxlength='10' data-dest='"+esc(v)+"'></label><p class='muted center'>Démo : le code est 123456</p><div class='err' id='lerr'></div><button class='btn' type='button' data-act='verify' data-id='"+m+"'>Valider</button>";
   document.getElementById("lcode").focus();
 }
 async function verify(m){
   const el = document.getElementById("lcode"), v = el.value.trim().toUpperCase();
   if(LIVE){
-    if(v.replace(/\D/g,"").length !== 6){ document.getElementById("lerr").textContent = "Le code contient 6 chiffres."; return; }
+    if(v.replace(/\D/g,"").length < 6){ document.getElementById("lerr").textContent = "Saisissez le code complet reçu par e-mail."; return; }
     try { await KAPI.verifyCode(el.dataset.dest, v.replace(/\D/g,"")); } catch(e){ document.getElementById("lerr").textContent = e.message; el.select(); return; }
     return liveJoin();
   }
