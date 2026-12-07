@@ -204,7 +204,7 @@ function plan(){
     if(k === cur) btn = "<span class='badge pub' style='align-self:flex-start'>Votre formule</span>";
     else if(k === "decouverte") btn = "<span class='small muted'>Toujours disponible</span>";
     else if(k === "organisation" && !link) btn = "<a class='btn sm ghost' href='mailto:" + esc(KAPI.contact) + "?subject=Kadolio%20Organisation'>Nous écrire</a>";
-    else btn = link ? "<a class='btn sm' href='" + esc(payUrl(link)) + "'>Choisir</a>" : "<button class='btn sm ghost' type='button' disabled>Bientôt</button>";
+    else btn = link ? "<a class='btn sm' href='" + esc(payUrl(link)) + "'>Choisir</a>" : R().pilot ? "<span class='badge pub' style='align-self:flex-start'>Offert pendant le lancement</span>" : "<a class='btn sm ghost' href='mailto:" + esc(KAPI.contact) + "?subject=Kadolio%20formule%20" + encodeURIComponent(n) + "'>Nous écrire</a>";
     return "<div class='offer" + (k === cur ? " cur" : "") + "'><span class='small muted'>" + n + "</span><b>" + p + "</b><span class='small'>" + d + "</span>" + btn + "</div>";
   }).join("");
 }

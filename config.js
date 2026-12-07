@@ -12,5 +12,5 @@ window.KADOLIO_CONFIG = {
     commerce: "",           // 39 €/mois : tout (jeux illimités, fidélité, avis, relances)
     organisation: ""        // CSE, mairies, réseaux (sur devis si vide)
   },
-  contact: "contact@kadolio.fr"
+  contact: "idris.benbrahim@pay-academy.fr"   // à remplacer par contact@kadolio.fr quand le domaine sera actif
 };
