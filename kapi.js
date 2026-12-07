@@ -100,6 +100,16 @@ const KAPI = (()=>{
     try { fromAuth({access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: h.get("expires_in"), expires_at: +h.get("expires_at") || 0}); } catch(e){}
     history.replaceState(null, "", location.pathname + location.search);
   })();
+  // Parrainage : un lien ?parrain=<code> est retenu 90 jours dans ce navigateur, puis transmis à la création du compte
+  const RKEY = "kadolio_parrain";
+  (function keepReferral(){
+    const c = (new URLSearchParams(location.search).get("parrain") || "").trim().toLowerCase();
+    if(/^[a-z0-9]{4,12}$/.test(c)) try { localStorage.setItem(RKEY, JSON.stringify({c, t: Date.now()})); } catch(e){}
+  })();
+  function referral(){
+    try { const r = JSON.parse(localStorage.getItem(RKEY) || "null"); if(r && Date.now() - r.t < 90 * 864e5) return r.c; } catch(e){}
+    return "";
+  }
 
   return {
     enabled,
@@ -109,8 +119,10 @@ const KAPI = (()=>{
     contact: C.contact || "",
     message: code => MSG[code],
     user: () => session && session.user,
+    referral,
     async rpc(fn, args){
       const t = await token();
+      if(fn === "ensure_org" && !(args && args.p_parrain) && referral()) args = Object.assign({}, args, {p_parrain: referral()});
       return http("/rest/v1/rpc/" + fn, {method: "POST", body: JSON.stringify(args || {})}, t || key);
     },
     // Code à 6 chiffres (et lien) envoyé par e-mail

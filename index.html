@@ -721,11 +721,25 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   </div>
 </section>
 
+<!-- Parrainage -->
+<section id="parrainage" class="bg-white">
+  <div class="wrap center">
+    <span class="eyebrow">Parrainage</span>
+    <h2>Recommandez Kadolio, gagnez des mois offerts</h2>
+    <p class="lead">Chaque compte a son lien de parrainage, dans l'espace commerçant.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;text-align:left;margin-top:22px">
+      <div class="card"><h3>🤝 Parrainez un confrère</h3><p>Quand votre filleul publie son premier jeu ou prend sa première formule, vous recevez chacun <b>un mois d'abonnement offert</b>, ou <b>une opération offerte</b> si vous n'avez pas d'abonnement. Jusqu'à 12 parrainages récompensés par an.</p></div>
+      <div class="card"><h3>📣 Devenez ambassadeur</h3><p>Comptables, agences, réseaux et unions de commerçants : recommandez Kadolio à vos clients et touchez <b>20 % de ce qu'ils paient pendant un an</b>, versés sur facture. <a href="mailto:contact@kadolio.fr?subject=Programme%20ambassadeur%20Kadolio">Écrivez-nous</a>.</p></div>
+    </div>
+  </div>
+</section>
+
 <!-- FAQ -->
 <section class="bg-white">
   <div class="wrap" style="max-width:780px">
     <div class="center"><span class="eyebrow">Questions fréquentes</span><h2>Vous vous demandez…</h2></div>
     <details><summary>Puis-je utiliser seulement la carte de fidélité, sans jeu ?</summary><p>Oui. Chaque module fonctionne seul : vous pouvez ne prendre que la fidélité, que les avis, ou seulement un jeu pour Noël. Vous ajoutez les autres quand vous voulez, et vos clients restent dans le même fichier.</p></details>
+    <details><summary>Comment marche le parrainage ?</summary><p>Partagez le lien de parrainage de votre espace. Quand le commerçant invité publie son premier jeu ou prend sa première formule, vous recevez chacun un mois d'abonnement (ou une opération offerte si vous n'avez pas d'abonnement). Le lien « Propulsé par Kadolio » en bas de vos jeux compte aussi comme votre lien de parrainage.</p></details>
     <details><summary>Mes clients doivent-ils installer une application ?</summary><p>Non. Ils scannent un QR code ou cliquent sur un lien et jouent directement dans leur navigateur, sur téléphone comme sur ordinateur.</p></details>
     <details><summary>Est-ce que je dois fournir les cadeaux ?</summary><p>Oui : vous choisissez vos récompenses (remise, produit offert, bon d'achat…) et vous les remettez en boutique. Kadolio gère l'attribution, les quantités et la validation en caisse.</p></details>
     <details><summary>L'IA peut-elle inventer des promotions ?</summary><p>Non. L'IA propose des textes et des idées, mais les remises, les prix et les lots sont toujours ceux que vous saisissez. Rien n'est publié sans votre validation.</p></details>
@@ -799,6 +813,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </footer>
 
 <script>
+/* ---------- Parrainage : lien ?parrain=<code> retenu 90 jours (même règle que kapi.js) ---------- */
+(function(){
+  const c = (new URLSearchParams(location.search).get("parrain") || "").trim().toLowerCase();
+  if(!/^[a-z0-9]{4,12}$/.test(c)) return;
+  try { localStorage.setItem("kadolio_parrain", JSON.stringify({c, t: Date.now()})); } catch(e){}
+  const b = document.createElement("div");
+  b.setAttribute("role", "status");
+  b.style.cssText = "background:#1f1b2e;color:#fff;text-align:center;padding:10px 16px;font-size:.95rem";
+  b.innerHTML = "🎁 Vous êtes invité par un commerçant qui utilise Kadolio : à votre premier jeu publié ou votre première formule, <b>une opération ou un mois vous est offert</b>. <a href='creer.html' style='color:#ffd36e;font-weight:600'>Créer mon animation</a>";
+  document.body.prepend(b);
+})();
 /* ---------- Configuration ----------
    waitlistEndpoint : adresse "action" du formulaire Brevo
    (de la forme https://xxxx.sibforms.com/serve/XXXXXXXX), voir MISE_EN_LIGNE.md.

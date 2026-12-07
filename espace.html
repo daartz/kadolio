@@ -96,6 +96,7 @@ details ul{margin:8px 0 0;padding-left:18px}
     <button type="button" role="tab" data-tab="avis">⭐ Avis Google</button>
     <button type="button" role="tab" data-tab="clients">👥 Clients et relances</button>
     <button type="button" role="tab" data-tab="formule">💳 Formule</button>
+    <button type="button" role="tab" data-tab="parrainage">🤝 Parrainage</button>
   </nav>
   <section class="tab" id="t-accueil" role="tabpanel"><div id="home"><p class="muted"><span class="spin"></span> Chargement…</p></div></section>
   <section class="tab" id="t-jeux" role="tabpanel" hidden>
@@ -107,6 +108,7 @@ details ul{margin:8px 0 0;padding-left:18px}
   <section class="tab" id="t-clients" role="tabpanel" hidden>
     <div class="cols"><div class="card" id="mkMail"></div><div class="card" id="custBox"><h3>👥 Fichier clients</h3><p class="muted"><span class="spin"></span> Chargement…</p></div></div>
   </section>
+  <section class="tab" id="t-parrainage" role="tabpanel" hidden><div class="card wide" id="refBox"><p class="muted"><span class="spin"></span> Chargement…</p></div></section>
   <section class="tab" id="t-formule" role="tabpanel" hidden>
     <section class="plan" style="margin-top:0">
       <div class="card"><h2>Ma formule</h2><div id="planInfo"></div></div>
@@ -147,10 +149,11 @@ async function boot(){
   plan(); route(); await Promise.all([load(), mkt()]); home();
 }
 function route(){
-  const t = (location.hash || "#accueil").slice(1), ok = ["accueil","jeux","fidelite","avis","clients","formule"].includes(t) ? t : "accueil";
+  const t = (location.hash || "#accueil").slice(1), ok = ["accueil","jeux","fidelite","avis","clients","formule","parrainage"].includes(t) ? t : "accueil";
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === ok));
   document.querySelectorAll(".tab").forEach(x => x.hidden = x.id !== "t-" + ok);
   if(ok === "clients" && MK && !CUST) customers();
+  if(ok === "parrainage" && !REF) parrainage();
   scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
@@ -284,7 +287,44 @@ function home(){
     "<button class='card mod' type='button' data-go='avis'><span class='t'><span class='e'>⭐</span>Avis Google</span>" + st(S.review_url, S.review_url ? "Actif" : "À configurer") + "<span class='small muted'>" + (S.review_url ? (r.avis_auto ? "Invitations après chaque passage" : "Affiche et invitation dans le jeu") : "Ajoutez votre lien d'avis") + "</span></button>" +
     "<button class='card mod' type='button' data-go='clients'><span class='t'><span class='e'>👥</span>Clients et relances</span>" + st(MK.customers.total, pl(MK.customers.total, "client", "clients")) + "<span class='small muted'>" + (r.relances ? MK.month_count + " / " + MK.month_limit + " envois sur 30 jours" : "Relances avec la formule Commerce") + "</span></button>" +
     "</div>";
+  h += "<div class='nudge info' style='margin-top:14px'><span>🤝 Un confrère pourrait aimer Kadolio ? Parrainez-le : un mois ou une opération offerts pour chacun.</span><button class='btn sm ghost' type='button' data-go='parrainage'>Mon lien</button></div>";
   $("home").innerHTML = h;
+}
+
+/* ---------- Parrainage ---------- */
+let REF = null;
+async function parrainage(){
+  const box = $("refBox");
+  try { REF = await KAPI.rpc("my_referrals"); }
+  catch(e){ box.innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
+  const link = KAPI.site + "index.html?parrain=" + encodeURIComponent(REF.code);
+  const msg = "Je recommande Kadolio pour animer sa clientèle : jeux, carte de fidélité, avis Google, sans application. Avec mon lien, ta première opération ou ton premier mois est offert : " + link;
+  const GIFT = {mois: "1 mois offert", operation: "1 opération offerte"};
+  const STT = {inscrit: ["Inscrit, en attente de sa première publication", ""], recompense: ["Récompensé", "pub"], plafond: ["Au-delà du plafond annuel", "brouillon"], ambassadeur: ["Actif", "pub"]};
+  const eur = c => (c / 100).toLocaleString("fr-FR", {style: "currency", currency: "EUR"});
+  let h = "<h2 style='margin-top:0'>🤝 Parrainez un confrère</h2>";
+  h += REF.ambassador
+    ? "<p>Vous êtes <b>ambassadeur</b> : vous touchez 20 % de ce que paient vos filleuls pendant 12 mois après leur inscription.</p>"
+    : "<p>Quand votre filleul <b>publie son premier jeu</b> ou <b>prend sa première formule</b>, vous recevez chacun <b>un mois d'abonnement offert</b>, ou <b>une opération offerte</b> si vous n'avez pas d'abonnement en cours.</p>";
+  h += "<label class='field'><span>Votre lien de parrainage</span><div class='copy'><input id='refLink' readonly value='" + esc(link) + "'><button class='btn sm' type='button' id='refCopy'>Copier</button></div></label>";
+  h += "<div class='acts' style='margin:10px 0 0'><a class='btn sm ghost' href='mailto:?subject=" + encodeURIComponent("Kadolio, pour animer ta clientèle") + "&body=" + encodeURIComponent(msg) + "'>✉️ E-mail</a>" +
+    "<a class='btn sm ghost' href='https://wa.me/?text=" + encodeURIComponent(msg) + "' target='_blank' rel='noopener'>💬 WhatsApp</a>" +
+    "<a class='btn sm ghost' href='sms:?&body=" + encodeURIComponent(msg) + "'>📱 SMS</a></div>";
+  h += "<p class='small muted'>Le lien « Propulsé par Kadolio » en bas de vos jeux porte aussi votre code : un commerçant qui le découvre en jouant chez vous devient votre filleul.</p>";
+  if(REF.parrain){
+    const st = REF.parrain.status === "inscrit" ? "votre cadeau arrive à votre premier jeu publié ou à votre première formule" : (REF.parrain.gift ? GIFT[REF.parrain.gift] + " ✓" : "parrainage pris en compte ✓");
+    h += "<div class='note'>Vous avez été parrainé par <b>" + esc(REF.parrain.name) + "</b> : " + esc(st) + ".</div>";
+  }
+  if(REF.ambassador) h += "<div class='kpis' style='margin:14px 0'><div><b>" + REF.list.length + "</b><small>filleuls</small></div><div><b>" + eur(REF.commission_cents || 0) + "</b><small>commission (20 %)</small></div></div><p class='small muted'>La commission est versée sur facture. Envoyez-la à <a href='mailto:" + esc(KAPI.contact) + "'>" + esc(KAPI.contact) + "</a> avec votre numéro de SIRET.</p>";
+  else h += "<p class='small'><b>" + REF.rewarded_year + " / " + REF.cap + "</b> parrainages récompensés sur les 12 derniers mois.</p>";
+  h += "<h3>Vos filleuls</h3>";
+  h += REF.list.length
+    ? "<div style='overflow-x:auto'><table class='ctable'><thead><tr><th>Établissement</th><th>Inscrit le</th><th>Statut</th><th>" + (REF.ambassador ? "Payé (12 mois)" : "Votre cadeau") + "</th></tr></thead><tbody>" +
+      REF.list.map(f => "<tr><td>" + esc(f.name) + "</td><td>" + fmt(f.created_at) + "</td><td><span class='badge " + (STT[f.status] || STT.inscrit)[1] + "'>" + (STT[f.status] || STT.inscrit)[0] + "</span></td><td>" + (REF.ambassador ? eur(f.paid_cents || 0) : f.gift ? GIFT[f.gift] : "—") + "</td></tr>").join("") + "</tbody></table></div>"
+    : "<p class='muted'>Pas encore de filleul. Partagez votre lien à un commerçant voisin, à votre réseau ou à votre union commerciale.</p>";
+  h += "<details style='margin-top:14px'><summary class='small'>Conditions du parrainage</summary><p class='small muted'>Le filleul doit créer son compte depuis votre lien (le lien est retenu 90 jours sur son appareil) et ne pas déjà avoir de compte. Un compte ne peut pas se parrainer lui-même : même adresse e-mail ou même nom de domaine professionnel refusés. La récompense est attribuée une seule fois par filleul, à sa première publication ou à son premier paiement. 12 parrainages récompensés au plus par période de 12 mois. Les mois et opérations offerts n'ont pas de valeur en argent. Kadolio peut annuler une récompense obtenue de manière abusive.</p></details>";
+  box.innerHTML = h;
+  $("refCopy").onclick = async ()=>{ try { await navigator.clipboard.writeText(link); toast("Lien copié ✓"); } catch(e){ $("refLink").select(); document.execCommand("copy"); toast("Lien copié ✓"); } };
 }
 
 /* ---------- Fichier clients ---------- */

@@ -263,7 +263,7 @@ if(LIVE){
     else fatal("🔍", "Animation introuvable", "Vérifiez l'adresse ou scannez à nouveau le QR code.");
     await new Promise(()=>{});
   }
-  C = g.config; TODAY = g.today; SRV.open = g.open; SRV.branded = g.branded;
+  C = g.config; TODAY = g.today; SRV.open = g.open; SRV.branded = g.branded; SRV.ref = g.ref || "";
   SRV.review = /^https:\/\/[^\s"<>]+$/i.test(g.review_url || "") ? g.review_url : ""; SRV.loyalty = g.loyalty || null;
 } else {
   if(!params.has("demo")){ try { C = JSON.parse(localStorage.getItem(KEY_CFG) || "null"); } catch(e){} }
@@ -322,7 +322,7 @@ if(TD && TD.colors) C.org = Object.assign({}, C.org, {color:TD.colors[0], color2
   document.getElementById("osub").textContent = (C.campaign.occasion && C.campaign.occasion !== "Toute l'année" ? C.campaign.occasion+" · " : "") + "jusqu'au " + fmtDate(C.campaign.end);
   document.title = o.name + " · " + title();
   document.getElementById("foot").innerHTML = esc(o.name) + (o.address ? " · " + esc(o.address) : "") + "<br><button type='button' data-act='rules'>Règlement</button> · <button type='button' data-act='privacy'>Données personnelles</button>";
-  if(LIVE){ document.getElementById("demoBar").remove(); if(SRV.branded) document.getElementById("foot").insertAdjacentHTML("beforeend", "<br><a href='index.html' style='color:inherit'>Propulsé par Kadolio</a>"); return; }
+  if(LIVE){ document.getElementById("demoBar").remove(); if(SRV.branded) document.getElementById("foot").insertAdjacentHTML("beforeend", "<br><a href='index.html" + (/^[a-z0-9]{4,12}$/.test(SRV.ref || "") ? "?parrain=" + SRV.ref : "") + "' style='color:inherit'>Propulsé par Kadolio</a>"); return; }
   document.getElementById("demoBar").innerHTML = "Démo · page joueur telle que la voient vos clients" + (fromCreator ? " (votre configuration)" : "") +
     " · <a href='creer.html'>"+(fromCreator?"Modifier":"Créer la mienne")+"</a> · <button type='button' data-act='reset'>Réinitialiser</button>";
 })();
