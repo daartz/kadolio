@@ -27,6 +27,7 @@ const KAPI = (()=>{
     trop_rapide: "Doucement ! Réessayez dans un instant.",
     plus_de_partie: "Vous avez utilisé toutes vos parties pour le moment.",
     case_fermee: "Cette case n'est pas celle du jour.",
+    concours_ferme: "Le concours n'est pas ouvert aujourd'hui : consultez ses dates.",
     case_deja_ouverte: "Vous avez déjà ouvert la case du jour.",
     code_incorrect: "Ce n'est pas le bon code.",
     partie_invalide: "Cette partie n'est plus valable. Recommencez.",

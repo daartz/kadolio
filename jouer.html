@@ -401,7 +401,7 @@ const liveVoucher = (v, g)=>({code:v.code, lot:v.lot, game:v.game || g || null, 
 function liveError(e){
   if(e.code === "inscription_requise" || e.code === "connexion_requise") return loginView();
   if(e.code === "infos_manquantes") return liveJoin();
-  if(e.code === "plus_de_partie" || e.code === "case_deja_ouverte" || e.code === "trop_rapide"){ toast(e.message); return C.campaign.format === "calendrier" ? calendarView() : C.games.selected.length > 1 ? gamesView() : home(); }
+  if(e.code === "plus_de_partie" || e.code === "concours_ferme" || e.code === "case_deja_ouverte" || e.code === "trop_rapide"){ toast(e.message); return C.campaign.format === "calendrier" ? calendarView() : C.games.selected.length > 1 ? gamesView() : home(); }
   show(backBtn("home","Accueil") + "<div class='pad center'><div class='big'>😶</div><h2>Oups</h2><p class='muted'>"+esc(e.message)+"</p><button class='btn' type='button' data-act='home'>Retour à l'accueil</button></div>");
 }
 function start(){
