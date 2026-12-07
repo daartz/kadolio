@@ -1178,7 +1178,8 @@ function stepSummary(){
     card("Participation",5, ["Protection : "+(PROTECT[S.access.preset]?.name||"Personnalisée"), S.access.logins.map(k=>LOGINS[k][0]).join(", "), ({ "1t":"1 participation au total","1j":"1 par jour","nj":S.access.playsN+" par jour","illimite":"Illimité"})[S.access.plays]]) +
     "</div>";
   h += "<h3 style='margin-top:20px'>Règlement généré</h3><div class='reg'>"+esc(reglement())+"</div><p class='help'>Le règlement définitif est généré à votre nom au moment de la publication.</p>";
-  h += "<div class='nav'><button class='btn btn-ghost' type='button' data-go='-1'>← Précédent</button><div style='display:flex;gap:10px;flex-wrap:wrap'><button class='btn btn-ghost' type='button' id='reset'>Tout recommencer</button><button class='btn btn-primary' type='button' id='publish'"+(missing.length?" disabled title='Complétez les éléments obligatoires'":"")+">Publier mon animation</button></div></div>";
+  h += "<div class='nav'><button class='btn btn-ghost' type='button' data-go='-1'>← Précédent</button><div style='display:flex;gap:10px;flex-wrap:wrap'><button class='btn btn-ghost' type='button' id='reset'>Tout recommencer</button><button class='btn btn-primary' type='button' id='publish'"+(missing.length?" disabled title='Complétez les éléments obligatoires'":"")+">Publier mon animation</button></div></div>" +
+    "<p class='help' style='text-align:right;margin-top:8px'>En publiant, vous restez l'organisateur du jeu et acceptez les <a href='cgv.html' target='_blank' rel='noopener'>conditions générales</a>.</p>";
   return h;
 }
 STEPS[6].after = function(){
