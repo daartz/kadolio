@@ -1155,7 +1155,7 @@ function reglement(){
   const o = S.org, c = S.campaign, C = S.contest;
   const games = S.games.selected.map(id=>G[id].name).join(", ") || "—";
   const lots = S.lots.items.filter(l=>l.name).map(l=>"- "+l.name+" ("+(l.qty||0)+" exemplaires)").join("\n") || "- —";
-  return "RÈGLEMENT (projet généré automatiquement — démo)\n\n" +
+  return "RÈGLEMENT DU JEU (modèle à relire et adapter avant publication)\n\n" +
     "Article 1 — Organisateur\n"+(o.name||"[Nom de l'organisateur]")+(o.address?", "+o.address:"")+" organise une opération « "+(c.occasion||"[occasion]")+" » du "+fmtDate(c.start)+" au "+fmtDate(c.end)+".\n\n" +
     "Article 2 — Participation\nParticipation gratuite et sans obligation d'achat. "+({ "1t":"Une seule participation par personne.", "1j":"Une participation par personne et par jour.", "nj":S.access.playsN+" participations maximum par personne et par jour.", "illimite":"Nombre de participations illimité." })[S.access.plays]+(S.access.minAge?" Réservé aux personnes de "+S.access.minAge+" ans et plus.":"")+"\n\n" +
     "Article 3 — Jeux\n"+games+". "+(C.on?"Mode concours : les participants sont classés selon leur meilleur score du "+fmtDate(C.start)+" au "+fmtDate(C.end)+" ; en cas d'égalité, "+({premier:"le premier à avoir atteint le score l'emporte",departage:"une partie de départage est organisée",tirage:"un tirage au sort départage les ex æquo"})[C.tie]+".":"Les gains des jeux de hasard sont attribués aléatoirement par le serveur dans la limite des stocks.")+"\n" +
@@ -1198,7 +1198,7 @@ async function publishLive(){
     const r = await KAPI.rpc("publish_animation", {p_id: SRV_ID});
     const url = KAPI.site + "jouer.html?a=" + encodeURIComponent(r.slug);
     mOpen("<h2>C'est en ligne 🎉</h2><p>Vos clients peuvent jouer dès " + (S.campaign.start > iso(new Date()) ? "le " + fmtDate(S.campaign.start) : "maintenant") + ".</p><canvas class='qrc' id='pubQr' style='display:block;margin:8px auto;image-rendering:pixelated'></canvas><div style='display:flex;gap:8px'><input id='pubUrl' readonly value='" + esc(url) + "' style='flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px'><button class='btn btn-primary btn-sm' type='button' id='pubCopy'>Copier</button></div>" +
-      (r.branded ? "<p class='help'>La mention « Propulsé par Kadolio » apparaît en bas de page (retirée avec l'abonnement annuel).</p>" : "") +
+      (r.branded ? "<p class='help'>La mention « Propulsé par Kadolio » apparaît en bas de page (retirée avec les formules Commerce et Organisations).</p>" : "") +
       "<p style='margin-top:14px'><a class='btn btn-primary' href='espace.html'>Mon espace : affiche, stats, caisse</a> <a class='btn btn-ghost' href='" + esc(url) + "' target='_blank' rel='noopener'>Ouvrir la page</a></p>");
     KQR.draw(document.getElementById("pubQr"), url, {size: 200});
     document.getElementById("pubCopy").onclick = async ()=>{ try { await navigator.clipboard.writeText(url); } catch(e){ document.getElementById("pubUrl").select(); document.execCommand("copy"); } document.getElementById("pubCopy").textContent = "Copié ✓"; };

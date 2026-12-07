@@ -100,7 +100,7 @@ async function checkCard(c){
 $("f").onsubmit = e=>{ e.preventDefault(); const c = $("code").value.trim().toUpperCase(); if(c.length < 6){ $("err").textContent = "Saisissez le code complet (ex. BOUL-7K3QD ou FID-7K3QD2)."; return; } history.replaceState(null, "", "?c=" + encodeURIComponent(c)); isCard(c) ? checkCard(c) : check(c); };
 document.addEventListener("click", async e=>{
   const b = e.target.closest("[data-fid]"); if(!b) return;
-  const act = b.dataset.fid; b.disabled = true;
+  const act = b.dataset.fid; b.disabled = true; $("err").textContent = "";
   try {
     const c = await KAPI.rpc(act === "stamp" ? "loyalty_stamp" : "loyalty_reward", {p_code: b.dataset.code});
     $("out").innerHTML = cardView(c, act === "stamp" ? "Tampon ajouté ✓" : "Récompense remise ✓");
@@ -109,7 +109,7 @@ document.addEventListener("click", async e=>{
 });
 document.addEventListener("click", async e=>{
   const b = e.target.closest("#redeem"); if(!b) return;
-  b.disabled = true; b.innerHTML = "<span class='spin'></span> Validation…";
+  b.disabled = true; b.innerHTML = "<span class='spin'></span> Validation…"; $("err").textContent = "";
   try {
     if(b.dataset.force && !confirm("Ce gain est hors de ses conditions d'utilisation. Le remettre quand même ?")){ b.disabled = false; b.textContent = "Remettre quand même (geste commercial)"; return; }
     const v = await KAPI.rpc("voucher_redeem", {p_code: b.dataset.code, p_force: !!b.dataset.force});
