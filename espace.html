@@ -68,10 +68,15 @@ details ul{margin:8px 0 0;padding-left:18px}
 .nudge{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff7e8;border:1px solid #ffe0a8;border-radius:14px;padding:12px 16px;margin-top:10px}
 .nudge.info{background:#f4f0fe;border-color:#e2d9fb}
 .lock{background:#faf6f0;border-radius:12px;padding:12px 14px;font-size:.9rem}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.seg label{border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
-.seg label:has(input:checked){border-color:var(--coral);background:#fff6f4}
-.seg input{accent-color:var(--coral)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes label{border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:20px 1fr;column-gap:8px;align-items:start;cursor:pointer;text-align:left}
+.modes label:has(input:checked){border-color:var(--coral);background:#fff6f4}
+.modes input{accent-color:var(--coral);grid-row:span 2;width:18px;height:18px;margin:2px 0 0}
+.tierrow{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.tierrow input{width:100%;border:1px solid #d9d0c4;border-radius:12px;padding:9px 12px;background:#fff;min-height:42px}
+.hrs input{width:100%;border:1px solid #d9d0c4;border-radius:10px;padding:7px 10px;background:#fff}
+#mkGbp textarea,#mkSurvey textarea{width:100%;border:1px solid #d9d0c4;border-radius:12px;padding:9px 12px;background:#fff}
+@media (max-width:520px){.modes{grid-template-columns:1fr}}
 .chk{display:flex;flex-direction:column;gap:6px}
 .chk label{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;cursor:pointer}
 .chk input{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:var(--mint)}
@@ -144,8 +149,8 @@ details ul{margin:8px 0 0;padding-left:18px}
 </main>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box"><button class="x" type="button" data-close aria-label="Fermer">✕</button><div id="mbody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js"></script>
-<script src="kapi.js"></script>
+<script src="config.js?v=16"></script>
+<script src="kapi.js?v=16"></script>
 <script src="qr.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -583,13 +588,13 @@ function mkFid(S){
   const ref = L.referral || {}, tiers = (L.tiers && L.tiers.length ? L.tiers : [{pts: 100, reward: ""}]).concat([{}, {}, {}]).slice(0, 4);
   let h = "<h3>🎟️ Carte de fidélité</h3><p class='small muted'>Sur le téléphone de vos clients : rien à installer, rien à imprimer, rien à perdre.</p>";
   h += "<label class='tog'><input type='checkbox' id='lyOn'" + (on ? " checked" : "") + "> Proposer la carte de fidélité</label>";
-  h += "<div class='seg' role='radiogroup' aria-label='Type de carte'><label><input type='radio' name='lyM' value='tampons'" + (md === "tampons" ? " checked" : "") + "> <b>Tampons</b><span class='small muted'>Un tampon par passage. Simple, idéal pour la boulangerie ou le café.</span></label>" +
+  h += "<div class='modes' role='radiogroup' aria-label='Type de carte'><label><input type='radio' name='lyM' value='tampons'" + (md === "tampons" ? " checked" : "") + "> <b>Tampons</b><span class='small muted'>Un tampon par passage. Simple, idéal pour la boulangerie ou le café.</span></label>" +
     "<label><input type='radio' name='lyM' value='points'" + (md === "points" ? " checked" : "") + "> <b>Points</b><span class='small muted'>Des points selon le montant, plusieurs récompenses. Pour les paniers variables.</span></label></div>";
   h += "<div id='lyT'" + (md === "points" ? " hidden" : "") + " style='display:grid;grid-template-columns:96px 1fr;gap:8px'><label class='field'><span>Tampons</span><input id='lyN' type='number' min='3' max='30' value='" + (L.stamps || 10) + "'></label><label class='field'><span>Récompense</span><input id='lyR' maxlength='80' value='" + esc(L.reward || "") + "' placeholder='Un café offert'></label></div>";
   h += "<div id='lyP'" + (md === "points" ? "" : " hidden") + " style='display:flex;flex-direction:column;gap:8px'>" +
     "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Points par euro dépensé</span><input id='lyRate' type='number' min='0.1' max='100' step='0.1' value='" + (L.rate || 1) + "'></label>" +
     "<label class='field'><span>Validité des points</span><select id='lyExp'>" + [[0, "Sans limite"], [6, "6 mois sans passage"], [12, "12 mois sans passage"], [24, "24 mois sans passage"]].map(([v, t]) => "<option value='" + v + "'" + ((L.expiry_months || 0) === v ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label></div>" +
-    "<span class='small muted'>Récompenses (jusqu'à 4)</span>" + tiers.map((t, n) => "<div style='display:grid;grid-template-columns:110px 1fr;gap:8px'><input type='number' min='1' max='100000' data-tp='" + n + "' value='" + (t.pts || "") + "' placeholder='Points' aria-label='Points de la récompense " + (n + 1) + "'><input maxlength='80' data-tr='" + n + "' value='" + esc(t.reward || "") + "' placeholder='" + ["Un café offert", "Une viennoiserie offerte", "10 € de réduction", "Un panier garni"][n] + "' aria-label='Récompense " + (n + 1) + "'></div>").join("") + "</div>";
+    "<span class='small muted'>Récompenses (jusqu'à 4)</span>" + tiers.map((t, n) => "<div class='tierrow'><input type='number' min='1' max='100000' data-tp='" + n + "' value='" + (t.pts || "") + "' placeholder='Points' aria-label='Points de la récompense " + (n + 1) + "'><input maxlength='80' data-tr='" + n + "' value='" + esc(t.reward || "") + "' placeholder='" + ["Un café offert", "Une viennoiserie offerte", "10 € de réduction", "Un panier garni"][n] + "' aria-label='Récompense " + (n + 1) + "'></div>").join("") + "</div>";
   h += "<details" + (ref.on ? " open" : "") + "><summary><b>🤝 Parrainage entre clients</b></summary><p class='small muted'>Chaque client reçoit un lien à envoyer à ses amis. Quand un ami passe pour la première fois en caisse, vous donnez le bonus aux deux. Au plus 10 parrainages par client et par an.</p>" +
     "<label class='tog'><input type='checkbox' id='lyRef'" + (ref.on ? " checked" : "") + "> Proposer le parrainage</label><label class='field' style='max-width:260px'><span id='lyRefL'>Bonus pour chacun (" + (md === "points" ? "points" : "tampons") + ")</span><input id='lyRefB' type='number' min='1' max='1000' value='" + (ref.bonus || (md === "points" ? 20 : 1)) + "'></label></details>";
   h += "<div class='acts'><button class='btn sm' type='button' data-mk='lySave'>Enregistrer</button>" + (on ? "<button class='btn sm ghost' type='button' data-mk='lyPoster'>🖨️ Affiche</button><button class='btn sm ghost' type='button' data-mk='lyLink'>🔗 Lien</button><a class='btn sm ghost' href='comptoir.html'>📱 Mode comptoir</a>" : "") + "</div>";
@@ -695,7 +700,7 @@ function mkPage(S){
   h += "<label class='field'><span>Adresse</span><input id='vtAdr' maxlength='120' value='" + esc(V.adresse || "") + "' placeholder='12 rue du Marché'></label>";
   h += "<div style='display:grid;grid-template-columns:110px 1fr;gap:8px'><label class='field'><span>Code postal</span><input id='vtCp' maxlength='5' inputmode='numeric' value='" + esc(V.cp || "") + "'></label><label class='field'><span>Ville</span><input id='vtVille' maxlength='60' value='" + esc(V.ville || "") + "'></label></div>";
   h += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Site (facultatif)</span><input id='vtSite' maxlength='300' value='" + esc(V.site || "") + "' placeholder='https://…'></label><label class='field'><span>Instagram (facultatif)</span><input id='vtInsta' maxlength='200' value='" + esc(V.instagram || "") + "' placeholder='https://www.instagram.com/…'></label></div>";
-  h += "<div><span class='small muted'>Horaires (ex. « 7h-13h, 15h-19h » ou « Fermé »)</span><div style='display:grid;grid-template-columns:90px 1fr;gap:6px 8px;margin-top:6px;align-items:center'>" + JOURS.map((d, i) => "<span class='small'>" + d + "</span><input data-hr='" + i + "' maxlength='40' value='" + esc(H[i] || "") + "'>").join("") + "</div></div>";
+  h += "<div><span class='small muted'>Horaires (ex. « 7h-13h, 15h-19h » ou « Fermé »)</span><div class='hrs' style='display:grid;grid-template-columns:90px 1fr;gap:6px 8px;margin-top:6px;align-items:center'>" + JOURS.map((d, i) => "<span class='small'>" + d + "</span><input data-hr='" + i + "' maxlength='40' value='" + esc(H[i] || "") + "'>").join("") + "</div></div>";
   h += "<div class='acts'><button class='btn sm' type='button' data-mk='vtSave'>Enregistrer</button>" + (on ? "<a class='btn sm ghost' href='" + esc(url) + "' target='_blank' rel='noopener'>👀 Voir ma page</a><button class='btn sm ghost' type='button' data-mk='vtLink'>🔗 Lien et QR code</button>" : "") + "</div>";
   $("mkPage").innerHTML = h; $("mkPage")._url = url;
 }
