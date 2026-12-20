@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comptoir — Kadolio</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+:root{--brand:#ff5a4e}
+body{min-height:100vh}
+.k{max-width:760px;margin:0 auto;padding:24px 18px 40px}
+.kh{display:flex;align-items:center;gap:10px}
+.kh h1{margin:0;font-size:1.8rem;flex:1}
+.kh .x{border:0;background:none;color:var(--muted);font-size:.85rem;cursor:pointer;text-decoration:underline}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px}
+.tile{border:0;border-radius:24px;background:var(--brand);color:#fff;padding:34px 24px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:8px;min-height:180px;justify-content:flex-end}
+.tile.alt{background:var(--ink)}
+.tile .e{font-size:3rem;line-height:1}
+.tile b{font:800 1.6rem var(--display)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:24px;margin-top:20px;display:flex;flex-direction:column;gap:14px}
+.panel h2{margin:0}
+.big input{font-size:1.25rem;padding:14px}
+.nps{display:grid;grid-template-columns:repeat(11,1fr);gap:6px}
+.nps button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:16px 0;font:800 1.2rem var(--display);cursor:pointer;color:var(--ink)}
+.nps button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.ends{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:-6px}
+.res{text-align:center}
+.res .n{font:800 3rem var(--display);color:var(--brand);line-height:1}
+.qr canvas{width:180px;height:180px;image-rendering:pixelated}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1}
+.staff{background:#f4f0fe;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pin{display:flex;gap:8px;justify-content:center}
+.pin input{width:160px;text-align:center;font-size:1.6rem;letter-spacing:.4em}
+</style>
+</head>
+<body>
+<div class="k" id="app"><p class="muted center"><span class="spin"></span> Chargement…</p></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script src="qr.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtN = n => Number(n).toLocaleString("fr-FR", {maximumFractionDigits: 2});
+const PIN_KEY = "kadolio_comptoir_pin";
+let ORG = null, S = {}, CARD = null, SCORE = null, idle = null;
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("on"), 2800); }
+const pts = () => (S.loyalty || {}).mode === "points";
+const unit = n => pts() ? (n > 1 ? "points" : "point") : (n > 1 ? "tampons" : "tampon");
+// Retour automatique à l'accueil : les informations d'un client ne restent pas à l'écran
+function arm(sec){ clearTimeout(idle); idle = setTimeout(home, (sec || 60) * 1000); }
+document.addEventListener("pointerdown", () => { if(idle) arm(60); });
+
+if(!KAPI.enabled) $("app").innerHTML = "<p class='center muted'>Le mode comptoir fonctionne une fois le site relié au serveur.</p>";
+else {
+  const u = KAPI.user();
+  if(!u || u.anonymous) location.replace("connexion.html?next=comptoir.html");
+  else boot();
+}
+async function boot(){
+  try { ORG = await KAPI.rpc("ensure_org"); } catch(e){ $("app").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
+  S = ORG.settings || {};
+  const col = S.brand && /^#[0-9a-f]{6}$/i.test(S.brand.color || "") ? S.brand.color : null;
+  if(col){ document.documentElement.style.setProperty("--brand", col); document.querySelector("meta[name=theme-color]").content = col; }
+  if(!(S.loyalty || {}).on && !(S.survey || {}).on){
+    $("app").innerHTML = "<div class='panel'><h2>Mode comptoir</h2><p>Activez d'abord la carte de fidélité ou le questionnaire de satisfaction dans votre espace.</p><a class='btn' href='espace.html#fidelite'>Ouvrir mon espace</a></div>";
+    return;
+  }
+  if(!localStorage.getItem(PIN_KEY)) return setup();
+  home();
+  if("wakeLock" in navigator) try { await navigator.wakeLock.request("screen"); } catch(e){}
+}
+function setup(){
+  $("app").innerHTML = "<div class='panel'><h2>Préparer la tablette</h2><p>Cette tablette reste connectée à votre espace. Choisissez un <b>code personnel à 4 chiffres</b> : il sera demandé au personnel pour ajouter des tampons ou des points, remettre une récompense ou quitter le mode comptoir.</p>" +
+    "<div class='pin'><input id='p1' type='password' inputmode='numeric' maxlength='4' placeholder='••••' aria-label='Code personnel'></div><div class='err' id='err'></div><button class='btn block' type='button' id='ok'>Lancer le mode comptoir</button>" +
+    "<p class='small muted' style='margin:0'>Conseil : posez la tablette près de la caisse, en mode plein écran. Le code reste enregistré sur cette tablette seulement.</p></div>";
+  $("ok").onclick = () => {
+    const p = $("p1").value; if(!/^\d{4}$/.test(p)){ $("err").textContent = "Le code fait 4 chiffres."; return; }
+    localStorage.setItem(PIN_KEY, p); if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); home();
+  };
+}
+function askPin(then){
+  $("staffBox").innerHTML = "<div class='pin'><input id='pin' type='password' inputmode='numeric' maxlength='4' placeholder='Code' aria-label='Code du personnel'></div><button class='btn block' type='button' id='pinOk'>Valider</button>";
+  $("pin").focus();
+  $("pinOk").onclick = () => { if($("pin").value === localStorage.getItem(PIN_KEY)) then(); else { toast("Code incorrect."); $("pin").value = ""; } };
+}
+function home(){
+  clearTimeout(idle); idle = null; CARD = null; SCORE = null;
+  const L = S.loyalty || {}, V = S.survey || {};
+  let t = "";
+  if(L.on) t += "<button class='tile' type='button' id='goCard'><span class='e'>🎟️</span><b>Ma carte de fidélité</b><span>" +
+    (L.mode === "points" ? "Cumulez des points à chaque achat" : (L.stamps || 10) + " passages = " + esc(L.reward || "un cadeau")) + "</span></button>";
+  if(V.on) t += "<button class='tile alt' type='button' id='goSurvey'><span class='e'>📝</span><b>Votre avis en 10 secondes</b><span>Aidez-nous à nous améliorer</span></button>";
+  $("app").innerHTML = "<div class='kh'><h1>" + esc(ORG.name || "Bienvenue") + "</h1><button class='x' type='button' id='quit'>Personnel</button></div><div class='tiles'>" + t + "</div><div id='staffBox' style='margin-top:20px'></div>";
+  if($("goCard")) $("goCard").onclick = cardForm;
+  if($("goSurvey")) $("goSurvey").onclick = surveyForm;
+  $("quit").onclick = () => askPin(() => location.href = "espace.html");
+}
+const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function cardForm(){
+  arm(90);
+  $("app").innerHTML = "<div class='panel big'><h2>🎟️ Ma carte de fidélité</h2><p class='muted' style='margin:0'>Saisissez votre e-mail : nous créons votre carte, ou nous retrouvons celle que vous avez déjà.</p>" +
+    "<label class='field'><span>Votre e-mail</span><input id='em' type='email' autocomplete='off' inputmode='email' placeholder='prenom@exemple.fr'></label>" +
+    "<label class='tog' style='font-weight:400'><input type='checkbox' id='opt'> <span>J'accepte de recevoir par e-mail les offres et nouvelles de " + esc(ORG.name || "l'établissement") + ". Désabonnement en un clic.</span></label>" +
+    "<div><span class='small muted'>Votre anniversaire (facultatif)</span><div style='display:flex;gap:8px;margin-top:4px'><select id='ad' aria-label='Jour'><option value=''>Jour</option>" + Array.from({length: 31}, (_, i) => "<option>" + String(i + 1).padStart(2, "0") + "</option>").join("") +
+    "</select><select id='am' aria-label='Mois'><option value=''>Mois</option>" + MOIS.map((m, i) => "<option value='" + String(i + 1).padStart(2, "0") + "'>" + m + "</option>").join("") + "</select></div></div>" +
+    "<div class='err' id='err' role='alert'></div><div class='row'><button class='btn ghost' type='button' id='back'>Retour</button><button class='btn' type='button' id='go'>Valider</button></div></div>";
+  $("em").focus(); $("back").onclick = home;
+  $("go").onclick = async () => {
+    const e = $("em").value.trim().toLowerCase(), an = $("ad").value && $("am").value ? $("am").value + "-" + $("ad").value : null;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ $("err").textContent = "Saisissez une adresse e-mail valide."; return; }
+    $("go").disabled = true;
+    try { CARD = await KAPI.rpc("counter_join", {p_email: e, p_optin: $("opt").checked, p_anniv: an}); showCard(CARD.new ? "Votre carte est créée ✓" : "Bon retour parmi nous !"); }
+    catch(err){ $("err").textContent = err.message; $("go").disabled = false; }
+  };
+}
+function showCard(msg){
+  arm(60);
+  const c = CARD, link = KAPI.site + "fidelite.html?o=" + encodeURIComponent(ORG.code);
+  const next = pts() ? (c.tiers || []).find(t => t.pts > c.stamps) : null;
+  $("app").innerHTML = "<div class='panel'><div class='res'><p style='margin:0 0 6px'><b>" + esc(msg) + "</b></p><div class='n'>" + fmtN(c.stamps) + "</div><p class='muted' style='margin:4px 0 0'>" +
+    (pts() ? "points" + (next ? " · encore " + fmtN(next.pts - c.stamps) + " pour « " + esc(next.reward) + " »" : "") : "/ " + c.goal + " tampons · " + esc(c.reward || "")) + "</p></div>" +
+    "<div class='res qr'><canvas id='qr'></canvas><p class='small muted' style='margin:4px 0 0'>Scannez avec votre téléphone pour garder la carte sur vous (connectez-vous avec le même e-mail).</p></div>" +
+    "<div class='staff' id='staffBox'><button class='btn ghost block' type='button' id='staff'>Réservé au personnel : ajouter ou remettre</button></div>" +
+    "<button class='btn ghost block' type='button' id='done'>Terminer</button></div>";
+  KQR.draw($("qr"), link, {px: 5});
+  $("done").onclick = home;
+  $("staff").onclick = () => askPin(staffPanel);
+}
+function staffPanel(){
+  arm(60);
+  const c = CARD; let h = "";
+  if(pts()){
+    h += "<form id='pf' class='row'><input id='eur' type='number' inputmode='decimal' min='0.01' max='5000' step='0.01' placeholder='Montant de l&#39;achat (€)' style='flex:2'><button class='btn' type='submit'>Ajouter les points</button></form>";
+    (c.tiers || []).forEach((t, i) => { if(c.stamps >= t.pts) h += "<button class='btn mint block' type='button' data-tier='" + i + "'>🎁 Remettre « " + esc(t.reward) + " » (" + fmtN(t.pts) + " pts)</button>"; });
+  } else {
+    h += "<button class='btn block' type='button' id='st'>+1 tampon</button>";
+    if(c.stamps >= c.goal) h += "<button class='btn mint block' type='button' data-tier=''>🎁 Remettre « " + esc(c.reward || "la récompense") + " »</button>";
+  }
+  $("staffBox").innerHTML = h;
+  const after = (r, m) => { CARD = Object.assign({}, CARD, r); if(r.referral_bonus) m += " · Parrainage validé : +" + r.referral_bonus + " pour ce client et son parrain"; toast(m); showCard(m); };
+  if($("pf")) $("pf").onsubmit = async e => { e.preventDefault(); const v = parseFloat(String($("eur").value).replace(",", ".")); if(!(v > 0)) return toast("Indiquez le montant."); try { const r = await KAPI.rpc("loyalty_points", {p_code: c.code, p_euros: v}); after(r, "+" + fmtN(r.added) + " points ✓"); } catch(err){ toast(err.message); } };
+  if($("st")) $("st").onclick = async () => { try { after(await KAPI.rpc("loyalty_stamp", {p_code: c.code}), "Tampon ajouté ✓"); } catch(err){ toast(err.message); } };
+  document.querySelectorAll("[data-tier]").forEach(b => b.onclick = async () => {
+    try { const r = await KAPI.rpc("loyalty_reward", {p_code: c.code, p_tier: b.dataset.tier === "" ? null : +b.dataset.tier}); after(r, "Récompense remise ✓"); } catch(err){ toast(err.message); }
+  });
+}
+function surveyForm(){
+  arm(90); SCORE = null;
+  let b = ""; for(let i = 0; i <= 10; i++) b += "<button type='button' data-s='" + i + "' aria-pressed='false'>" + i + "</button>";
+  $("app").innerHTML = "<div class='panel'><h2>📝 Votre avis en 10 secondes</h2><p style='margin:0;font-weight:600'>Recommanderiez-vous " + esc(ORG.name || "notre établissement") + " à un proche ?</p><div class='nps'>" + b + "</div><div class='ends'><span>0 = pas du tout</span><span>10 = certainement</span></div>" +
+    "<label class='field'><span>" + esc((S.survey || {}).question || "Que pourrions-nous améliorer ?") + " <span class='muted'>(facultatif)</span></span><textarea id='cm' rows='3' maxlength='600'></textarea></label>" +
+    "<div class='err' id='err'></div><div class='row'><button class='btn ghost' type='button' id='back'>Retour</button><button class='btn' type='button' id='go'>Envoyer</button></div><p class='small muted' style='margin:0'>Réponse anonyme : aucun nom ni e-mail n'est demandé.</p></div>";
+  document.querySelectorAll("[data-s]").forEach(x => x.onclick = () => { SCORE = +x.dataset.s; document.querySelectorAll("[data-s]").forEach(y => y.setAttribute("aria-pressed", y === x)); });
+  $("back").onclick = home;
+  $("go").onclick = async () => {
+    if(SCORE === null){ $("err").textContent = "Choisissez une note de 0 à 10."; return; }
+    $("go").disabled = true;
+    try {
+      const r = await KAPI.rpc("survey_submit", {p_org: ORG.code, p_score: SCORE, p_comment: $("cm").value.trim(), p_source: "comptoir"});
+      $("app").innerHTML = "<div class='panel res'><div style='font-size:3rem'>🙏</div><h2>Merci !</h2>" +
+        (r.review_url ? "<p>Vous pouvez aussi partager votre expérience sur Google, depuis votre téléphone :</p><div class='qr'><canvas id='qr'></canvas></div>" : "") + "<button class='btn ghost block' type='button' id='done'>Terminer</button></div>";
+      if(r.review_url) KQR.draw($("qr"), r.review_url, {px: 5});
+      $("done").onclick = home; arm(20);
+    } catch(err){ $("err").textContent = err.message; $("go").disabled = false; }
+  };
+}
+</script>
+</body>
+</html>

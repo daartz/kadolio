@@ -62,7 +62,17 @@ const KAPI = (()=>{
     validite_avant_fin: "La date limite des gains doit être au plus tôt le dernier jour du jeu.",
     horaires_invalides: "Les horaires d'utilisation des gains ne sont pas valables (l'heure de fin doit suivre l'heure de début).",
     jours_invalides: "Choisissez au moins un jour où les gains sont acceptés.",
-    fidelite_complete: "Les cartes de fidélité de cet établissement sont toutes attribuées pour le moment. Revenez bientôt !"
+    fidelite_complete: "Les cartes de fidélité de cet établissement sont toutes attribuées pour le moment. Revenez bientôt !",
+    mode_points: "Cette carte fonctionne en points : indiquez le montant de l'achat.",
+    mode_tampons: "Cette carte fonctionne en tampons.",
+    palier_manquant: "Ajoutez au moins une récompense avec son nombre de points.",
+    palier_inconnu: "Cette récompense n'existe plus. Actualisez la page.",
+    points_insuffisants: "Pas assez de points pour cette récompense.",
+    email_invalide: "Saisissez une adresse e-mail valide.",
+    sondage_inactif: "Ce questionnaire n'est pas disponible pour le moment.",
+    sondage_deja_fait: "Merci, vous avez déjà répondu cette semaine !",
+    note_invalide: "Choisissez une note de 0 à 10.",
+    vitrine_inactive: "Cette page n'est pas encore publiée."
   };
   function fail(code, detail){ const e = new Error(MSG[code] || detail || "Une erreur est survenue. Réessayez."); e.code = code; return e; }
 

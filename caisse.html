@@ -24,6 +24,9 @@
 .stamps i.on{background:var(--coral);border:2px solid var(--coral);color:#fff}
 .res.fid{background:#f4f0fe;border:2px solid var(--plum)}
 .res .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tier{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #ddd3f5;padding:8px 0;text-align:left}
+.amount{display:flex;gap:8px;max-width:320px;margin:10px auto 0}
+.amount input{text-align:center;font-weight:700;font-size:1.2rem}
 .tip{background:#f4f0fe;border-radius:14px;padding:14px 16px;font-size:.9rem;margin-top:18px}
 </style>
 </head>
@@ -79,11 +82,23 @@ async function check(c){
   try { $("out").innerHTML = view(await KAPI.rpc("voucher_check", {p_code: c})); }
   catch(e){ $("out").innerHTML = e.code === "code_inconnu" ? "<div class='res inconnu'><div class='e'>❌</div><p class='lot'>Code inconnu</p><p>Ce code n'existe pas ou appartient à un autre établissement.</p></div>" : ""; if(e.code !== "code_inconnu") $("err").textContent = e.message; }
 }
+const fmtN = n => Number(n).toLocaleString("fr-FR", {maximumFractionDigits: 2});
+function pointsView(c, msg){
+  const tiers = c.tiers || [];
+  return "<div class='res fid'><div class='e'>🎟️</div><p class='lot'>" + fmtN(c.stamps) + " points</p>" + (msg ? "<p><b>" + esc(msg) + "</b></p>" : "") +
+    "<p class='small muted'>Carte " + esc(c.code) + " · 1 € = " + fmtN(c.rate || 1) + " point" + ((c.rate || 1) > 1 ? "s" : "") + (c.rewards ? " · " + c.rewards + " récompense" + (c.rewards > 1 ? "s" : "") + " déjà remise" + (c.rewards > 1 ? "s" : "") : "") + "</p>" +
+    (c.referral_pending ? "<p class='small'>🤝 Client parrainé : son premier achat validera le cadeau de parrainage.</p>" : "") +
+    "<form class='amount' data-pts='" + esc(c.code) + "'><input id='eur' type='number' inputmode='decimal' min='0.01' max='5000' step='0.01' placeholder='Montant €' aria-label='Montant de l&#39;achat en euros'><button class='btn' type='submit'>Ajouter</button></form>" +
+    (tiers.length ? "<div style='margin-top:12px'>" + tiers.map((t, i) => "<div class='tier'><span><b>" + esc(t.reward) + "</b><br><span class='small muted'>" + fmtN(t.pts) + " points</span></span>" +
+      (c.stamps >= t.pts ? "<button class='btn sm mint' type='button' data-fid='reward' data-tier='" + i + "' data-code='" + esc(c.code) + "'>🎁 Remettre</button>" : "<span class='small muted'>encore " + fmtN(t.pts - c.stamps) + "</span>") + "</div>").join("") + "</div>" : "") + "</div>";
+}
 function cardView(c, msg){
   if(c.active === false) return "<div class='res inconnu'><div class='e'>🎟️</div><p class='lot'>Carte de fidélité désactivée</p><p>Réactivez-la dans votre espace pour ajouter des tampons.</p></div>";
+  if(c.mode === "points") return pointsView(c, msg);
   const goal = c.goal || 10, full = c.stamps >= goal;
   let dots = ""; for(let i = 0; i < Math.max(goal, Math.min(c.stamps, 40)); i++) dots += "<i class='" + (i < c.stamps ? "on" : "") + "'>" + (i < c.stamps ? "✓" : i + 1) + "</i>";
   return "<div class='res fid'><div class='e'>🎟️</div><p class='lot'>" + c.stamps + " / " + goal + " tampons</p>" + (msg ? "<p><b>" + esc(msg) + "</b></p>" : "") +
+    (c.referral_pending ? "<p class='small'>🤝 Client parrainé : ce passage validera le cadeau de parrainage.</p>" : "") +
     "<div class='stamps'>" + dots + "</div><p class='small muted'>Carte " + esc(c.code) + (c.rewards ? " · " + c.rewards + " récompense" + (c.rewards > 1 ? "s" : "") + " déjà remise" + (c.rewards > 1 ? "s" : "") : "") + "</p>" +
     (full ? "<p>🎉 Carte complète : <b>" + esc(c.reward || "la récompense") + "</b></p>" : "") +
     "<div class='row'><button class='btn block' type='button' data-fid='stamp' data-code='" + esc(c.code) + "'>+1 tampon</button>" +
@@ -91,7 +106,7 @@ function cardView(c, msg){
 }
 async function checkCard(c){
   $("err").textContent = ""; $("out").innerHTML = "<p class='center muted' style='margin-top:16px'><span class='spin'></span> Vérification…</p>";
-  try { $("out").innerHTML = cardView(await KAPI.rpc("loyalty_check", {p_code: c})); }
+  try { $("out").innerHTML = cardView(await KAPI.rpc("loyalty_check", {p_code: c})); if($("eur")) $("eur").focus(); }
   catch(e){
     if(e.code === "code_inconnu") return check(c); // au cas où un code de gain commencerait aussi par FID-
     $("out").innerHTML = ""; $("err").textContent = e.message;
@@ -102,10 +117,24 @@ document.addEventListener("click", async e=>{
   const b = e.target.closest("[data-fid]"); if(!b) return;
   const act = b.dataset.fid; b.disabled = true; $("err").textContent = "";
   try {
-    const c = await KAPI.rpc(act === "stamp" ? "loyalty_stamp" : "loyalty_reward", {p_code: b.dataset.code});
-    $("out").innerHTML = cardView(c, act === "stamp" ? "Tampon ajouté ✓" : "Récompense remise ✓");
+    const c = act === "stamp" ? await KAPI.rpc("loyalty_stamp", {p_code: b.dataset.code})
+      : await KAPI.rpc("loyalty_reward", {p_code: b.dataset.code, p_tier: b.dataset.tier ? +b.dataset.tier : null});
+    const m = act === "stamp" ? "Tampon ajouté ✓" + bonusMsg(c) : "Récompense remise ✓" + (c.given ? " : " + c.given : "");
+    $("out").innerHTML = cardView(c, m);
     if(navigator.vibrate) navigator.vibrate(80); toast(act === "stamp" ? "Tampon ajouté ✓" : "Récompense remise ✓");
   } catch(err){ $("err").textContent = err.message; b.disabled = false; }
+});
+const bonusMsg = c => c.referral_bonus ? " · Parrainage validé : +" + c.referral_bonus + " pour ce client et pour son parrain 🤝" : "";
+document.addEventListener("submit", async e=>{
+  const f = e.target.closest("[data-pts]"); if(!f) return;
+  e.preventDefault(); const v = parseFloat(String($("eur").value).replace(",", "."));
+  if(!(v > 0)) { $("err").textContent = "Indiquez le montant de l'achat."; return; }
+  const btn = f.querySelector("button"); btn.disabled = true; $("err").textContent = "";
+  try {
+    const c = await KAPI.rpc("loyalty_points", {p_code: f.dataset.pts, p_euros: v});
+    $("out").innerHTML = cardView(c, "+" + fmtN(c.added) + " points ✓" + bonusMsg(c));
+    if(navigator.vibrate) navigator.vibrate(80); toast("+" + fmtN(c.added) + " points ✓");
+  } catch(err){ $("err").textContent = err.message; btn.disabled = false; }
 });
 document.addEventListener("click", async e=>{
   const b = e.target.closest("#redeem"); if(!b) return;

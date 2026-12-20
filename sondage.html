@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votre avis</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+:root{--brand:#ff5a4e}
+.scard{border-radius:22px;overflow:hidden;background:var(--paper);border:1px solid var(--line);box-shadow:0 10px 30px rgba(31,27,46,.08)}
+.scard .top{background:var(--brand);color:#fff;padding:20px 22px}
+.scard .top small{opacity:.85;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.72rem}
+.scard .top h1{color:#fff;margin:4px 0 0;font-size:1.6rem}
+.scard .in{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.q{font-weight:600;margin:0}
+.nps{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.nps button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:10px 0;font:700 1rem var(--body,inherit);cursor:pointer;color:var(--ink)}
+.nps button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.ends{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:-8px}
+textarea{width:100%;box-sizing:border-box}
+.thanks{text-align:center}
+.thanks .e{font-size:3rem}
+@media (max-width:420px){.nps{grid-template-columns:repeat(6,1fr)}.ends{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="narrow" style="padding-top:18px">
+    <div class="scard">
+      <div class="top"><small>Votre avis</small><h1 id="org">…</h1></div>
+      <div class="in" id="box"><p class="muted center"><span class="spin"></span> Chargement…</p></div>
+    </div>
+    <p class="small muted center" style="margin-top:16px">Réponse anonyme pour l'établissement, sans e-mail demandé · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const QS = new URLSearchParams(location.search);
+const ORG_CODE = (QS.get("o") || "").trim().toLowerCase(), SRC = QS.get("src") === "email" ? "email" : "lien";
+let G = null, SCORE = null;
+function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("on"), 2600); }
+function fatal(e, t, m){ $("org").textContent = t; $("box").innerHTML = "<div class='center'><div style='font-size:2.6rem'>" + e + "</div><p class='muted'>" + esc(m) + "</p></div>"; }
+const unit = n => G.mode === "points" ? (n > 1 ? "points" : "point") : (n > 1 ? "tampons" : "tampon");
+
+async function boot(){
+  if(!KAPI.enabled) return fatal("🧪", "Démonstration", "Le questionnaire fonctionne une fois le site relié au serveur.");
+  if(!ORG_CODE) return fatal("🔍", "Questionnaire introuvable", "Le lien est incomplet. Scannez à nouveau le QR code.");
+  try { G = await KAPI.rpc("get_survey", {p_org: ORG_CODE}); }
+  catch(e){ return e.code === "sondage_inactif" ? fatal("📝", "Questionnaire fermé", "Cet établissement ne recueille pas d'avis pour le moment.") : fatal("📡", "Oups", e.message); }
+  const col = G.brand && /^#[0-9a-f]{6}$/i.test(G.brand.color || "") ? G.brand.color : null;
+  if(col){ document.documentElement.style.setProperty("--brand", col); document.querySelector("meta[name=theme-color]").content = col; }
+  $("org").textContent = G.name || "Votre avis";
+  document.title = "Votre avis — " + (G.name || "");
+  if(G.done) return thanks({}, true);
+  form();
+}
+function form(){
+  let b = "";
+  for(let i = 0; i <= 10; i++) b += "<button type='button' data-s='" + i + "' aria-pressed='false' aria-label='Note " + i + " sur 10'>" + i + "</button>";
+  $("box").innerHTML = "<p class='q'>Recommanderiez-vous " + esc(G.name || "cet établissement") + " à un proche ?</p><div class='nps' role='group' aria-label='Note de 0 à 10'>" + b + "</div>" +
+    "<div class='ends'><span>0 = pas du tout</span><span>10 = certainement</span></div>" +
+    "<label class='field'><span>" + esc(G.question || "Que pourrions-nous améliorer ?") + " <span class='muted'>(facultatif)</span></span><textarea id='cm' rows='3' maxlength='600' placeholder='Votre réponse'></textarea></label>" +
+    (G.bonus > 0 ? "<p class='small muted' style='margin:0'>🎟️ Si vous avez une carte de fidélité " + esc(G.name || "") + " sur ce téléphone, votre réponse vous rapporte " + G.bonus + " " + unit(G.bonus) + " (une fois par mois), quelle que soit votre note.</p>" : "") +
+    "<div class='err' id='err' role='alert'></div><button class='btn block' type='button' id='go'>Envoyer</button>";
+  document.querySelectorAll("[data-s]").forEach(x => x.onclick = () => {
+    SCORE = +x.dataset.s; document.querySelectorAll("[data-s]").forEach(y => y.setAttribute("aria-pressed", y === x));
+  });
+  $("go").onclick = send;
+}
+async function send(){
+  if(SCORE === null){ $("err").textContent = "Choisissez une note de 0 à 10."; return; }
+  $("go").disabled = true; $("err").textContent = "";
+  try {
+    if(!KAPI.user()) await KAPI.anonymous();
+    thanks(await KAPI.rpc("survey_submit", {p_org: ORG_CODE, p_score: SCORE, p_comment: $("cm").value.trim(), p_source: SRC}));
+  } catch(e){
+    if(e.code === "sondage_deja_fait") return thanks({}, true);
+    $("err").textContent = e.message; $("go").disabled = false;
+  }
+}
+// Même message et même lien vers Google pour tous, quelle que soit la note
+function thanks(r, already){
+  $("box").innerHTML = "<div class='thanks'><div class='e'>🙏</div><h2 style='margin:4px 0'>Merci !</h2><p class='muted' style='margin:0'>" +
+    (already ? "Vous avez déjà répondu cette semaine. Merci pour votre aide !" : "Votre réponse a bien été transmise à " + esc(G.name || "l'établissement") + ".") + "</p></div>" +
+    (r.bonus ? "<div class='note' style='margin:0;text-align:center'>🎟️ +" + r.bonus + " " + unit(r.bonus) + " ajoutés à votre carte de fidélité.</div>" : "") +
+    (r.review_url ? "<p class='center' style='margin:0'>Vous avez une minute ? Vous pouvez aussi partager votre expérience sur Google.</p><a class='btn ghost block' href='" + esc(r.review_url) + "' target='_blank' rel='noopener'>Laisser un avis sur Google</a>" : "");
+}
+boot();
+</script>
+</body>
+</html>

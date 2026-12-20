@@ -68,6 +68,19 @@ details ul{margin:8px 0 0;padding-left:18px}
 .nudge{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff7e8;border:1px solid #ffe0a8;border-radius:14px;padding:12px 16px;margin-top:10px}
 .nudge.info{background:#f4f0fe;border-color:#e2d9fb}
 .lock{background:#faf6f0;border-radius:12px;padding:12px 14px;font-size:.9rem}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.seg label:has(input:checked){border-color:var(--coral);background:#fff6f4}
+.seg input{accent-color:var(--coral)}
+.chk{display:flex;flex-direction:column;gap:6px}
+.chk label{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;cursor:pointer}
+.chk input{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:var(--mint)}
+.chk small{display:block;color:var(--muted)}
+.dist{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;align-items:end;height:70px}
+.dist i{display:block;border-radius:4px 4px 0 0;min-height:2px}
+.dist-l{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;text-align:center;font-size:.7rem;color:var(--muted)}
+.theme{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;padding:6px 0;border-bottom:1px solid var(--line)}
+.cmt{font-size:.9rem;padding:8px 0;border-bottom:1px solid var(--line)}
 .goal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
 .goal-grid button{border:2px solid var(--line);background:#fff;border-radius:16px;padding:18px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;font:inherit}
 .goal-grid button:hover{border-color:var(--coral)}
@@ -105,6 +118,7 @@ details ul{margin:8px 0 0;padding-left:18px}
     <button type="button" role="tab" data-tab="jeux">🎁 Jeux</button>
     <button type="button" role="tab" data-tab="fidelite">🎟️ Fidélité</button>
     <button type="button" role="tab" data-tab="avis">⭐ Avis Google</button>
+    <button type="button" role="tab" data-tab="page">🏪 Ma page</button>
     <button type="button" role="tab" data-tab="clients">👥 Clients et relances</button>
     <button type="button" role="tab" data-tab="formule">💳 Formule</button>
     <button type="button" role="tab" data-tab="parrainage">🤝 Parrainage</button>
@@ -115,7 +129,8 @@ details ul{margin:8px 0 0;padding-left:18px}
     <div id="list"><p class="muted"><span class="spin"></span> Chargement…</p></div>
   </section>
   <section class="tab" id="t-fidelite" role="tabpanel" hidden><div class="card wide" id="mkFid"></div></section>
-  <section class="tab" id="t-avis" role="tabpanel" hidden><div class="card wide" id="mkAvis"></div></section>
+  <section class="tab" id="t-avis" role="tabpanel" hidden><div style="display:flex;flex-direction:column;gap:16px"><div class="card wide" id="mkAvis"></div><div class="card wide" id="mkSurvey"></div></div></section>
+  <section class="tab" id="t-page" role="tabpanel" hidden><div style="display:flex;flex-direction:column;gap:16px"><div class="card wide" id="mkPage"></div><div class="card wide" id="mkGbp"></div></div></section>
   <section class="tab" id="t-clients" role="tabpanel" hidden>
     <div class="cols"><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="card" id="mkMail"></div><div class="card" id="mkScen"><h3>⚡ Messages automatiques</h3><p class="muted"><span class="spin"></span> Chargement…</p></div></div><div class="card" id="custBox"><h3>👥 Fichier clients</h3><p class="muted"><span class="spin"></span> Chargement…</p></div></div>
   </section>
@@ -160,11 +175,12 @@ async function boot(){
   plan(); route(); await Promise.all([load(), mkt()]); home();
 }
 function route(){
-  const t = (location.hash || "#accueil").slice(1), ok = ["accueil","jeux","fidelite","avis","clients","formule","parrainage"].includes(t) ? t : "accueil";
+  const t = (location.hash || "#accueil").slice(1), ok = ["accueil","jeux","fidelite","avis","page","clients","formule","parrainage"].includes(t) ? t : "accueil";
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === ok));
   document.querySelectorAll(".tab").forEach(x => x.hidden = x.id !== "t-" + ok);
   if(ok === "clients" && MK && !CUST) customers();
   if(ok === "parrainage" && !REF) parrainage();
+  if(ok === "avis" && MK && !SV) surveyResults();
   scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
@@ -249,7 +265,8 @@ async function mkt(){
   catch(e){ $("mkMail").innerHTML = $("home").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
   if(MK.rights) ORG.rights = MK.rights;
   const S = ORG.settings || {};
-  mkMail(S); mkAvis(S); mkFid(S); scenarios();
+  mkMail(S); mkAvis(S); mkFid(S); mkSurvey(S); mkPage(S); mkGbp(S); scenarios();
+  if(!$("t-avis").hidden) surveyResults();
   if(!$("t-clients").hidden) customers();
 }
 const SEG = {
@@ -266,7 +283,8 @@ const SCEN = {
   anniversaire: ["🎂", "Anniversaire", "Le jour de son anniversaire, s'il l'a indiqué"],
   manque: ["💌", "Vous nous manquez", "Après 45 jours sans venir, au plus une fois tous les 4 mois"],
   presque: ["🎟️", "Carte presque complète", "3 jours après l'avant-dernier tampon"],
-  recompense: ["🎁", "Récompense disponible", "Quand la carte de fidélité est complète"]
+  recompense: ["🎁", "Récompense disponible", "Quand la carte de fidélité est complète"],
+  sondage: ["📝", "Votre avis sur votre visite", "3 h à 3 jours après un passage, au plus une fois tous les 3 mois (questionnaire activé)"]
 };
 const euros = n => Number(n || 0).toLocaleString("fr-FR", {maximumFractionDigits: 0}) + " €";
 const lockBox = (txt, plan) => "<div class='lock'>🔒 " + txt + " <button class='linkbtn' type='button' data-go='formule'>Voir la formule " + esc(PLANS[plan][0]) + "</button></div>";
@@ -373,6 +391,7 @@ document.addEventListener("click", e => {
     "<label class='field'><span>Objet</span><input id='sS' maxlength='120' value='" + esc(s.subject || s.default_subject) + "'></label>" +
     "<label class='field'><span>Message</span><textarea id='sB' rows='6' maxlength='2000'>" + esc(s.body || s.default_body) + "</textarea></label>" +
     (k === "presque" || k === "recompense" ? "<p class='small muted'>Un bouton « Voir ma carte » est ajouté automatiquement.</p>" :
+     k === "sondage" ? "<p class='small muted'>Un bouton « Répondre en 10 secondes » vers votre questionnaire est ajouté automatiquement.</p>" :
       "<div style='display:grid;grid-template-columns:1fr 1.6fr;gap:8px'><label class='field'><span>Bouton (facultatif)</span><input id='sL' maxlength='40' value='" + esc(s.cta_label || "") + "' placeholder='Ex. Jouer'></label><label class='field'><span>Lien du bouton</span><input id='sU' value='" + esc(s.cta_url || "") + "' placeholder='https://…'></label></div>") +
     "<p class='small muted'>Idée : ajoutez une attention (« un café offert sur présentation de cet e-mail ») pour donner une vraie raison de revenir.</p>" +
     "<p class='err' id='sE'></p><div class='acts'><button class='btn' type='button' id='sGo'>Enregistrer</button><button class='btn ghost' type='button' id='sReset'>Revenir au texte proposé</button></div>");
@@ -560,16 +579,29 @@ function mkAvis(S){
   };
 }
 function mkFid(S){
-  const L = S.loyalty || {}, on = !!L.on, url = KAPI.site + "fidelite.html?o=" + encodeURIComponent(MK.code);
-  let h = "<h3>🎟️ Carte de fidélité</h3><p class='small muted'>Une carte à tampons sur le téléphone de vos clients : rien à installer, rien à imprimer, rien à perdre.</p>";
+  const L = S.loyalty || {}, on = !!L.on, url = KAPI.site + "fidelite.html?o=" + encodeURIComponent(MK.code), md = L.mode === "points" ? "points" : "tampons";
+  const ref = L.referral || {}, tiers = (L.tiers && L.tiers.length ? L.tiers : [{pts: 100, reward: ""}]).concat([{}, {}, {}]).slice(0, 4);
+  let h = "<h3>🎟️ Carte de fidélité</h3><p class='small muted'>Sur le téléphone de vos clients : rien à installer, rien à imprimer, rien à perdre.</p>";
   h += "<label class='tog'><input type='checkbox' id='lyOn'" + (on ? " checked" : "") + "> Proposer la carte de fidélité</label>";
-  h += "<div style='display:grid;grid-template-columns:96px 1fr;gap:8px'><label class='field'><span>Tampons</span><input id='lyN' type='number' min='3' max='30' value='" + (L.stamps || 10) + "'></label><label class='field'><span>Récompense</span><input id='lyR' maxlength='80' value='" + esc(L.reward || "") + "' placeholder='Un café offert'></label></div>";
-  h += "<div class='acts'><button class='btn sm' type='button' data-mk='lySave'>Enregistrer</button>" + (on ? "<button class='btn sm ghost' type='button' data-mk='lyPoster'>🖨️ Affiche</button><button class='btn sm ghost' type='button' data-mk='lyLink'>🔗 Lien</button>" : "") + "</div>";
+  h += "<div class='seg' role='radiogroup' aria-label='Type de carte'><label><input type='radio' name='lyM' value='tampons'" + (md === "tampons" ? " checked" : "") + "> <b>Tampons</b><span class='small muted'>Un tampon par passage. Simple, idéal pour la boulangerie ou le café.</span></label>" +
+    "<label><input type='radio' name='lyM' value='points'" + (md === "points" ? " checked" : "") + "> <b>Points</b><span class='small muted'>Des points selon le montant, plusieurs récompenses. Pour les paniers variables.</span></label></div>";
+  h += "<div id='lyT'" + (md === "points" ? " hidden" : "") + " style='display:grid;grid-template-columns:96px 1fr;gap:8px'><label class='field'><span>Tampons</span><input id='lyN' type='number' min='3' max='30' value='" + (L.stamps || 10) + "'></label><label class='field'><span>Récompense</span><input id='lyR' maxlength='80' value='" + esc(L.reward || "") + "' placeholder='Un café offert'></label></div>";
+  h += "<div id='lyP'" + (md === "points" ? "" : " hidden") + " style='display:flex;flex-direction:column;gap:8px'>" +
+    "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Points par euro dépensé</span><input id='lyRate' type='number' min='0.1' max='100' step='0.1' value='" + (L.rate || 1) + "'></label>" +
+    "<label class='field'><span>Validité des points</span><select id='lyExp'>" + [[0, "Sans limite"], [6, "6 mois sans passage"], [12, "12 mois sans passage"], [24, "24 mois sans passage"]].map(([v, t]) => "<option value='" + v + "'" + ((L.expiry_months || 0) === v ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label></div>" +
+    "<span class='small muted'>Récompenses (jusqu'à 4)</span>" + tiers.map((t, n) => "<div style='display:grid;grid-template-columns:110px 1fr;gap:8px'><input type='number' min='1' max='100000' data-tp='" + n + "' value='" + (t.pts || "") + "' placeholder='Points' aria-label='Points de la récompense " + (n + 1) + "'><input maxlength='80' data-tr='" + n + "' value='" + esc(t.reward || "") + "' placeholder='" + ["Un café offert", "Une viennoiserie offerte", "10 € de réduction", "Un panier garni"][n] + "' aria-label='Récompense " + (n + 1) + "'></div>").join("") + "</div>";
+  h += "<details" + (ref.on ? " open" : "") + "><summary><b>🤝 Parrainage entre clients</b></summary><p class='small muted'>Chaque client reçoit un lien à envoyer à ses amis. Quand un ami passe pour la première fois en caisse, vous donnez le bonus aux deux. Au plus 10 parrainages par client et par an.</p>" +
+    "<label class='tog'><input type='checkbox' id='lyRef'" + (ref.on ? " checked" : "") + "> Proposer le parrainage</label><label class='field' style='max-width:260px'><span id='lyRefL'>Bonus pour chacun (" + (md === "points" ? "points" : "tampons") + ")</span><input id='lyRefB' type='number' min='1' max='1000' value='" + (ref.bonus || (md === "points" ? 20 : 1)) + "'></label></details>";
+  h += "<div class='acts'><button class='btn sm' type='button' data-mk='lySave'>Enregistrer</button>" + (on ? "<button class='btn sm ghost' type='button' data-mk='lyPoster'>🖨️ Affiche</button><button class='btn sm ghost' type='button' data-mk='lyLink'>🔗 Lien</button><a class='btn sm ghost' href='comptoir.html'>📱 Mode comptoir</a>" : "") + "</div>";
   if(on && R().fidelite_max) h += "<div class='lock'>Formule Découverte : <b>" + MK.loyalty.cards + " / " + R().fidelite_max + "</b> cartes. <div class='meter' style='margin:8px 0'><i style='width:" + Math.min(100, MK.loyalty.cards / R().fidelite_max * 100) + "%'></i></div>Au-delà, passez à la formule Fidélité (19 €/mois) : cartes illimitées et invitations aux avis par e-mail. <button class='linkbtn' type='button' data-go='formule'>Voir</button></div>";
-  if(on) h += "<div class='kpis k3'><div><b>" + MK.loyalty.cards + "</b><small>cartes</small></div><div><b>" + MK.loyalty.stamps + "</b><small>tampons</small></div><div><b>" + MK.loyalty.rewards + "</b><small>récompenses</small></div></div>" +
-    "<p class='small muted'>En caisse : ouvrez <a href='caisse.html'>📷 Caisse</a>, scannez la carte du client, puis « +1 tampon ».</p>";
+  if(on) h += "<div class='kpis'><div><b>" + MK.loyalty.cards + "</b><small>cartes</small></div><div><b>" + MK.loyalty.stamps + "</b><small>passages</small></div><div><b>" + MK.loyalty.rewards + "</b><small>récompenses</small></div><div><b>" + (MK.loyalty.referrals || 0) + "</b><small>parrainages</small></div></div>" +
+    "<p class='small muted'>En caisse : ouvrez <a href='caisse.html'>📷 Caisse</a>, scannez la carte du client, puis " + (md === "points" ? "saisissez le montant de l'achat" : "« +1 tampon »") + ". Sans téléphone, le client peut s'inscrire sur une tablette posée au comptoir : <a href='comptoir.html'>mode comptoir</a>.</p>";
   $("mkFid").innerHTML = h;
   $("mkFid")._url = url;
+  document.querySelectorAll("[name=lyM]").forEach(r => r.onchange = () => {
+    const p = document.querySelector("[name=lyM]:checked").value === "points";
+    $("lyT").hidden = p; $("lyP").hidden = !p; $("lyRefL").textContent = "Bonus pour chacun (" + (p ? "points" : "tampons") + ")";
+  });
 }
 document.addEventListener("click", async e=>{
   const g = e.target.closest("[data-go]"); if(g){ closeModal(); goTab(g.dataset.go); return; }
@@ -592,11 +624,17 @@ document.addEventListener("click", async e=>{
   }
   if(k === "rvPoster") printPoster("⭐", "Votre avis compte", "Scannez pour donner votre avis sur Google", S.review_url, "Merci de votre visite !");
   if(k === "lySave"){
-    const v = {on: $("lyOn").checked, stamps: Math.min(30, Math.max(3, parseInt($("lyN").value, 10) || 10)), reward: $("lyR").value.trim()};
-    if(v.on && !v.reward){ toast("Indiquez la récompense, par exemple « Un café offert »."); return; }
+    const md = document.querySelector("[name=lyM]:checked").value, L0 = S.loyalty || {};
+    const v = {on: $("lyOn").checked, mode: md, stamps: Math.min(30, Math.max(3, parseInt($("lyN").value, 10) || 10)), reward: $("lyR").value.trim(),
+      rate: Math.min(100, Math.max(0.1, parseFloat($("lyRate").value) || 1)), expiry_months: +$("lyExp").value,
+      tiers: [0, 1, 2, 3].map(n => ({pts: parseInt(document.querySelector("[data-tp='" + n + "']").value, 10), reward: document.querySelector("[data-tr='" + n + "']").value.trim()})).filter(t => t.pts > 0 && t.reward),
+      referral: {on: $("lyRef").checked, bonus: Math.min(1000, Math.max(1, parseInt($("lyRefB").value, 10) || 1))}};
+    if(v.on && md === "tampons" && !v.reward){ toast("Indiquez la récompense, par exemple « Un café offert »."); return; }
+    if(v.on && md === "points" && !v.tiers.length){ toast("Indiquez au moins une récompense et son nombre de points."); return; }
+    if(MK.loyalty.cards && (L0.mode || "tampons") !== md && !confirm("Vos clients ont déjà des cartes. Leurs soldes sont conservés tels quels : " + (md === "points" ? "1 tampon devient 1 point" : "1 point devient 1 tampon") + ". Changer quand même ?")) return;
     if(await saveSettings({loyalty: v}, v.on ? "Carte de fidélité activée ✓" : "Carte de fidélité désactivée")){ await mkt(); home(); }
   }
-  if(k === "lyPoster"){ const L = S.loyalty || {}; printPoster("🎟️", "Votre carte de fidélité", L.stamps + " passages = " + (L.reward || "un cadeau"), $("mkFid")._url, "Scannez pour obtenir votre carte · gratuit"); }
+  if(k === "lyPoster"){ const L = S.loyalty || {}, t0 = (L.tiers || [])[0]; printPoster("🎟️", "Votre carte de fidélité", L.mode === "points" && t0 ? "1 € = " + (L.rate || 1) + " point · " + t0.reward + " dès " + t0.pts + " points" : L.stamps + " passages = " + (L.reward || "un cadeau"), $("mkFid")._url, "Scannez pour obtenir votre carte · gratuit"); }
   if(k === "lyLink"){
     const url = $("mkFid")._url;
     modal("<h2>Carte de fidélité</h2><p class='muted'>Vos clients ouvrent ce lien (ou scannent le QR code) pour obtenir leur carte.</p><canvas class='qr' id='qrc'></canvas><div class='copy'><input id='lnk' readonly value='" + esc(url) + "'><button class='btn sm' type='button' id='cp'>Copier</button></div>");
@@ -604,6 +642,131 @@ document.addEventListener("click", async e=>{
     $("cp").onclick = async ()=>{ try { await navigator.clipboard.writeText(url); toast("Lien copié ✓"); } catch(err){ $("lnk").select(); document.execCommand("copy"); toast("Lien copié ✓"); } };
   }
 });
+/* ---------- Sondage de satisfaction ---------- */
+let SV = null;
+function mkSurvey(S){
+  const V = S.survey || {}, on = !!V.on, url = KAPI.site + "sondage.html?o=" + encodeURIComponent(MK.code), fid = (S.loyalty || {}).on;
+  let h = "<h3>📝 Questionnaire de satisfaction</h3><p class='small muted'>Deux questions, 10 secondes : une note de 0 à 10 et une question ouverte. Vous savez ce qui plaît et ce qui coince, avant que cela finisse dans un avis Google. Les réponses sont anonymes.</p>";
+  h += "<label class='tog'><input type='checkbox' id='svOn'" + (on ? " checked" : "") + "> Proposer le questionnaire</label>";
+  h += "<label class='field'><span>Question ouverte</span><input id='svQ' maxlength='160' value='" + esc(V.question || "") + "' placeholder='Que pourrions-nous améliorer ?'></label>";
+  if(fid) h += "<label class='field' style='max-width:320px'><span>Bonus sur la carte de fidélité (" + ((S.loyalty || {}).mode === "points" ? "points" : "tampons") + ", 0 = aucun)</span><input id='svB' type='number' min='0' max='1000' value='" + (V.bonus || 0) + "'></label><p class='small muted' style='margin:0'>Le bonus remercie la réponse au questionnaire, quelle que soit la note, au plus une fois par mois. Il n'est jamais lié à un avis Google.</p>";
+  h += "<div class='acts'><button class='btn sm' type='button' data-mk='svSave'>Enregistrer</button>" + (on ? "<button class='btn sm ghost' type='button' data-mk='svLink'>🔗 Lien et QR code</button><button class='btn sm ghost' type='button' data-mk='svPoster'>🖨️ Affiche</button><a class='btn sm ghost' href='comptoir.html'>📱 Mode comptoir</a>" : "") + "</div>";
+  if(on) h += "<p class='small muted' style='margin:0'>Envoi automatique après un passage : onglet <button class='linkbtn small' type='button' data-go='clients'>Clients et relances</button>, message « Votre avis sur votre visite ». Après sa réponse, chaque client voit le même lien vers vos avis Google, quelle que soit sa note.</p><div id='svRes'><p class='muted small'><span class='spin'></span> Chargement des réponses…</p></div>";
+  $("mkSurvey").innerHTML = h; $("mkSurvey")._url = url;
+}
+const THEMES = [
+  ["😊", "Accueil et service", /accueil|aimable|souri|gentil|sympa|serveu|vendeu|personnel|equipe|service|poli|desagreable|chaleureu/],
+  ["⏳", "Attente", /attente|attendre|attendu|trop long|lent|rapide|queue|file/],
+  ["💶", "Prix", /prix|cher|tarif|euro|€|abordable|rapport qualite/],
+  ["🥐", "Qualité des produits", /bon|delicieu|gout|frais|qualite|savoureu|excellent|cuisson|produit/],
+  ["🧺", "Choix", /choix|variete|rupture|plus de|gamme|carte|vegan|vegetarien|sans gluten/],
+  ["🧽", "Propreté", /propre|sale|hygiene/],
+  ["🛋️", "Lieu et ambiance", /ambiance|cadre|deco|musique|bruit|place|terrasse|chaleur|froid|lumiere/],
+  ["🕒", "Horaires", /horaire|ouvert|ferme|ouverture|dimanche|midi|soir/]
+];
+const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+async function surveyResults(){
+  if(!$("svRes")) return;
+  try { SV = await KAPI.rpc("survey_results"); } catch(e){ $("svRes").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
+  if(!SV.total){ $("svRes").innerHTML = "<p class='small muted'>Aucune réponse pour l'instant. Affichez le QR code en caisse ou activez l'envoi automatique.</p>"; return; }
+  const max = Math.max(...SV.dist, 1), col = i => i <= 6 ? "var(--coral)" : i <= 8 ? "var(--sun)" : "var(--mint)";
+  let h = "<div class='kpis'><div><b>" + (SV.nps > 0 ? "+" : "") + SV.nps + "</b><small>score de recommandation</small></div><div><b>" + String(SV.avg).replace(".", ",") + "</b><small>note moyenne / 10</small></div><div><b>" + SV.total + "</b><small>réponses (12 mois)</small></div><div><b>" + SV.last30 + "</b><small>ces 30 jours</small></div></div>";
+  h += "<div><div class='dist'>" + SV.dist.map((n, i) => "<i title='" + n + " × " + i + "/10' style='height:" + (n / max * 100) + "%;background:" + col(i) + "'></i>").join("") + "</div><div class='dist-l'>" + SV.dist.map((n, i) => "<span>" + i + "</span>").join("") + "</div></div>";
+  h += "<p class='small muted' style='margin:0'>Score de recommandation : % de notes 9-10 moins % de notes 0-6. <b>" + SV.promoters + "</b> enthousiastes, <b>" + SV.passives + "</b> neutres, <b>" + SV.detractors + "</b> déçus.</p>";
+  const withText = SV.items.filter(x => x.comment);
+  const th = THEMES.map(([e, t, re]) => {
+    const hit = withText.filter(x => re.test(norm(x.comment)));
+    return {e, t, n: hit.length, pos: hit.filter(x => x.score >= 9).length, neg: hit.filter(x => x.score <= 6).length};
+  }).filter(x => x.n).sort((a, b) => b.n - a.n);
+  if(th.length) h += "<div><b class='small'>Sujets qui reviennent</b> <span class='small muted'>(repérés par mots-clés dans " + withText.length + " commentaire" + (withText.length > 1 ? "s" : "") + ")</span>" +
+    th.map(x => "<div class='theme'><span>" + x.e + " " + x.t + "</span><span class='small'>" + x.n + " mention" + (x.n > 1 ? "s" : "") + (x.pos ? " · <span style='color:var(--mint)'>" + x.pos + " par des enthousiastes</span>" : "") + (x.neg ? " · <span style='color:var(--coral-d)'>" + x.neg + " par des déçus</span>" : "") + "</span></div>").join("") + "</div>";
+  if(withText.length) h += "<details><summary class='small'><b>Derniers commentaires</b></summary>" + withText.slice(0, 40).map(x => "<div class='cmt'><b style='color:" + col(x.score) + "'>" + x.score + "/10</b> · <span class='small muted'>" + new Date(x.at).toLocaleDateString("fr-FR", {day: "numeric", month: "short"}) + (x.source === "comptoir" ? " · comptoir" : x.source === "email" ? " · e-mail" : "") + "</span><br>" + esc(x.comment) + "</div>").join("") + "</details>";
+  $("svRes").innerHTML = h;
+}
+
+/* ---------- Ma page publique ---------- */
+const JOURS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+function mkPage(S){
+  const V = S.vitrine || {}, on = !!V.on, url = KAPI.site + "commerce.html?o=" + encodeURIComponent(MK.code), H = V.horaires || [];
+  let h = "<h3>🏪 Ma page publique</h3><p class='small muted'>Une page simple pour votre établissement : horaires, adresse, carte de fidélité, jeux en cours, questionnaire et avis Google, au même endroit. Google la comprend comme la fiche d'un commerce local. Mettez son lien sur votre fiche Google, votre bio Instagram et vos affiches.</p>";
+  h += "<label class='tog'><input type='checkbox' id='vtOn'" + (on ? " checked" : "") + "> Publier ma page</label>";
+  h += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Activité</span><input id='vtCat' maxlength='60' value='" + esc(V.categorie || "") + "' placeholder='Boulangerie-pâtisserie'></label><label class='field'><span>Téléphone</span><input id='vtTel' maxlength='20' value='" + esc(V.tel || "") + "' placeholder='01 23 45 67 89'></label></div>";
+  h += "<label class='field'><span>Présentation</span><textarea id='vtDesc' rows='3' maxlength='600' placeholder='Pain au levain cuit sur place, viennoiseries maison, ouvert 7 jours sur 7 à deux pas du marché.'>" + esc(V.description || "") + "</textarea></label>";
+  h += "<label class='field'><span>Adresse</span><input id='vtAdr' maxlength='120' value='" + esc(V.adresse || "") + "' placeholder='12 rue du Marché'></label>";
+  h += "<div style='display:grid;grid-template-columns:110px 1fr;gap:8px'><label class='field'><span>Code postal</span><input id='vtCp' maxlength='5' inputmode='numeric' value='" + esc(V.cp || "") + "'></label><label class='field'><span>Ville</span><input id='vtVille' maxlength='60' value='" + esc(V.ville || "") + "'></label></div>";
+  h += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Site (facultatif)</span><input id='vtSite' maxlength='300' value='" + esc(V.site || "") + "' placeholder='https://…'></label><label class='field'><span>Instagram (facultatif)</span><input id='vtInsta' maxlength='200' value='" + esc(V.instagram || "") + "' placeholder='https://www.instagram.com/…'></label></div>";
+  h += "<div><span class='small muted'>Horaires (ex. « 7h-13h, 15h-19h » ou « Fermé »)</span><div style='display:grid;grid-template-columns:90px 1fr;gap:6px 8px;margin-top:6px;align-items:center'>" + JOURS.map((d, i) => "<span class='small'>" + d + "</span><input data-hr='" + i + "' maxlength='40' value='" + esc(H[i] || "") + "'>").join("") + "</div></div>";
+  h += "<div class='acts'><button class='btn sm' type='button' data-mk='vtSave'>Enregistrer</button>" + (on ? "<a class='btn sm ghost' href='" + esc(url) + "' target='_blank' rel='noopener'>👀 Voir ma page</a><button class='btn sm ghost' type='button' data-mk='vtLink'>🔗 Lien et QR code</button>" : "") + "</div>";
+  $("mkPage").innerHTML = h; $("mkPage")._url = url;
+}
+const GBP = [
+  ["verifiee", 10, "Fiche revendiquée et validée par Google", "Sur business.google.com, avec le compte qui gère votre commerce."],
+  ["categorie", 10, "Catégorie principale précise", "« Boulangerie » plutôt que « Magasin ». Ajoutez 2 ou 3 catégories secondaires."],
+  ["horaires", 10, "Horaires à jour", "Des horaires faux font perdre des clients et des avis."],
+  ["exceptionnels", 5, "Jours fériés et fermetures renseignés", "Google les affiche en rouge s'ils manquent."],
+  ["photos", 15, "Au moins 10 photos récentes", "Devanture (pour vous trouver), intérieur, produits, équipe. Une nouvelle photo par mois."],
+  ["description", 10, "Description complète", "Votre ville, votre quartier et vos spécialités, en phrases simples."],
+  ["produits", 5, "Produits ou services ajoutés", "Avec prix et photos : ils apparaissent dans les recherches."],
+  ["reponses", 15, "Une réponse à chaque avis, sous 48 h", "Aux bons comme aux mauvais : les futurs clients lisent vos réponses."],
+  ["posts", 5, "Une actualité par mois", "Nouveauté, événement, offre : rubrique « Ajouter une actualité »."],
+  ["lien", 5, "Lien vers votre page ou votre site", "Collez le lien de votre page Kadolio dans le champ « Site web »."],
+  ["questions", 5, "Attributs renseignés", "Terrasse, accès PMR, paiement sans contact, Wi-Fi…"],
+  ["coherence", 5, "Nom, adresse et téléphone identiques partout", "Google, Apple Plans, Bing, Pages Jaunes, réseaux sociaux : la même écriture exactement."]
+];
+const PLATFORMS = [
+  ["Google Business Profile", "https://business.google.com", "La plus importante : Google Recherche et Google Maps."],
+  ["Apple Business Connect", "https://businessconnect.apple.com", "Plans sur iPhone, Siri."],
+  ["Bing Places", "https://www.bingplaces.com", "Bing, Copilot, et certaines cartes de voiture. Peut importer votre fiche Google."],
+  ["PagesJaunes", "https://www.pagesjaunes.fr", "Espace professionnels, en bas de page : créer ou modifier sa fiche gratuite."],
+  ["Tripadvisor", "https://www.tripadvisor.fr/Owners", "Restaurants, hôtels, loisirs."],
+  ["Facebook", "https://www.facebook.com/pages/create", "Page de votre commerce, avec les mêmes horaires."]
+];
+function mkGbp(S){
+  const done = new Set(S.gbp_check || []), score = GBP.reduce((a, [k, p]) => a + (done.has(k) ? p : 0), 0), V = S.vitrine || {};
+  const lvl = score >= 80 ? ["var(--mint)", "Très bonne fiche"] : score >= 50 ? ["var(--sun)", "Fiche correcte, quelques points à compléter"] : ["var(--coral)", "Fiche à compléter en priorité"];
+  let h = "<h3>🔎 Bilan de ma fiche Google</h3><p class='small muted'>Être bien placé sur Google Maps dépend surtout de votre fiche Google. Cochez ce qui est déjà fait : vous voyez ce qui reste, par ordre d'importance.</p>";
+  h += "<div style='display:flex;align-items:center;gap:14px'><b style='font:800 2rem var(--display);color:" + lvl[0] + "'>" + score + "<span class='small muted'>/100</span></b><div style='flex:1'><div class='meter'><i style='width:" + score + "%;background:" + lvl[0] + "'></i></div><span class='small'>" + lvl[1] + "</span></div></div>";
+  h += "<div class='chk'>" + GBP.slice().sort((a, b) => (done.has(a[0]) - done.has(b[0])) || b[1] - a[1]).map(([k, p, t, d]) => "<label><input type='checkbox' data-gbp='" + k + "'" + (done.has(k) ? " checked" : "") + "><span><b>" + t + "</b> <span class='small muted'>(" + p + " pts)</span><small>" + d + "</small></span></label>").join("") + "</div>";
+  h += "<div class='acts'><a class='btn sm' href='https://business.google.com' target='_blank' rel='noopener'>Ouvrir ma fiche Google</a></div>";
+  h += "<hr style='border:0;border-top:1px solid var(--line);margin:4px 0'><h3>🌍 Être présent ailleurs</h3><p class='small muted'>Inscrivez-vous une fois sur chaque site, avec exactement les mêmes informations. C'est gratuit.</p>";
+  h += PLATFORMS.map(([n, u, d]) => "<div class='theme'><span><b>" + n + "</b><br><span class='small muted'>" + d + "</span></span><a class='btn sm ghost' href='" + u + "' target='_blank' rel='noopener'>Ouvrir</a></div>").join("");
+  const nap = [ORG.name, V.adresse, [V.cp, V.ville].filter(Boolean).join(" "), V.tel, (V.horaires || []).some(x => x) ? JOURS.map((d, i) => d + " : " + ((V.horaires || [])[i] || "—")).join("\n") : ""].filter(Boolean).join("\n");
+  h += "<p class='small muted' style='margin:8px 0 0'>Vos informations, à recopier à l'identique (complétez « Ma page » ci-dessus) :</p><textarea id='nap' rows='5' readonly>" + esc(nap) + "</textarea><div><button class='btn sm ghost' type='button' data-mk='napCopy'>Copier</button></div>";
+  $("mkGbp").innerHTML = h;
+}
+document.addEventListener("change", async e => {
+  if(!e.target.dataset || !e.target.dataset.gbp) return;
+  const keys = [...document.querySelectorAll("[data-gbp]:checked")].map(x => x.dataset.gbp);
+  if(await saveSettings({gbp_check: keys}, "Bilan enregistré ✓")) mkGbp(ORG.settings);
+});
+function linkModal(title, txt, url){
+  modal("<h2>" + title + "</h2><p class='muted'>" + txt + "</p><canvas class='qr' id='qrc'></canvas><div class='copy'><input id='lnk' readonly value='" + esc(url) + "'><button class='btn sm' type='button' id='cp'>Copier</button></div>");
+  KQR.draw($("qrc"), url, {size: 240});
+  $("cp").onclick = async ()=>{ try { await navigator.clipboard.writeText(url); toast("Lien copié ✓"); } catch(err){ $("lnk").select(); document.execCommand("copy"); toast("Lien copié ✓"); } };
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-mk]"); if(!b) return;
+  const k = b.dataset.mk;
+  if(k === "svSave"){
+    const v = {on: $("svOn").checked, question: $("svQ").value.trim(), bonus: $("svB") ? Math.max(0, parseInt($("svB").value, 10) || 0) : 0};
+    if(await saveSettings({survey: v}, v.on ? "Questionnaire activé ✓" : "Questionnaire désactivé")){ mkSurvey(ORG.settings); surveyResults(); }
+  }
+  if(k === "svLink") linkModal("Questionnaire de satisfaction", "Vos clients ouvrent ce lien ou scannent le QR code : deux questions, 10 secondes.", $("mkSurvey")._url);
+  if(k === "svPoster") printPoster("📝", "Votre avis compte", "10 secondes pour nous dire comment s'est passée votre visite", $("mkSurvey")._url, "Questionnaire anonyme · merci !");
+  if(k === "vtSave"){
+    const v = {on: $("vtOn").checked, categorie: $("vtCat").value.trim(), tel: $("vtTel").value.trim(), description: $("vtDesc").value.trim(),
+      adresse: $("vtAdr").value.trim(), cp: $("vtCp").value.trim(), ville: $("vtVille").value.trim(), site: $("vtSite").value.trim(), instagram: $("vtInsta").value.trim(),
+      horaires: [0, 1, 2, 3, 4, 5, 6].map(i => document.querySelector("[data-hr='" + i + "']").value.trim())};
+    if(v.cp && !/^\d{5}$/.test(v.cp)) return toast("Le code postal fait 5 chiffres.");
+    if(v.site && !/^https?:\/\//i.test(v.site)) return toast("Le site doit commencer par https://");
+    if(v.instagram && !/^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.]+\/?$/.test(v.instagram)) return toast("Le lien Instagram doit ressembler à https://www.instagram.com/votrecompte");
+    if(v.on && (!v.adresse || !v.ville)) return toast("Indiquez au moins l'adresse et la ville pour publier la page.");
+    if(await saveSettings({vitrine: v}, v.on ? "Page publiée ✓" : "Page enregistrée")){ mkPage(ORG.settings); mkGbp(ORG.settings); }
+  }
+  if(k === "vtLink") linkModal("Ma page publique", "Collez ce lien dans votre fiche Google (champ « Site web »), votre bio Instagram ou vos e-mails.", $("mkPage")._url);
+  if(k === "napCopy"){ try { await navigator.clipboard.writeText($("nap").value); toast("Informations copiées ✓"); } catch(err){ $("nap").select(); document.execCommand("copy"); toast("Informations copiées ✓"); } }
+});
+
 async function stats(a){
   modal("<h2>📊 " + esc(a.title) + "</h2><p class='muted'><span class='spin'></span> Chargement…</p>");
   let s; try { s = await KAPI.rpc("animation_stats", {p_id: a.id}); } catch(e){ $("mbody").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }

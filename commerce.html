@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Établissement</title>
+<meta name="description" content="Horaires, adresse, carte de fidélité et jeux en cours.">
+<meta name="theme-color" content="#fff8f0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=bricolage-grotesque:600,800|inter:400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+:root{--brand:#ff5a4e}
+.hero{background:var(--brand);color:#fff;border-radius:22px;padding:26px 24px}
+.hero small{opacity:.9;font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:.75rem}
+.hero h1{color:#fff;margin:4px 0 6px;font-size:2rem}
+.hero p{margin:0;opacity:.95}
+.blk{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-top:14px}
+.blk h2{font-size:1.1rem;margin:0 0 10px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:14px}
+.act{display:flex;gap:12px;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:14px 16px;text-decoration:none;color:var(--ink)}
+.act:hover{border-color:var(--brand)}
+.act .e{font-size:1.8rem}
+.act b{display:block}
+.hours{width:100%;border-collapse:collapse;font-size:.95rem}
+.hours td{padding:5px 0;border-bottom:1px solid var(--line)}
+.hours td:last-child{text-align:right}
+.hours tr.today td{font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<main>
+  <div class="narrow" style="padding-top:18px;max-width:720px" id="page"><p class="muted center"><span class="spin"></span> Chargement…</p></div>
+</main>
+<script src="config.js"></script>
+<script src="kapi.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ORG_CODE = (new URLSearchParams(location.search).get("o") || "").trim().toLowerCase();
+const DAYS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"], SCHEMA_DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+function fatal(e, t, m){ $("page").innerHTML = "<div class='center' style='padding:40px 0'><div style='font-size:2.6rem'>" + e + "</div><h1>" + esc(t) + "</h1><p class='muted'>" + esc(m) + "</p></div>"; }
+function meta(name, content, prop){
+  let m = document.querySelector((prop ? "meta[property='" : "meta[name='") + name + "']");
+  if(!m){ m = document.createElement("meta"); m.setAttribute(prop ? "property" : "name", name); document.head.appendChild(m); }
+  m.content = content;
+}
+// « 7h-13h, 15h30-19h » → [["07:00","13:00"],["15:30","19:00"]]
+function slots(t){
+  const out = [], re = /(\d{1,2})\s*[h:]\s*(\d{2})?\s*(?:-|–|à)\s*(\d{1,2})\s*[h:]\s*(\d{2})?/gi; let m;
+  while((m = re.exec(t || ""))) out.push([m[1].padStart(2, "0") + ":" + (m[2] || "00"), m[3].padStart(2, "0") + ":" + (m[4] || "00")]);
+  return out;
+}
+async function boot(){
+  if(!KAPI.enabled) return fatal("🧪", "Démonstration", "Cette page fonctionne une fois le site relié au serveur.");
+  if(!ORG_CODE) return fatal("🔍", "Page introuvable", "Le lien est incomplet.");
+  let G;
+  try { G = await KAPI.rpc("get_vitrine", {p_org: ORG_CODE}); }
+  catch(e){ return e.code === "vitrine_inactive" ? fatal("🏪", "Page non publiée", "Cet établissement n'a pas encore publié sa page.") : fatal("📡", "Oups", e.message); }
+  const V = G.vitrine || {}, name = G.name || "Établissement";
+  const col = G.brand && /^#[0-9a-f]{6}$/i.test(G.brand.color || "") ? G.brand.color : null;
+  if(col){ document.documentElement.style.setProperty("--brand", col); meta("theme-color", col); }
+  const place = [V.adresse, [V.cp, V.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const title = name + (V.categorie ? " — " + V.categorie : "") + (V.ville ? " à " + V.ville : "");
+  const desc = (V.description || (V.categorie || "Commerce") + (V.ville ? " à " + V.ville : "") + " : horaires, adresse, carte de fidélité et jeux en cours.").slice(0, 160);
+  document.title = title; meta("description", desc);
+  meta("og:title", title, true); meta("og:description", desc, true); meta("og:type", "website", true); meta("og:url", location.href, true);
+  const can = document.createElement("link"); can.rel = "canonical"; can.href = KAPI.site + "commerce.html?o=" + ORG_CODE; document.head.appendChild(can);
+
+  const H = Array.isArray(V.horaires) ? V.horaires : [], today = (new Date().getDay() + 6) % 7;
+  const card = G.loyalty ? KAPI.site + "fidelite.html?o=" + ORG_CODE : "";
+  let h = "<div class='hero'><small>" + esc(V.categorie || "Bienvenue") + "</small><h1>" + esc(name) + "</h1>" + (V.description ? "<p>" + esc(V.description) + "</p>" : "") + "</div>";
+  let acts = "";
+  if(G.loyalty) acts += "<a class='act' href='" + esc(card) + "'><span class='e'>🎟️</span><span><b>Carte de fidélité</b><span class='small muted'>" +
+    (G.loyalty.mode === "points" ? esc(G.loyalty.reward || "Un cadeau") + " dès " + G.loyalty.goal + " points" : G.loyalty.goal + " passages = " + esc(G.loyalty.reward || "un cadeau")) + "</span></span></a>";
+  (G.games || []).forEach(a => acts += "<a class='act' href='jouer.html?a=" + encodeURIComponent(a.slug) + "'><span class='e'>" + esc(a.icon || "🎁") + "</span><span><b>" + esc(a.title || "Jeu en cours") + "</b><span class='small muted'>Jouer" + (a.ends_on ? " jusqu'au " + new Date(a.ends_on + "T12:00").toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) : "") + "</span></span></a>");
+  if(G.survey) acts += "<a class='act' href='sondage.html?o=" + encodeURIComponent(ORG_CODE) + "'><span class='e'>📝</span><span><b>Votre avis compte</b><span class='small muted'>Questionnaire de 10 secondes</span></span></a>";
+  if(G.review_url) acts += "<a class='act' href='" + esc(G.review_url) + "' target='_blank' rel='noopener'><span class='e'>⭐</span><span><b>Avis Google</b><span class='small muted'>Partager votre expérience</span></span></a>";
+  if(acts) h += "<div class='acts'>" + acts + "</div>";
+  if(H.some(x => x)) h += "<div class='blk'><h2>🕒 Horaires</h2><table class='hours'>" + DAYS.map((d, i) => "<tr" + (i === today ? " class='today'" : "") + "><td>" + d + "</td><td>" + esc(H[i] || "—") + "</td></tr>").join("") + "</table></div>";
+  if(place || V.tel) h += "<div class='blk'><h2>📍 Nous trouver</h2>" + (place ? "<p style='margin:0 0 8px'>" + esc(place) + "</p>" : "") + "<div class='links'>" +
+    (place ? "<a class='btn sm' target='_blank' rel='noopener' href='https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + ", " + place) + "'>Itinéraire</a>" : "") +
+    (V.tel ? "<a class='btn sm ghost' href='tel:" + esc(V.tel.replace(/[^0-9+]/g, "")) + "'>📞 " + esc(V.tel) + "</a>" : "") + "</div></div>";
+  const links = [V.site && ["🌐 Site", V.site], V.instagram && ["📸 Instagram", V.instagram]].filter(Boolean);
+  if(links.length) h += "<div class='blk'><h2>Suivez-nous</h2><div class='links'>" + links.map(([t, u]) => "<a class='btn sm ghost' target='_blank' rel='noopener' href='" + esc(u) + "'>" + t + "</a>").join("") + "</div></div>";
+  h += "<p class='small muted center' style='margin:22px 0'>Page réalisée avec <a href='index.html' style='color:inherit'>Kadolio</a></p>";
+  $("page").innerHTML = h;
+
+  // Données structurées pour Google (fiche d'établissement local)
+  const ld = {"@context": "https://schema.org", "@type": "LocalBusiness", "name": name, "url": can.href};
+  if(V.description) ld.description = V.description;
+  if(V.tel) ld.telephone = V.tel;
+  if(place) ld.address = {"@type": "PostalAddress", "streetAddress": V.adresse || undefined, "postalCode": V.cp || undefined, "addressLocality": V.ville || undefined, "addressCountry": "FR"};
+  const same = [V.site, V.instagram].filter(Boolean); if(same.length) ld.sameAs = same;
+  const spec = []; H.forEach((t, i) => slots(t).forEach(([o, c]) => spec.push({"@type": "OpeningHoursSpecification", "dayOfWeek": SCHEMA_DAYS[i], "opens": o, "closes": c})));
+  if(spec.length) ld.openingHoursSpecification = spec;
+  const s = document.createElement("script"); s.type = "application/ld+json"; s.textContent = JSON.stringify(ld); document.head.appendChild(s);
+}
+boot();
+</script>
+</body>
+</html>
