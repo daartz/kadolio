@@ -12,5 +12,11 @@ window.KADOLIO_CONFIG = {
     commerce: "",           // 39 €/mois : tout (jeux illimités, fidélité, avis, relances)
     organisation: ""        // CSE, mairies, réseaux (sur devis si vide)
   },
+  wallet: {                 // cartes de fidélité dans le téléphone (voir docs/MISE_EN_SERVICE.md, section Wallet)
+    google: false           // true une fois la fonction wallet-pass déployée avec un compte émetteur Google Wallet
+  },
+  ai: {                     // proposition de réponse aux avis (fonction review-reply + secret ANTHROPIC_API_KEY)
+    reviews: false
+  },
   contact: "idris.benbrahim@pay-academy.fr"   // à remplacer par contact@kadolio.fr quand le domaine sera actif
 };

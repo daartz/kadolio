@@ -387,7 +387,7 @@ async function liveJoin(info){
   SRV.remaining = j.remaining || {}; P.opened = {};
   Object.entries(j.opened || {}).forEach(([k, v])=>{ P.opened[k] = v === "🎁" ? "🎁" : (GM[v] ? GM[v][0] : "✓"); });
   P.user = {method: j.anonymous ? "none" : "emailcode", prenom: j.prenom || "", email: (u && u.email) || ""};
-  const askOpt = C.access.marketing && !localStorage.getItem("kadolio_optin_" + SLUG);
+  const askOpt = (C.access.marketing || (C.access.fields && C.access.fields.anniv)) && !localStorage.getItem("kadolio_optin_" + SLUG);
   if((j.missing && j.missing.length) || askOpt){ SRV.missing = j.missing || []; return completeView(); }
   loadWallet();
   afterLogin();
@@ -510,7 +510,13 @@ function requested(){ return Object.keys(FIELD_LABELS).filter(k=>C.access.fields
 function fieldsForm(keys, act, btn, intro){
   let h = (intro ? "<p class='muted'>"+intro+"</p>" : "") + keys.map(k=>"<label class='field'><span>"+FIELD_LABELS[k]+"</span><input data-f='"+k+"' type='"+(FIELD_TYPES[k]||"text")+"' autocomplete='"+({prenom:"given-name",nom:"family-name",email:"email",tel:"tel",cp:"postal-code",age:"bday"})[k]+"'></label>").join("");
   if(C.access.minAge) h += "<label class='check'><input type='checkbox' id='fage'> <span>J'ai "+esc(C.access.minAge)+" ans ou plus.</span></label>";
-  if(C.access.marketing) h += "<label class='check'><input type='checkbox' id='fopt'> <span>Je souhaite recevoir les actualités et offres de "+esc(C.org.name)+". (Facultatif)</span></label>";
+  if(C.access.fields && C.access.fields.anniv){
+    const M = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+    h += "<div class='field'><span>Votre anniversaire (facultatif, jour et mois seulement)</span><div style='display:flex;gap:8px'><select id='fad' aria-label='Jour'><option value=''>Jour</option>" + Array.from({length:31},(_,i)=>"<option>"+String(i+1).padStart(2,"0")+"</option>").join("") +
+      "</select><select id='fam' aria-label='Mois'><option value=''>Mois</option>" + M.map((m,i)=>"<option value='"+String(i+1).padStart(2,"0")+"'>"+m+"</option>").join("") + "</select></div></div>";
+  }
+  if(C.access.marketing) h += "<label class='check'><input type='checkbox' id='fopt'> <span>Je souhaite recevoir les actualités et offres de "+esc(C.org.name)+" par e-mail. (Facultatif)</span></label>";
+  if(C.access.marketing && C.access.fields && C.access.fields.tel) h += "<label class='check'><input type='checkbox' id='fsms'> <span>J'accepte aussi de recevoir ses offres par SMS. Désinscription à tout moment en répondant STOP. (Facultatif)</span></label>";
   return h + "<div class='err' id='ferr'></div><button class='btn' type='button' data-act='"+act+"'>"+btn+"</button>";
 }
 function readForm(){
@@ -519,11 +525,14 @@ function readForm(){
   const age = document.getElementById("fage"); if(age && !age.checked) ok = false;
   if(!ok){ document.getElementById("ferr").textContent = age && !age.checked ? "Merci de compléter les champs et de confirmer votre âge." : "Merci de compléter les champs en rouge."; return null; }
   const opt = document.getElementById("fopt"); out.optin = !!(opt && opt.checked);
+  const sms = document.getElementById("fsms"); if(sms && sms.checked) out.sms_optin = true;
+  const ad = document.getElementById("fad"), am = document.getElementById("fam");
+  if(ad && am && ad.value && am.value) out.anniv = am.value + "-" + ad.value;
   return out;
 }
 function completeView(){
   const miss = LIVE ? SRV.missing.filter(k=>FIELD_LABELS[k]) : requested().filter(k=>!(PROVIDED[P.user.method]||[]).includes(k));
-  if(!miss.length && !C.access.minAge && !C.access.marketing) return afterLogin();
+  if(!miss.length && !C.access.minAge && !C.access.marketing && !(C.access.fields && C.access.fields.anniv)) return afterLogin();
   show(backBtn() + "<div class='pad'><h2>Bienvenue" + (P.user.prenom ? " " + esc(P.user.prenom) : "") + " 👋</h2>" + fieldsForm(miss, "complete", "C'est parti !", miss.length ? "Encore un petit détail :" : "") + "</div>");
 }
 
@@ -871,6 +880,8 @@ function extras(){
   if(!LIVE) return "";
   let h = "";
   if(SRV.review) h += "<div class='scorebox'>⭐ Votre avis compte ! <a href='" + esc(SRV.review) + "' target='_blank' rel='noopener'>Donner mon avis sur Google</a></div>";
+  // Lien Instagram : simple invitation, sans partie ni gain en échange (règles de Meta)
+  if(/^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}\/?$/.test((C.org && C.org.instagram) || "")) h += "<p class='center'><a href='" + esc(C.org.instagram) + "' target='_blank' rel='noopener'>📸 Suivez " + esc(C.org.name) + " sur Instagram</a></p>";
   if(SRV.loyalty && SRV.loyalty.code) h += "<p class='center'><a href='fidelite.html?o=" + encodeURIComponent(SRV.loyalty.code) + "'>🎟️ Ma carte de fidélité" + (SRV.loyalty.reward ? " : " + esc(SRV.loyalty.reward) + " au bout de " + (SRV.loyalty.stamps || 10) + " passages" : "") + "</a></p>";
   return h;
 }

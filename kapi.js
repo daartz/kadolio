@@ -52,6 +52,12 @@ const KAPI = (()=>{
     fidelite_inactive: "La carte de fidélité n'est pas proposée par cet établissement.",
     tampon_recent: "Un tampon vient déjà d'être ajouté sur cette carte. Attendez 30 secondes.",
     carte_incomplete: "La carte n'est pas encore complète.",
+    groupe_inconnu: "Ce groupe de clients n'existe pas.",
+    canal_inconnu: "Choisissez l'e-mail ou le SMS.",
+    sms_inactif: "L'envoi de SMS n'est pas encore ouvert.",
+    sms_invalide: "Un SMS fait entre 10 et 140 caractères.",
+    scenario_inconnu: "Ce message automatique n'existe pas.",
+    montant_invalide: "Indiquez un montant entre 0 et 10 000 €.",
     formule_requise: "Cette fonction n'est pas incluse dans votre formule. Voir l'onglet Formule.",
     validite_avant_fin: "La date limite des gains doit être au plus tôt le dernier jour du jeu.",
     horaires_invalides: "Les horaires d'utilisation des gains ne sont pas valables (l'heure de fin doit suivre l'heure de début).",
@@ -117,6 +123,12 @@ const KAPI = (()=>{
     site: C.siteUrl || location.origin + location.pathname.replace(/[^/]*$/, ""),
     google: !!C.googleLogin,
     stripe: C.stripe || {},
+    wallet: C.wallet || {},
+    ai: C.ai || {},
+    async fn(name, args){   // Edge Function (ex. wallet-pass), avec la session du visiteur
+      const t = await token();
+      return http("/functions/v1/" + name, {method: "POST", body: JSON.stringify(args || {})}, t || key);
+    },
     contact: C.contact || "",
     message: code => MSG[code],
     user: () => session && session.user,

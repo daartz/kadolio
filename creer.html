@@ -660,6 +660,7 @@ function stepOrg(){
       "<div class='f'><label class='l' for='oTel'>Téléphone</label><input type='tel' id='oTel' data-k='org.phone'></div></div>" +
       "<div class='adv adv-grid grid2'><div class='f'><label class='l' for='oWeb'>Site web</label><input type='url' id='oWeb' data-k='org.website' placeholder='https://'></div>" +
       "<div class='f'><label class='l' for='oHours'>Horaires</label><input type='text' id='oHours' data-k='org.hours' placeholder='Mar.–sam. 7h–19h30'></div></div>" +
+      "<div class='f'><label class='l' for='oInsta'>Instagram (facultatif)</label><input type='url' id='oInsta' data-k='org.instagram' placeholder='https://www.instagram.com/votrecompte'><div class='help'>Un lien « Suivez-nous » s'affiche après chaque partie, sans partie ni gain en échange (règles d'Instagram).</div></div>" +
       "</fieldset>";
     h += "<fieldset><legend>Logo et photos</legend><div class='grid2'>" +
       "<div><label class='l'>Logo <small>(PNG ou JPG)</small></label><div style='display:flex;gap:12px;align-items:center'><div class='logo-prev' id='logoPrev'>"+(o.logo?"<img alt='Logo' src='"+o.logo+"'>":"<span style='color:var(--muted);font-size:.8rem'>Aucun</span>")+"</div>" +
@@ -1115,7 +1116,7 @@ function stepAccess(){
     (A.plays==="nj" ? "<div class='f' style='max-width:220px;margin-top:10px'><label class='l' for='pn'>Parties par jour</label><input type='number' id='pn' min='2' max='50' data-k='access.playsN'></div>" : "") +
     "<p class='help'>"+({ "1t":"Idéal pour un tirage ou des lots de valeur.", "1j":"Le bon équilibre : on revient chaque jour.", "nj":"Pour les jeux d'adresse où l'on veut s'améliorer.", "illimite":"Seulement sans lots ou pour s'entraîner : à éviter avec des gains." })[A.plays]+"</p></fieldset>";
   h += "<fieldset><legend>Informations demandées au joueur</legend><div class='chips'>" +
-    [["prenom","Prénom"],["nom","Nom"],["email","E-mail"],["tel","Téléphone"],["cp","Code postal"],["age","Date de naissance"]].map(([k,l])=>"<button type='button' class='chip' data-field='"+k+"' aria-pressed='"+!!A.fields[k]+"'>"+l+"</button>").join("") + "</div>" +
+    [["prenom","Prénom"],["nom","Nom"],["email","E-mail"],["tel","Téléphone"],["cp","Code postal"],["age","Date de naissance"],["anniv","Anniversaire (facultatif)"]].map(([k,l])=>"<button type='button' class='chip' data-field='"+k+"' aria-pressed='"+!!A.fields[k]+"'>"+l+"</button>").join("") + "</div>" +
     "<p class='help'>Ne demandez que le nécessaire : chaque champ en plus fait baisser la participation (RGPD : minimisation des données).</p>" +
     "<label class='switch'><input type='checkbox' data-k='access.marketing'> <span class='sw' aria-hidden='true'></span> Proposer l'inscription à vos actualités (case non cochée par défaut)</label></fieldset>";
   h += "<div class='adv'><fieldset><legend>Protections supplémentaires</legend>" +
@@ -1158,7 +1159,7 @@ function reglement(){
     "Article 3 — Jeux\n"+games+". "+(C.on?"Mode concours : les participants sont classés selon leur meilleur score du "+fmtDate(C.start)+" au "+fmtDate(C.end)+" ; en cas d'égalité, "+"le premier à avoir atteint le score l'emporte"+".":"Les gains des jeux de hasard sont attribués aléatoirement par le serveur dans la limite des stocks.")+"\n" +
     "Probabilités : "+(S.games.selected.filter(id=>G[id].type==="luck").map(id=>{ const g = {}; (S.games.cfg[id]?.outcomes||[]).forEach(r=>{ const l = outLabel(r.lot); g[l] = r1((g[l]||0)+(+r.w||0)); }); return gName(id)+" : "+Object.entries(g).map(([l,w])=>l+" "+fmtNum(w)+" %").join(", "); }).join(" ; ") || "sans objet")+".\n\n" +
     "Article 4 — Lots\n"+lots+(C.on&&C.podium.some(x=>x)?"\nClassement : "+C.podium.map((p,i)=>p?(i+1)+(i?"e":"er")+" : "+p:"").filter(Boolean).join(" ; "):"")+"\n"+KVAL.summary(S.lots)+" Les lots non utilisés dans ce délai sont perdus.\n\n" +
-    "Article 5 — Données personnelles\nDonnées collectées : "+(Object.entries(S.access.fields).filter(([,v])=>v).map(([k])=>({prenom:"prénom",nom:"nom",email:"e-mail",tel:"téléphone",cp:"code postal",age:"date de naissance"})[k]).join(", ")||"aucune")+". Responsable du traitement : l'organisateur. Kadolio agit comme sous-traitant.";
+    "Article 5 — Données personnelles\nDonnées collectées : "+(Object.entries(S.access.fields).filter(([,v])=>v).map(([k])=>({prenom:"prénom",nom:"nom",email:"e-mail",tel:"téléphone",cp:"code postal",age:"date de naissance",anniv:"jour et mois d'anniversaire (facultatif)"})[k]).join(", ")||"aucune")+". Responsable du traitement : l'organisateur. Kadolio agit comme sous-traitant.";
 }
 function stepSummary(){
   const o = S.org, c = S.campaign, ck = checks(), missing = ck.filter(x=>!x[0] && !x[3]);

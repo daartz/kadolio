@@ -77,6 +77,17 @@ details ul{margin:8px 0 0;padding-left:18px}
 .ctable th{text-align:left;font-size:.75rem;color:var(--muted);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line)}
 .ctable td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 .offer.cur{border:2px solid var(--mint)}
+.segs{display:flex;flex-wrap:wrap;gap:6px}
+.segs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:.84rem;cursor:pointer}
+.segs button[aria-pressed=true]{background:var(--ink,#1f1b2e);color:#fff;border-color:transparent}
+.seg{display:inline-block;font-size:.75rem;border-radius:999px;padding:2px 8px;background:#f4f0fe;white-space:nowrap}
+.seg.a_risque{background:#fff1e0}.seg.inactif{background:#eee}.seg.vip{background:#fdf3c8}.seg.nouveau{background:#e9f8f1}
+.scen{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px}
+.scen .d{flex:1;min-width:0}
+.scen .d small{display:block;color:var(--muted);font-size:.8rem}
+.value{background:#e9f8f1;border:1px solid #bfe8d4;border-radius:16px;padding:14px 16px;margin-top:14px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.value b{font:800 1.25rem var(--display)}
+.value small{display:block;color:var(--muted);font-size:.78rem}
 @media (max-width:860px){ .cols{grid-template-columns:1fr} }
 @media (max-width:760px){ .plan{grid-template-columns:1fr} .who{display:none} }
 </style>
@@ -106,7 +117,7 @@ details ul{margin:8px 0 0;padding-left:18px}
   <section class="tab" id="t-fidelite" role="tabpanel" hidden><div class="card wide" id="mkFid"></div></section>
   <section class="tab" id="t-avis" role="tabpanel" hidden><div class="card wide" id="mkAvis"></div></section>
   <section class="tab" id="t-clients" role="tabpanel" hidden>
-    <div class="cols"><div class="card" id="mkMail"></div><div class="card" id="custBox"><h3>👥 Fichier clients</h3><p class="muted"><span class="spin"></span> Chargement…</p></div></div>
+    <div class="cols"><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="card" id="mkMail"></div><div class="card" id="mkScen"><h3>⚡ Messages automatiques</h3><p class="muted"><span class="spin"></span> Chargement…</p></div></div><div class="card" id="custBox"><h3>👥 Fichier clients</h3><p class="muted"><span class="spin"></span> Chargement…</p></div></div>
   </section>
   <section class="tab" id="t-parrainage" role="tabpanel" hidden><div class="card wide" id="refBox"><p class="muted"><span class="spin"></span> Chargement…</p></div></section>
   <section class="tab" id="t-formule" role="tabpanel" hidden>
@@ -238,9 +249,26 @@ async function mkt(){
   catch(e){ $("mkMail").innerHTML = $("home").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
   if(MK.rights) ORG.rights = MK.rights;
   const S = ORG.settings || {};
-  mkMail(S); mkAvis(S); mkFid(S);
+  mkMail(S); mkAvis(S); mkFid(S); scenarios();
   if(!$("t-clients").hidden) customers();
 }
+const SEG = {
+  nouveau: ["🌱", "Nouveaux", "arrivés depuis moins de 30 jours"],
+  regulier: ["🔁", "Réguliers", "3 passages ou plus"],
+  vip: ["💎", "VIP", "8 passages ou plus"],
+  occasionnel: ["🙂", "Occasionnels", "venus une ou deux fois"],
+  a_risque: ["⚠️", "À risque", "pas revus depuis 45 jours"],
+  inactif: ["💤", "Inactifs", "pas revus depuis 4 mois"]
+};
+const SCEN = {
+  bienvenue: ["👋", "Bienvenue", "Quand un client accepte vos e-mails"],
+  deuxieme: ["🔁", "Deuxième visite", "10 jours après sa première venue, s'il n'est pas revenu"],
+  anniversaire: ["🎂", "Anniversaire", "Le jour de son anniversaire, s'il l'a indiqué"],
+  manque: ["💌", "Vous nous manquez", "Après 45 jours sans venir, au plus une fois tous les 4 mois"],
+  presque: ["🎟️", "Carte presque complète", "3 jours après l'avant-dernier tampon"],
+  recompense: ["🎁", "Récompense disponible", "Quand la carte de fidélité est complète"]
+};
+const euros = n => Number(n || 0).toLocaleString("fr-FR", {maximumFractionDigits: 0}) + " €";
 const lockBox = (txt, plan) => "<div class='lock'>🔒 " + txt + " <button class='linkbtn' type='button' data-go='formule'>Voir la formule " + esc(PLANS[plan][0]) + "</button></div>";
 const pl = (n, one, many) => n + " " + (n > 1 ? many : one);
 
@@ -268,6 +296,7 @@ function home(){
     "<div><b>" + MK.loyalty.cards + "</b><small>cartes de fidélité</small></div>" +
     "<div><b>" + live + "</b><small>jeu" + (live > 1 ? "x" : "") + " en ligne</small></div>" +
     "<div><b>" + MK.reviews_asked + "</b><small>invitations aux avis</small></div></div>";
+  h += valueBox();
   // Conseils au bon moment (parcours)
   const N = [];
   if(r.fidelite_max && L.on && MK.loyalty.cards >= r.fidelite_max * 0.8)
@@ -292,6 +321,74 @@ function home(){
   else h += "<div class='nudge info' style='margin-top:14px'><span>🤝 Un confrère pourrait aimer Kadolio ? Parrainez-le : un mois ou une opération offerts pour chacun.</span><button class='btn sm ghost' type='button' data-go='parrainage'>Mon lien</button></div>";
   $("home").innerHTML = h;
 }
+
+/* Ce que Kadolio rapporte : passages suivis × panier moyen déclaré (estimation) */
+function valueBox(){
+  const sg = MK.segments || {}, v = sg.visits || 0, b = MK.basket;
+  const back = sg.visited ? Math.round(sg.returning / sg.visited * 100) : null;
+  let h = "<div class='value'><div><b>" + v + "</b><small>passages suivis (tampons et gains utilisés)</small></div>";
+  if(back !== null) h += "<div><b>" + back + " %</b><small>de vos clients sont revenus au moins 2 fois</small></div>";
+  if(b) h += "<div><b>" + euros(v * b) + "</b><small>de chiffre d'affaires estimé (" + euros(b).replace(" €", "") + " € de panier moyen) <button class='linkbtn' type='button' id='bkEdit'>modifier</button></small></div>";
+  else h += "<div style='flex:1;min-width:230px'><small>Indiquez votre panier moyen pour estimer le chiffre d'affaires apporté :</small><div class='copy' style='margin-top:4px;max-width:260px'><input id='bkIn' type='number' min='0' step='0.5' placeholder='Ex. 12' aria-label='Panier moyen en euros'><button class='btn sm' type='button' id='bkSave'>OK</button></div></div>";
+  return h + "</div>";
+}
+async function saveBasket(val){
+  const n = Number(String(val).replace(",", "."));
+  if(!(n > 0)) return toast("Indiquez un montant en euros.");
+  try { await KAPI.rpc("basket_save", {p_euros: n}); MK.basket = n; toast("Panier moyen enregistré ✓"); home(); }
+  catch(e){ toast(e.message); }
+}
+document.addEventListener("click", e => {
+  if(e.target.id === "bkSave") saveBasket($("bkIn").value);
+  if(e.target.id === "bkEdit"){ const v = prompt("Votre panier moyen, en euros :", MK.basket || ""); if(v !== null) saveBasket(v); }
+});
+
+/* ---------- Messages automatiques (scénarios) ---------- */
+let SC = null;
+async function scenarios(){
+  const box = $("mkScen");
+  try { SC = await KAPI.rpc("scenarios_get"); }
+  catch(e){ box.innerHTML = "<h3>⚡ Messages automatiques</h3><p class='err'>" + esc(e.message) + "</p>"; return; }
+  let h = "<h3>⚡ Messages automatiques</h3><p class='small muted'>Activez en un clic les e-mails qui partent tout seuls au bon moment. Textes modifiables. Au plus un message automatique par client et par semaine.</p>";
+  Object.keys(SCEN).forEach(k => {
+    const s = SC[k]; if(!s) return;
+    const [ic, t, d] = SCEN[k];
+    h += "<div class='scen'><label class='tog' style='flex:1;min-width:0'><input type='checkbox' data-scen='" + k + "'" + (s.on ? " checked" : "") + (s.allowed ? "" : " disabled") + "><span class='d'>" + ic + " " + t +
+      "<small>" + d + (s.sent ? " · " + pl(s.sent, "envoyé", "envoyés") : "") + "</small></span></label>" +
+      "<button class='btn sm ghost' type='button' data-scenedit='" + k + "'>Texte</button></div>";
+  });
+  if(Object.values(SC).some(s => !s.allowed)) h += lockBox("Certains messages automatiques demandent la formule Commerce (ou Fidélité pour ceux de la carte).", "commerce");
+  box.innerHTML = h;
+}
+document.addEventListener("change", async e => {
+  const k = e.target.dataset && e.target.dataset.scen; if(!k) return;
+  const s = SC[k];
+  try { SC = await KAPI.rpc("scenario_save", {p: {key: k, on: e.target.checked, subject: s.subject, body: s.body, cta_label: s.cta_label, cta_url: s.cta_url}}); toast(e.target.checked ? "« " + SCEN[k][1] + " » activé ✓" : "« " + SCEN[k][1] + " » désactivé"); scenarios(); }
+  catch(err){ e.target.checked = !e.target.checked; toast(err.message); }
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-scenedit]"); if(!b) return;
+  const k = b.dataset.scenedit, s = SC[k], [ic, t] = SCEN[k];
+  modal("<h2>" + ic + " " + t + "</h2><p class='muted small'>Écrivez comme vous parlez à vos clients. <b>{commerce}</b> est remplacé par le nom de votre établissement" + (k === "presque" || k === "recompense" ? ", <b>{recompense}</b> par la récompense de votre carte" : "") + ". Le prénom est ajouté automatiquement (« Bonjour Léa, »).</p>" +
+    "<label class='field'><span>Objet</span><input id='sS' maxlength='120' value='" + esc(s.subject || s.default_subject) + "'></label>" +
+    "<label class='field'><span>Message</span><textarea id='sB' rows='6' maxlength='2000'>" + esc(s.body || s.default_body) + "</textarea></label>" +
+    (k === "presque" || k === "recompense" ? "<p class='small muted'>Un bouton « Voir ma carte » est ajouté automatiquement.</p>" :
+      "<div style='display:grid;grid-template-columns:1fr 1.6fr;gap:8px'><label class='field'><span>Bouton (facultatif)</span><input id='sL' maxlength='40' value='" + esc(s.cta_label || "") + "' placeholder='Ex. Jouer'></label><label class='field'><span>Lien du bouton</span><input id='sU' value='" + esc(s.cta_url || "") + "' placeholder='https://…'></label></div>") +
+    "<p class='small muted'>Idée : ajoutez une attention (« un café offert sur présentation de cet e-mail ») pour donner une vraie raison de revenir.</p>" +
+    "<p class='err' id='sE'></p><div class='acts'><button class='btn' type='button' id='sGo'>Enregistrer</button><button class='btn ghost' type='button' id='sReset'>Revenir au texte proposé</button></div>");
+  $("sReset").onclick = () => { $("sS").value = s.default_subject; $("sB").value = s.default_body; };
+  $("sGo").onclick = async () => {
+    const subj = $("sS").value.trim(), body = $("sB").value.trim(), url = $("sU") ? $("sU").value.trim() : "";
+    if(subj.length < 3) return $("sE").textContent = "Écrivez un objet.";
+    if(body.length < 10) return $("sE").textContent = "Écrivez le message.";
+    if(url && !/^https:\/\//i.test(url)) return $("sE").textContent = "Le lien doit commencer par https://";
+    try {
+      SC = await KAPI.rpc("scenario_save", {p: {key: k, on: s.on, subject: subj === s.default_subject ? null : subj, body: body === s.default_body ? null : body,
+        cta_label: $("sL") ? $("sL").value.trim() : null, cta_url: url || null}});
+      closeModal(); toast("Texte enregistré ✓"); scenarios();
+    } catch(err){ $("sE").textContent = err.message; }
+  };
+});
 
 /* ---------- Parrainage ---------- */
 let REF = null;
@@ -351,19 +448,28 @@ async function customers(){
   try { CUST = await KAPI.rpc("customers_list"); } catch(e){ box.innerHTML = "<h3>👥 Fichier clients</h3><p class='err'>" + esc(e.message) + "</p>"; return; }
   let h = "<h3>👥 Fichier clients</h3><p class='small muted'>Une seule fiche par client, qu'il soit venu par un jeu ou par la carte de fidélité. Seuls ceux qui ont donné leur accord reçoivent vos e-mails.</p>";
   if(!CUST.length){ box.innerHTML = h + "<p class='muted'>Vos clients apparaîtront ici dès qu'ils joueront ou prendront une carte de fidélité avec leur e-mail.</p>"; return; }
-  h += "<div class='copy'><input id='cq' placeholder='Rechercher un e-mail ou un prénom' aria-label='Rechercher'><button class='btn sm ghost' type='button' id='cx'>⬇️ CSV</button></div><div style='overflow-x:auto'><table class='ctable'><thead><tr><th>Client</th><th>Origine</th><th>E-mails</th><th>Dernier passage</th></tr></thead><tbody id='crows'></tbody></table></div><p class='small muted' id='cmore'></p>";
+  const cnt = {}; CUST.forEach(c => { if(c.segment) cnt[c.segment] = (cnt[c.segment] || 0) + 1; });
+  h += "<p class='small muted' style='margin:0'>Groupes mis à jour automatiquement selon les passages (tampons, gains utilisés) :</p><div class='segs' id='csegs'><button type='button' data-seg='' aria-pressed='true'>Tous (" + CUST.length + ")</button>" +
+    Object.keys(SEG).filter(k => cnt[k]).map(k => "<button type='button' data-seg='" + k + "' aria-pressed='false' title='" + esc(SEG[k][2]) + "'>" + SEG[k][0] + " " + SEG[k][1] + " (" + cnt[k] + ")</button>").join("") + "</div>";
+  h += "<div class='copy'><input id='cq' placeholder='Rechercher un e-mail ou un prénom' aria-label='Rechercher'><button class='btn sm ghost' type='button' id='cx'>⬇️ CSV</button></div><p class='small' id='cwrite' style='margin:0'></p><div style='overflow-x:auto'><table class='ctable'><thead><tr><th>Client</th><th>Groupe</th><th>Passages</th><th>E-mails</th><th>Dernier signe</th></tr></thead><tbody id='crows'></tbody></table></div><p class='small muted' id='cmore'></p>";
   box.innerHTML = h;
-  const rows = q => {
-    const f = CUST.filter(c => !q || (c.email + " " + (c.prenom || "")).toLowerCase().includes(q));
-    $("crows").innerHTML = f.slice(0, 100).map(c => "<tr><td><b>" + esc(c.prenom || "—") + "</b><br><span class='small muted'>" + esc(c.email) + "</span></td><td>" + (c.sources.includes("jeu") ? "🎁" : "") + (c.sources.includes("fidelite") ? " 🎟️" : "") +
-      "</td><td>" + (c.optin ? "✅" : c.unsubscribed ? "<span class='small muted'>désabonné</span>" : "—") + "</td><td class='small'>" + fmt(c.last_seen_at) + "</td></tr>").join("");
+  let seg = "", q = "";
+  const rows = () => {
+    const f = CUST.filter(c => (!seg || c.segment === seg) && (!q || (c.email + " " + (c.prenom || "")).toLowerCase().includes(q)));
+    $("crows").innerHTML = f.slice(0, 100).map(c => "<tr><td><b>" + esc(c.prenom || "—") + "</b> " + (c.sources.includes("jeu") ? "🎁" : "") + (c.sources.includes("fidelite") ? "🎟️" : "") + (c.anniv ? " <span title='Anniversaire le " + esc(c.anniv.slice(3) + "/" + c.anniv.slice(0, 2)) + "'>🎂</span>" : "") + "<br><span class='small muted'>" + esc(c.email) + "</span></td>" +
+      "<td>" + (c.segment ? "<span class='seg " + c.segment + "'>" + SEG[c.segment][0] + " " + SEG[c.segment][1] + "</span>" : "") + "</td><td>" + (c.visits || 0) + "</td>" +
+      "<td>" + (c.optin ? "✅" : c.unsubscribed ? "<span class='small muted'>désabonné</span>" : "—") + "</td><td class='small'>" + fmt(c.last_at || c.last_seen_at) + "</td></tr>").join("");
     $("cmore").textContent = f.length > 100 ? "100 premiers affichés sur " + f.length + ". Téléchargez le CSV pour la liste complète." : "";
+    const reach = f.filter(c => c.optin).length;
+    $("cwrite").innerHTML = seg && R().relances && reach ? "<button class='btn sm' type='button' id='cSegMail'>✍️ Écrire aux " + reach + " « " + SEG[seg][1].toLowerCase() + " » d'accord</button>" : "";
+    if($("cSegMail")) $("cSegMail").onclick = () => writeMail(seg);
   };
-  rows("");
-  $("cq").oninput = e => rows(e.target.value.trim().toLowerCase());
+  rows();
+  $("csegs").onclick = e => { const b = e.target.closest("[data-seg]"); if(!b) return; seg = b.dataset.seg; $("csegs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); rows(); };
+  $("cq").oninput = e => { q = e.target.value.trim().toLowerCase(); rows(); };
   $("cx").onclick = () => {
-    const head = ["E-mail", "Prénom", "Origine", "Accord e-mails", "Premier passage", "Dernier passage", "Gains", "Tampons"];
-    const lines = [head].concat(CUST.map(c => [c.email, c.prenom || "", c.sources.join(" + "), c.optin ? "oui" : c.unsubscribed ? "désabonné" : "non", fmt(c.created_at), fmt(c.last_seen_at), c.wins || 0, c.stamps || 0]));
+    const head = ["E-mail", "Prénom", "Origine", "Groupe", "Passages", "Accord e-mails", "Anniversaire", "Code postal", "Premier passage", "Dernier signe", "Gains", "Tampons"];
+    const lines = [head].concat(CUST.map(c => [c.email, c.prenom || "", c.sources.join(" + "), c.segment ? SEG[c.segment][1] : "", c.visits || 0, c.optin ? "oui" : c.unsubscribed ? "désabonné" : "non", c.anniv ? c.anniv.slice(3) + "/" + c.anniv.slice(0, 2) : "", c.cp || "", fmt(c.created_at), fmt(c.last_at || c.last_seen_at), c.wins || 0, c.stamps || 0]));
     const csv = "﻿" + lines.map(l => l.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\r\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"})); a.download = "clients-" + (ORG.name || "kadolio").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".csv"; a.click();
   };
@@ -388,24 +494,44 @@ function mkMail(S){
   $("mkMail").innerHTML = h;
   $("remChk").onchange = e => saveSettings({reminders: {expiry: e.target.checked}}, e.target.checked ? "Rappels activés ✓" : "Rappels désactivés");
 }
-function writeMail(){
+function writeMail(seg0){
   if(MK.month_count >= MK.month_limit){ toast("Vous avez atteint 4 envois sur 30 jours. Réessayez un peu plus tard."); return; }
-  modal("<h2>Écrire à mes clients</h2><p class='muted'>" + MK.audience + " contact" + (MK.audience > 1 ? "s recevront" : " recevra") + " ce message au nom de <b>" + esc(ORG.name || "votre commerce") + "</b>. Le lien de désabonnement est ajouté automatiquement.</p>" +
-    "<label class='field'><span>Objet</span><input id='cS' maxlength='120' placeholder='Ex. La galette des rois est arrivée !'></label>" +
+  const by = (MK.segments && MK.segments.by) || {}, sms = MK.sms && MK.sms.active;
+  const target = seg => seg ? ((by[seg] && by[seg].mailable) || 0) : MK.audience;
+  modal("<h2>Écrire à mes clients</h2>" +
+    "<label class='field'><span>À qui ?</span><select id='cG'><option value=''>Tous les contacts d'accord (" + MK.audience + ")</option>" +
+      Object.keys(SEG).filter(k => by[k] && by[k].mailable).map(k => "<option value='" + k + "'" + (k === seg0 ? " selected" : "") + ">" + SEG[k][0] + " " + SEG[k][1] + ", " + SEG[k][2] + " (" + by[k].mailable + ")</option>").join("") + "</select></label>" +
+    (sms ? "<div class='segs' id='cCh' style='margin:-4px 0 12px'><button type='button' data-ch='email' aria-pressed='true'>✉️ E-mail</button><button type='button' data-ch='sms' aria-pressed='false'>📱 SMS (" + MK.sms.audience + " numéros)</button></div>" : "") +
+    "<p class='muted' id='cWho'></p>" +
+    "<label class='field' id='cSf'><span>Objet</span><input id='cS' maxlength='120' placeholder='Ex. La galette des rois est arrivée !'></label>" +
     "<label class='field'><span>Message</span><textarea id='cB' rows='7' maxlength='3000' placeholder=\"Ex. Bonne nouvelle : nos galettes frangipane sont de retour jusqu'au 31 janvier. Venez tenter votre chance à notre nouveau jeu en boutique !\"></textarea></label>" +
     "<div style='display:grid;grid-template-columns:1fr 1.6fr;gap:8px'><label class='field'><span>Bouton (facultatif)</span><input id='cL' maxlength='40' placeholder='Jouer maintenant'></label><label class='field'><span>Lien du bouton</span><input id='cU' placeholder='https://…'></label></div>" +
     (LIST.some(a => a.status === "publiee") ? "<p class='small' style='margin:-6px 0 12px'><a href='#' id='cPlay'>Mettre le lien de mon animation en ligne</a></p>" : "") +
-    "<p class='err' id='cE'></p><button class='btn block' type='button' id='cGo'>Envoyer à " + MK.audience + " contact" + (MK.audience > 1 ? "s" : "") + "</button>" +
-    "<p class='small muted' style='margin-top:10px'>Les e-mails partent dans les 10 minutes. 4 envois sur 30 jours au maximum, pour ne pas lasser vos clients.</p>");
+    "<p class='err' id='cE'></p><button class='btn block' type='button' id='cGo'>Envoyer</button>" +
+    "<p class='small muted' style='margin-top:10px' id='cFoot'>Les e-mails partent dans les 10 minutes. 4 envois sur 30 jours au maximum, pour ne pas lasser vos clients.</p>");
+  let ch = "email";
+  const who = () => {
+    const seg = $("cG").value, n = ch === "sms" ? (seg ? "?" : MK.sms.audience) : target(seg);
+    $("cWho").innerHTML = (ch === "sms" ? "Les clients qui ont accepté les SMS" + (seg ? " dans ce groupe" : "") + " recevront ce SMS (140 caractères au plus, la mention STOP est ajoutée)."
+      : pl(n, "contact recevra", "contacts recevront") + " ce message au nom de <b>" + esc(ORG.name || "votre commerce") + "</b>. Le lien de désabonnement est ajouté automatiquement.");
+    $("cGo").textContent = ch === "sms" ? "Envoyer le SMS" : "Envoyer à " + pl(n, "contact", "contacts");
+    $("cSf").hidden = ch === "sms"; $("cB").maxLength = ch === "sms" ? 140 : 3000;
+    document.querySelectorAll("#cL,#cU").forEach(i => i.closest("div").hidden = ch === "sms");
+    $("cFoot").textContent = ch === "sms" ? "Les SMS partent du lundi au samedi, de 8 h à 20 h, hors jours fériés. 4 envois (e-mails et SMS) sur 30 jours au maximum." : "Les e-mails partent dans les 10 minutes. 4 envois sur 30 jours au maximum, pour ne pas lasser vos clients.";
+  };
+  $("cG").onchange = who;
+  if($("cCh")) $("cCh").onclick = e => { const b = e.target.closest("[data-ch]"); if(!b) return; ch = b.dataset.ch; $("cCh").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); who(); };
+  who();
   if($("cPlay")) $("cPlay").onclick = e => { e.preventDefault(); const a = LIST.find(x => x.status === "publiee"); $("cU").value = playUrl(a.slug); if(!$("cL").value) $("cL").value = "Jouer maintenant"; };
   $("cGo").onclick = async ()=>{
     const subj = $("cS").value.trim(), body = $("cB").value.trim(), lab = $("cL").value.trim(), url = $("cU").value.trim();
-    if(subj.length < 3) return $("cE").textContent = "Écrivez un objet.";
+    const seg = $("cG").value || null;
+    if(ch === "email" && subj.length < 3) return $("cE").textContent = "Écrivez un objet.";
     if(body.length < 10) return $("cE").textContent = "Écrivez votre message (10 caractères au moins).";
-    if(url && !/^https:\/\//i.test(url)) return $("cE").textContent = "Le lien doit commencer par https://";
-    if(!confirm("Envoyer ce message à " + MK.audience + " contact(s) ? Il ne pourra pas être annulé.")) return;
+    if(ch === "email" && url && !/^https:\/\//i.test(url)) return $("cE").textContent = "Le lien doit commencer par https://";
+    if(!confirm("Envoyer ce " + (ch === "sms" ? "SMS" : "message") + (seg ? " au groupe « " + SEG[seg][1] + " »" : " à tous vos contacts d'accord") + " ? Il ne pourra pas être annulé.")) return;
     $("cGo").disabled = true; $("cE").textContent = "";
-    try { const r = await KAPI.rpc("campaign_send", {p_subject: subj, p_body: body, p_cta_label: lab || null, p_cta_url: url || null}); closeModal(); toast("Envoi programmé à " + r.recipients + " contact(s) ✓"); await mkt(); home(); }
+    try { const r = await KAPI.rpc("campaign_send", {p_subject: ch === "sms" ? "SMS" : subj, p_body: body, p_cta_label: ch === "sms" ? null : (lab || null), p_cta_url: ch === "sms" ? null : (url || null), p_segment: seg, p_channel: ch}); closeModal(); toast("Envoi programmé à " + r.recipients + " contact(s) ✓"); await mkt(); home(); }
     catch(e){ $("cE").textContent = e.message; $("cGo").disabled = false; }
   };
 }
@@ -418,7 +544,20 @@ function mkAvis(S){
   h += "<details><summary class='small'>Les règles, que Kadolio respecte pour vous</summary><ul class='small'><li>Le même message pour tous les clients, gagnants ou perdants : on ne trie pas les clients satisfaits.</li><li>Aucun cadeau, aucune participation en échange d'un avis : c'est interdit par Google et par la loi.</li><li>N'écrivez pas d'avis vous-même et ne les faites pas écrire par vos proches.</li></ul></details>";
   if(u && !R().avis_auto) h += lockBox("L'affiche et l'invitation après chaque partie sont gratuites. Les invitations par e-mail après un gain utilisé ou un passage en fidélité sont incluses dans les formules Fidélité et Commerce.", "fidelite");
   if(u) h += "<p class='small muted'>" + MK.reviews_asked + " invitation" + (MK.reviews_asked > 1 ? "s" : "") + " envoyée" + (MK.reviews_asked > 1 ? "s" : "") + " par e-mail.</p>";
+  if(KAPI.ai.reviews) h += "<hr style='border:0;border-top:1px solid var(--line);margin:4px 0'><h3>✍️ Répondre à un avis</h3><p class='small muted'>Collez un avis reçu : une réponse vous est proposée, à relire et modifier avant de la publier vous-même sur Google. Répondre à tous les avis, bons ou mauvais, rassure les futurs clients.</p>" +
+    (R().avis_auto ? "<label class='field'><span>Avis reçu</span><textarea id='rrT' rows='4' maxlength='4000' placeholder=\"Collez ici le texte de l'avis\"></textarea></label><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Note</span><select id='rrS'><option value=''>—</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label><label class='field'><span>Prénom du client</span><input id='rrA' maxlength='40'></label></div><div><button class='btn sm' type='button' id='rrGo'>Proposer une réponse</button></div><div id='rrOut'></div>"
+      : lockBox("La proposition de réponse aux avis est incluse dans les formules Fidélité et Commerce.", "fidelite"));
   $("mkAvis").innerHTML = h;
+  if($("rrGo")) $("rrGo").onclick = async () => {
+    const t = $("rrT").value.trim(); if(t.length < 3 && !$("rrS").value) return toast("Collez le texte de l'avis.");
+    $("rrGo").disabled = true; $("rrOut").innerHTML = "<p class='muted small'><span class='spin'></span> Rédaction…</p>";
+    try {
+      const r = await KAPI.fn("review-reply", {review: t, stars: Number($("rrS").value) || null, author: $("rrA").value.trim()});
+      $("rrOut").innerHTML = "<label class='field'><span>Proposition (modifiable)</span><textarea id='rrR' rows='6'>" + esc(r.reply) + "</textarea></label><div class='acts'><button class='btn sm' type='button' id='rrCp'>Copier</button><a class='btn sm ghost' href='https://business.google.com/reviews' target='_blank' rel='noopener'>Ouvrir mes avis Google</a></div>";
+      $("rrCp").onclick = async () => { try { await navigator.clipboard.writeText($("rrR").value); toast("Réponse copiée ✓"); } catch(e){ $("rrR").select(); document.execCommand("copy"); toast("Réponse copiée ✓"); } };
+    } catch(e){ $("rrOut").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; }
+    $("rrGo").disabled = false;
+  };
 }
 function mkFid(S){
   const L = S.loyalty || {}, on = !!L.on, url = KAPI.site + "fidelite.html?o=" + encodeURIComponent(MK.code);
@@ -470,6 +609,8 @@ async function stats(a){
   let s; try { s = await KAPI.rpc("animation_stats", {p_id: a.id}); } catch(e){ $("mbody").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
   const days = s.days || [], max = Math.max(1, ...days.map(d => d.plays));
   let h = "<h2>📊 " + esc(a.title) + "</h2><div class='kpis' style='margin:12px 0'><div><b>" + s.participants + "</b><small>joueurs</small></div><div><b>" + s.plays + "</b><small>parties</small></div><div><b>" + s.wins + "</b><small>gains</small></div><div><b>" + s.used + "</b><small>utilisés</small></div></div>";
+  if(s.participants) h += "<p class='small' style='margin:0 0 10px'>" + (s.optins ? "📇 <b>" + s.optins + "</b> joueur" + (s.optins > 1 ? "s acceptent" : " accepte") + " vos e-mails. " : "") +
+    (MK && MK.basket && s.used ? "💶 Environ <b>" + euros(s.used * MK.basket) + "</b> de chiffre d'affaires estimé (gains utilisés × panier moyen de " + euros(MK.basket) + ")." : s.used ? "💶 Indiquez votre panier moyen sur l'accueil de votre espace pour estimer le chiffre d'affaires apporté." : "") + "</p>";
   h += "<p class='small'>" + s.optins + " joueur" + (s.optins > 1 ? "s acceptent" : " accepte") + " de recevoir vos actualités.</p>";
   if(days.length) h += "<h3>Parties par jour</h3><div class='bars'>" + days.map(d => "<span title='" + fmt(d.day) + " : " + d.plays + "' style='height:" + Math.round(d.plays / max * 100) + "%'></span>").join("") + "</div><p class='small muted' style='display:flex;justify-content:space-between'><span>" + fmt(days[0].day) + "</span><span>" + fmt(days[days.length - 1].day) + "</span></p>";
   if(s.stock.length) h += "<h3>Lots</h3><table class='stock'>" + s.stock.map(r => "<tr><td>" + esc(r.lot) + "</td><td style='width:45%'><div class='meter'><i style='width:" + (r.total ? Math.min(100, r.won / r.total * 100) : 0) + "%'></i></div></td><td style='text-align:right;white-space:nowrap'>" + r.won + " / " + r.total + "</td></tr>").join("") + "</table>";

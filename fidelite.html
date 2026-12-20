@@ -65,18 +65,22 @@ async function boot(){
   document.title = "Ma carte de fidélité — " + (G.name || "");
   G.card ? showCard(G.card) : welcome();
 }
-let OPTIN = false;
+let OPTIN = false, ANNIV = null;
+const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const annivBox = () => "<div style='margin:0 0 12px'><span class='small muted'>Votre anniversaire (facultatif) : une attention de " + esc(G.name || "l'établissement") + " le jour J</span><div style='display:flex;gap:8px;margin-top:4px'><select id='ad' aria-label='Jour'><option value=''>Jour</option>" +
+  Array.from({length: 31}, (_, i) => "<option>" + String(i + 1).padStart(2, "0") + "</option>").join("") + "</select><select id='am' aria-label='Mois'><option value=''>Mois</option>" +
+  MOIS.map((m, i) => "<option value='" + String(i + 1).padStart(2, "0") + "'>" + m + "</option>").join("") + "</select></div></div>";
 const optinBox = () => "<label style='display:flex;gap:10px;align-items:flex-start;font-size:.9rem;margin:2px 0 12px;cursor:pointer'><input type='checkbox' id='opt' style='width:20px;height:20px;flex:none;margin:1px 0 0'" + (OPTIN ? " checked" : "") + "> <span>J'accepte de recevoir par e-mail les offres et nouvelles de " + esc(G.name || "cet établissement") + ". Désabonnement en un clic.</span></label>";
-const readOptin = () => { const o = document.getElementById("opt"); if(o) OPTIN = o.checked; };
+const readOptin = () => { const o = document.getElementById("opt"); if(o) OPTIN = o.checked; const d = document.getElementById("ad"), m = document.getElementById("am"); if(d && m && d.value && m.value) ANNIV = m.value + "-" + d.value; };
 function welcome(){
   const u = KAPI.user();
   let h = "<p class='goal'><b>" + G.goal + "</b> passages = <b>" + esc(G.reward || "un cadeau") + "</b></p>" +
     "<p class='muted center' style='margin:0'>Votre carte reste sur votre téléphone : à chaque passage, montrez-la en caisse pour recevoir un tampon.</p>";
   if(u){
-    h += (u.anonymous ? "" : optinBox()) + "<button class='btn block' type='button' id='get'>Obtenir ma carte</button>";
+    h += (u.anonymous ? "" : optinBox() + annivBox()) + "<button class='btn block' type='button' id='get'>Obtenir ma carte</button>";
   } else {
     h += "<div class='opts'><form id='fm' novalidate><label class='field'><span>Votre e-mail (pour retrouver votre carte sur un autre téléphone)</span><input id='em' type='email' autocomplete='email' inputmode='email' placeholder='prenom@exemple.fr'></label>" +
-      optinBox() + "<div class='err' id='err' role='alert'></div><button class='btn block' type='submit' id='bm'>Recevoir mon code</button></form>" +
+      optinBox() + annivBox() + "<div class='err' id='err' role='alert'></div><button class='btn block' type='submit' id='bm'>Recevoir mon code</button></form>" +
       "<button class='btn ghost block' type='button' id='anon'>Continuer sans e-mail</button></div>";
   }
   $("box").innerHTML = h;
@@ -106,13 +110,13 @@ async function sendCode(e){
     try { await KAPI.verifyCode(email, c); }
     catch(err){ $("err").textContent = err.message; $("bc").disabled = false; return; }
     try { G = await KAPI.rpc("get_loyalty", {p_org: ORG_CODE}); } catch(err){}
-    if(G.card && OPTIN){ try { G.card = await KAPI.rpc("loyalty_card", {p_org: ORG_CODE, p_optin: true}); } catch(err){} }
+    if(G.card && (OPTIN || ANNIV)){ try { G.card = await KAPI.rpc("loyalty_card", {p_org: ORG_CODE, p_optin: OPTIN, p_anniv: ANNIV}); } catch(err){} }
     G.card ? showCard(G.card) : create();
   };
 }
 async function create(){
   $("box").innerHTML = "<p class='muted center'><span class='spin'></span> Création de votre carte…</p>";
-  try { showCard(await KAPI.rpc("loyalty_card", {p_org: ORG_CODE, p_optin: OPTIN})); toast("Votre carte est prête ✓"); }
+  try { showCard(await KAPI.rpc("loyalty_card", {p_org: ORG_CODE, p_optin: OPTIN, p_anniv: ANNIV})); toast("Votre carte est prête ✓"); }
   catch(e){ $("box").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; }
 }
 function showCard(c){
@@ -125,9 +129,12 @@ function showCard(c){
           : "<p class='center muted' style='margin:0'>Encore " + (goal - n) + " passage" + (goal - n > 1 ? "s" : "") + " pour : <b>" + esc(c.reward || G.reward || "votre récompense") + "</b></p>") +
     "<div class='qrbox'><canvas id='qr'></canvas><div class='c'>" + esc(c.code) + "</div><p class='small muted' style='margin:4px 0 0'>À montrer en caisse à chaque passage</p></div>" +
     (c.rewards ? "<p class='small muted center' style='margin:0'>" + c.rewards + " récompense" + (c.rewards > 1 ? "s" : "") + " déjà obtenue" + (c.rewards > 1 ? "s" : "") + " 👏</p>" : "") +
+    (KAPI.wallet.google && u && !u.anonymous ? "<button class='btn block' type='button' id='gw' style='background:#1f1f1f'>Ajouter à Google Wallet</button>" : "") +
     "<button class='btn ghost block' type='button' id='refresh'>↻ Actualiser</button>" +
-    (u && u.anonymous ? "<p class='small muted center' style='margin:0'>Cette carte est enregistrée sur ce téléphone. Ajoutez cette page à votre écran d'accueil pour la retrouver facilement.</p>" : "");
+    "<details class='small muted'><summary>📲 Garder ma carte sur l'écran d'accueil</summary><p style='margin:6px 0 0'><b>iPhone</b> : bouton Partager de Safari, puis « Sur l'écran d'accueil ».<br><b>Android</b> : menu ⋮ de Chrome, puis « Ajouter à l'écran d'accueil ».<br>La carte s'ouvre alors comme une application, sans rien installer." +
+    (u && u.anonymous ? " Elle est enregistrée sur ce téléphone seulement." : "") + "</p></details>";
   KQR.draw($("qr"), KAPI.site + "caisse.html?f=" + encodeURIComponent(c.code), {px: 6});
+  if($("gw")) $("gw").onclick = async ()=>{ $("gw").disabled = true; try { const r = await KAPI.fn("wallet-pass", {o: ORG_CODE}); location.href = r.url; } catch(e){ toast(e.message); $("gw").disabled = false; } };
   $("refresh").onclick = async ()=>{ try { G = await KAPI.rpc("get_loyalty", {p_org: ORG_CODE}); if(G.card) showCard(G.card); toast("Carte à jour ✓"); } catch(e){ toast(e.message); } };
 }
 boot();
