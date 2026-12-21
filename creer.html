@@ -486,7 +486,8 @@ function save(){
     const el = document.getElementById("saved");
     try { try { S.reglement = reglement(); S.themeData = themeData(); } catch(_){} localStorage.setItem(KEY, JSON.stringify(S)); el.textContent = LIVE && ME() ? "Modifications…" : "✓ Enregistré dans ce navigateur"; }
     catch(e){ el.textContent = LIVE && ME() ? "Modifications…" : "Images trop lourdes pour la sauvegarde de démo"; }
-    if(LIVE && ME()) srvSave(1200);
+    // Pas de brouillon vide dans l'espace : on n'enregistre qu'à partir du choix d'une occasion ou d'un jeu
+    if(LIVE && ME() && (SRV_ID || S.campaign.occasion || S.games.selected.length)) srvSave(1200);
   }, 300);
   renderPreview(); renderProgress(); renderSteps();
 }
@@ -1276,9 +1277,13 @@ async function prefillOrg(){
   let org = null, last = null;
   try { org = await KAPI.rpc("ensure_org"); } catch(_){ return; }
   try {
-    const list = (await KAPI.rpc("list_animations")) || [];
-    const recent = list.slice().sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")))[0];
-    if(recent) last = ((await KAPI.rpc("get_my_animation", {p_id: recent.id})).config || {}).org || null;
+    // Les 3 animations les plus récentes : la plus récente d'abord, les autres complètent les champs vides
+    const list = ((await KAPI.rpc("list_animations")) || []).slice().sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||""))).slice(0, 3);
+    const orgs = await Promise.all(list.map(a=>KAPI.rpc("get_my_animation", {p_id: a.id}).then(r=>(r.config || {}).org || null, ()=>null)));
+    for(const x of orgs.filter(Boolean)){
+      if(!last){ last = Object.assign({}, x); continue; }
+      for(const [k, val] of Object.entries(x)) if(!String(last[k] ?? "").trim() || (Array.isArray(last[k]) && !last[k].length)) last[k] = val;
+    }
   } catch(_){}
   const st = (org && org.settings) || {}, b = st.brand || {}, v = st.vitrine || {};
   const take = (k, val) => { if(empty(o[k]) && !empty(val)) o[k] = val; };
