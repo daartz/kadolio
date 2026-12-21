@@ -1285,7 +1285,7 @@ async function prefillOrg(){
       for(const [k, val] of Object.entries(x)) if(!String(last[k] ?? "").trim() || (Array.isArray(last[k]) && !last[k].length)) last[k] = val;
     }
   } catch(_){}
-  const st = (org && org.settings) || {}, b = st.brand || {}, v = st.vitrine || {}, fiche = !!b.univers, def = freshState().org;
+  const st = (org && org.settings) || {}, b = st.brand || {}, v = st.vitrine || {}, fiche = !!(b.fiche && b.univers), def = freshState().org;
   const take = (k, val) => { if(empty(o[k]) && !empty(val)) o[k] = val; };
   // 1. La fiche « Mon établissement » du compte fait foi
   if(org && !empty(org.name)) o.name = org.name;

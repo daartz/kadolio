@@ -178,6 +178,8 @@ async function boot(){
   const p = new URLSearchParams(location.search);
   if(p.get("paiement") === "ok") $("note").innerHTML = "<div class='note'>✅ Merci ! Votre paiement est enregistré. S'il n'apparaît pas encore ci-dessous, actualisez la page dans une minute.</div>";
   plan(); route(); await Promise.all([load(), mkt()]); home();
+  // Fiche jamais enregistrée : pré-remplie avec la dernière animation, il ne reste qu'à vérifier
+  if(!((ORG.settings || {}).brand || {}).fiche && LIST.length && $("orgU")) orgFromLast();
 }
 function route(){
   const t = (location.hash || "#accueil").slice(1), ok = ["accueil","jeux","fidelite","avis","page","clients","formule","parrainage"].includes(t) ? t : "accueil";
@@ -314,7 +316,7 @@ function home(){
   }
   const live = LIST.filter(a => a.status === "publiee").length;
   const B = S.brand || {}, VV = S.vitrine || {};
-  let h = (!B.univers || !VV.adresse) ? "<div class='note' style='margin:0 0 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap'><span>🏪 <b>Complétez votre établissement</b> une fois pour toutes : type, logo, adresse, horaires. Chaque nouvelle animation les reprend.</span><button class='btn sm' type='button' data-go='page'>Compléter</button></div>" : "";
+  let h = (!B.fiche || !VV.adresse) ? "<div class='note' style='margin:0 0 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap'><span>🏪 <b>Complétez votre établissement</b> une fois pour toutes : type, logo, adresse, horaires. Chaque nouvelle animation les reprend.</span><button class='btn sm' type='button' data-go='page'>Compléter</button></div>" : "";
   h += "<div class='kpis k5'>" +
     "<div><b>" + MK.customers.total + "</b><small>clients" + (MK.customers.new30 ? " (+" + MK.customers.new30 + " en 30 j)" : "") + "</small></div>" +
     "<div><b>" + MK.audience + "</b><small>d'accord pour vos e-mails</small></div>" +
@@ -720,6 +722,24 @@ function mkOrg(S){
   box.innerHTML = h; orgLogoShow();
   $("orgLogo").onchange = e => { const f = e.target.files[0]; if(f) shrinkLogo(f, url => { box._logo = url; orgLogoShow(); }); };
   $("orgLogoDel").onclick = () => { box._logo = ""; orgLogoShow(); };
+}
+async function orgFromLast(){
+  const last = LIST.slice().sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+  for(const a of last.slice(0, 3)){
+    let o = null; try { o = ((await KAPI.rpc("get_my_animation", {p_id: a.id})).config || {}).org; } catch(_){}
+    if(!o || !o.univers) continue;
+    if($("orgU")) $("orgU").value = UNIV.some(u => u[0] === o.univers) ? o.univers : $("orgU").value;
+    if(/^#[0-9a-f]{6}$/i.test(o.color || "")) $("orgC1").value = o.color;
+    if(/^#[0-9a-f]{6}$/i.test(o.color2 || "")) $("orgC2").value = o.color2;
+    if(o.font) $("orgF").value = o.font; if(o.tone) $("orgT").value = o.tone;
+    if(!$("mkOrg")._logo && /^data:image\/(png|jpeg|webp);base64,/.test(o.logo || "")) { $("mkOrg")._logo = o.logo; orgLogoShow(); }
+    if(!$("vtTel").value && o.phone) $("vtTel").value = o.phone;
+    if(!$("vtSite").value && /^https?:\/\//.test(o.website || "")) $("vtSite").value = o.website;
+    const n = document.createElement("div"); n.className = "note"; n.style.margin = "0 0 12px";
+    n.textContent = "Pré-rempli avec votre dernière animation : vérifiez puis cliquez sur « Enregistrer ».";
+    const h3 = $("mkOrg").querySelector("p"); if(h3) h3.after(n);
+    return;
+  }
 }
 function orgLogoShow(){ const u = $("mkOrg")._logo; $("orgLogoPrev").innerHTML = u ? "<img alt='Logo' src='" + esc(u) + "' style='max-width:100%;max-height:100%'>" : "<span class='small muted'>Aucun</span>"; $("orgLogoDel").hidden = !u; }
 function shrinkLogo(file, cb){
