@@ -71,6 +71,7 @@ const KAPI = (()=>{
     email_invalide: "Saisissez une adresse e-mail valide.",
     sondage_inactif: "Ce questionnaire n'est pas disponible pour le moment.",
     sondage_deja_fait: "Merci, vous avez déjà répondu cette semaine !",
+    logo_invalide: "Ce logo n'a pas pu être enregistré : choisissez une image PNG ou JPG plus légère.",
     note_invalide: "Choisissez une note de 0 à 10.",
     vitrine_inactive: "Cette page n'est pas encore publiée."
   };

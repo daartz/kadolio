@@ -123,7 +123,7 @@ details ul{margin:8px 0 0;padding-left:18px}
     <button type="button" role="tab" data-tab="jeux">🎁 Jeux</button>
     <button type="button" role="tab" data-tab="fidelite">🎟️ Fidélité</button>
     <button type="button" role="tab" data-tab="avis">⭐ Avis Google</button>
-    <button type="button" role="tab" data-tab="page">🏪 Ma page</button>
+    <button type="button" role="tab" data-tab="page">🏪 Mon établissement</button>
     <button type="button" role="tab" data-tab="clients">👥 Clients et relances</button>
     <button type="button" role="tab" data-tab="formule">💳 Formule</button>
     <button type="button" role="tab" data-tab="parrainage">🤝 Parrainage</button>
@@ -135,7 +135,7 @@ details ul{margin:8px 0 0;padding-left:18px}
   </section>
   <section class="tab" id="t-fidelite" role="tabpanel" hidden><div class="card wide" id="mkFid"></div></section>
   <section class="tab" id="t-avis" role="tabpanel" hidden><div style="display:flex;flex-direction:column;gap:16px"><div class="card wide" id="mkAvis"></div><div class="card wide" id="mkSurvey"></div></div></section>
-  <section class="tab" id="t-page" role="tabpanel" hidden><div style="display:flex;flex-direction:column;gap:16px"><div class="card wide" id="mkPage"></div><div class="card wide" id="mkGbp"></div></div></section>
+  <section class="tab" id="t-page" role="tabpanel" hidden><div style="display:flex;flex-direction:column;gap:16px"><div class="card wide" id="mkOrg"></div><div class="card wide" id="mkPage"></div><div class="card wide" id="mkGbp"></div></div></section>
   <section class="tab" id="t-clients" role="tabpanel" hidden>
     <div class="cols"><div style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="card" id="mkMail"></div><div class="card" id="mkScen"><h3>⚡ Messages automatiques</h3><p class="muted"><span class="spin"></span> Chargement…</p></div></div><div class="card" id="custBox"><h3>👥 Fichier clients</h3><p class="muted"><span class="spin"></span> Chargement…</p></div></div>
   </section>
@@ -150,7 +150,7 @@ details ul{margin:8px 0 0;padding-left:18px}
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box"><button class="x" type="button" data-close aria-label="Fermer">✕</button><div id="mbody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js?v=16"></script>
-<script src="kapi.js?v=16"></script>
+<script src="kapi.js?v=17"></script>
 <script src="qr.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -226,10 +226,9 @@ function plan(){
   if(until) h += "<p class='small'>Active jusqu'au <b>" + until + "</b>, renouvelée automatiquement.</p>";
   if(ORG.credits > 0) h += "<p><b>" + ORG.credits + " opération" + (ORG.credits > 1 ? "s" : "") + "</b> disponible" + (ORG.credits > 1 ? "s" : "") + " : publiez un jeu quand vous voulez.</p>";
   if(r.pilot) h += "<div class='note' style='margin:0'>🎉 <b>Phase de lancement</b> : tous les modules sont offerts. La publication des jeux porte la mention « Propulsé par Kadolio ».</div>";
-  h += "<hr style='border:0;border-top:1px solid var(--line);margin:14px 0'><label class='field'><span>Nom de votre établissement</span><div class='copy'><input id='orgName' maxlength='80' value='" + esc(ORG.name || "") + "'><button class='btn sm ghost' type='button' id='orgNameSave'>Enregistrer</button></div></label>";
+  h += "<hr style='border:0;border-top:1px solid var(--line);margin:14px 0'><p class='small'>Nom, type, logo et coordonnées : <a href='#page' data-go='page'>🏪 Mon établissement</a></p>";
   h += "<p class='small muted'>Une question ? <a href='mailto:" + esc(KAPI.contact) + "'>" + esc(KAPI.contact) + "</a></p>";
   $("planInfo").innerHTML = h;
-  $("orgNameSave").onclick = async ()=>{ const n = $("orgName").value.trim(); if(n.length < 2) return toast("Indiquez le nom de votre établissement."); if(await saveSettings({name: n}, "Nom enregistré ✓")){ ORG.name = n; $("hello").textContent = n; } };
   $("offers").innerHTML = Object.keys(PLANS).map(k => {
     const [n, p, d] = PLANS[k], link = KAPI.stripe[k];
     let btn;
@@ -270,7 +269,7 @@ async function mkt(){
   catch(e){ $("mkMail").innerHTML = $("home").innerHTML = "<p class='err'>" + esc(e.message) + "</p>"; return; }
   if(MK.rights) ORG.rights = MK.rights;
   const S = ORG.settings || {};
-  mkMail(S); mkAvis(S); mkFid(S); mkSurvey(S); mkPage(S); mkGbp(S); scenarios();
+  mkMail(S); mkAvis(S); mkFid(S); mkSurvey(S); mkOrg(S); mkPage(S); mkGbp(S); scenarios();
   if(!$("t-avis").hidden) surveyResults();
   if(!$("t-clients").hidden) customers();
 }
@@ -309,11 +308,14 @@ function home(){
   if(fresh){
     $("home").innerHTML = "<div class='card'><h2 style='margin:0'>Bienvenue" + (ORG.name ? " " + esc(ORG.name) : "") + " 👋</h2><p class='muted' style='margin:6px 0 0'>Que voulez-vous faire en premier ? Vous pourrez utiliser les autres modules quand vous voudrez : ils fonctionnent séparément et se complètent.</p>" +
       (ORG.name ? "" : "<label class='field' style='margin:14px 0 0;max-width:420px'><span>Nom de votre établissement</span><input id='obName' maxlength='80' placeholder='Ex. Fleurs de Léa'></label>") +
+      ((S.brand || {}).univers ? "" : "<label class='field' style='margin:10px 0 0;max-width:420px'><span>Type d'établissement</span><select id='obUni'><option value=''>Choisir…</option>" + opts(UNIV, "") + "</select></label>") +
       "<div class='goal-grid'>" + GOALS.map(([k, e, t, d]) => "<button type='button' data-goal='" + k + "'><span class='e'>" + e + "</span><b>" + t + "</b><span class='small muted'>" + d + "</span></button>").join("") + "</div></div>";
     return;
   }
   const live = LIST.filter(a => a.status === "publiee").length;
-  let h = "<div class='kpis k5'>" +
+  const B = S.brand || {}, VV = S.vitrine || {};
+  let h = (!B.univers || !VV.adresse) ? "<div class='note' style='margin:0 0 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap'><span>🏪 <b>Complétez votre établissement</b> une fois pour toutes : type, logo, adresse, horaires. Chaque nouvelle animation les reprend.</span><button class='btn sm' type='button' data-go='page'>Compléter</button></div>" : "";
+  h += "<div class='kpis k5'>" +
     "<div><b>" + MK.customers.total + "</b><small>clients" + (MK.customers.new30 ? " (+" + MK.customers.new30 + " en 30 j)" : "") + "</small></div>" +
     "<div><b>" + MK.audience + "</b><small>d'accord pour vos e-mails</small></div>" +
     "<div><b>" + MK.loyalty.cards + "</b><small>cartes de fidélité</small></div>" +
@@ -614,6 +616,7 @@ document.addEventListener("click", async e=>{
   if(o){
     const k = o.dataset.goal, v = {goal: k};
     if(!ORG.name){ const n = ($("obName") || {}).value || ""; if(n.trim().length < 2){ toast("Indiquez d'abord le nom de votre établissement."); $("obName") && $("obName").focus(); return; } v.name = n.trim(); }
+    if($("obUni") && $("obUni").value) v.brand = {univers: $("obUni").value};
     if(!await saveSettings(v, "C'est parti !")) return;
     if(v.name){ ORG.name = v.name; $("hello").textContent = v.name; }
     if(k === "jeux") location.href = "creer.html?new=1"; else { home(); goTab(k === "relances" ? "clients" : k); }
@@ -691,16 +694,52 @@ async function surveyResults(){
 
 /* ---------- Ma page publique ---------- */
 const JOURS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
-function mkPage(S){
-  const V = S.vitrine || {}, on = !!V.on, url = KAPI.site + "commerce.html?o=" + encodeURIComponent(MK.code), H = V.horaires || [];
-  let h = "<h3>🏪 Ma page publique</h3><p class='small muted'>Une page simple pour votre établissement : horaires, adresse, carte de fidélité, jeux en cours, questionnaire et avis Google, au même endroit. Google la comprend comme la fiche d'un commerce local. Mettez son lien sur votre fiche Google, votre bio Instagram et vos affiches.</p>";
-  h += "<label class='tog'><input type='checkbox' id='vtOn'" + (on ? " checked" : "") + "> Publier ma page</label>";
+const UNIV = [["boulangerie","🥐 Boulangerie, pâtisserie"],["fleuriste","💐 Fleuriste"],["restaurant","🍽️ Restaurant, café, hôtel"],["mode","👗 Mode, boutique"],["beaute","💅 Beauté, coiffure"],["librairie","📚 Librairie, culture"],["commerce","🛍️ Autre commerce"],["cse","🏢 Entreprise, CSE"],["ville","🏛️ Mairie, collectivité"],["club","⚽ Association, club"]];
+const FONTS_ = [["moderne","Moderne"],["elegant","Élégante"],["ronde","Ronde et ludique"]], TONES = ["Chaleureux","Professionnel","Fun et décalé","Élégant"];
+const opts = (list, cur) => list.map(([k, l]) => "<option value='" + k + "'" + (k === cur ? " selected" : "") + ">" + esc(l) + "</option>").join("");
+function mkOrg(S){
+  const B = S.brand || {}, V = S.vitrine || {}, H = V.horaires || [], box = $("mkOrg");
+  box._logo = B.logo || "";
+  let h = "<h3>🏪 Mon établissement</h3><p class='small muted'>À remplir une fois : chaque nouvelle animation, votre carte de fidélité, votre page publique et vos e-mails reprennent ces informations.</p>";
+  h += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Nom de l'établissement *</span><input id='orgN' maxlength='80' value='" + esc(ORG.name || "") + "'></label>" +
+    "<label class='field'><span>Type *</span><select id='orgU'><option value=''>Choisir…</option>" + opts(UNIV, B.univers || "") + "</select></label></div>";
+  h += "<div style='display:flex;gap:14px;align-items:center;margin:4px 0 14px'><div id='orgLogoPrev' style='width:72px;height:72px;border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;overflow:hidden;background:#fff'></div>" +
+    "<div><label class='btn sm ghost' style='position:relative;cursor:pointer'>Choisir un logo<input type='file' id='orgLogo' accept='image/png,image/jpeg,image/webp' style='position:absolute;inset:0;opacity:0;cursor:pointer'></label> <button class='btn sm ghost' type='button' id='orgLogoDel'>Retirer</button><div class='small muted'>PNG ou JPG, réduit automatiquement.</div></div></div>";
+  h += "<div style='display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px'><label class='field'><span>Couleur principale</span><input type='color' id='orgC1' value='" + esc(B.color || "#ff5a4e") + "' style='min-height:46px;padding:4px'></label>" +
+    "<label class='field'><span>Couleur secondaire</span><input type='color' id='orgC2' value='" + esc(B.color2 || "#ffb547") + "' style='min-height:46px;padding:4px'></label>" +
+    "<label class='field'><span>Style d'écriture</span><select id='orgF'>" + opts(FONTS_, B.font || "moderne") + "</select></label>" +
+    "<label class='field'><span>Ton des textes</span><select id='orgT'>" + opts(TONES.map(t => [t, t]), B.tone || "Chaleureux") + "</select></label></div>";
+  h += "<h4 style='margin:8px 0 6px'>Coordonnées</h4>";
   h += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Activité</span><input id='vtCat' maxlength='60' value='" + esc(V.categorie || "") + "' placeholder='Boulangerie-pâtisserie'></label><label class='field'><span>Téléphone</span><input id='vtTel' maxlength='20' value='" + esc(V.tel || "") + "' placeholder='01 23 45 67 89'></label></div>";
   h += "<label class='field'><span>Présentation</span><textarea id='vtDesc' rows='3' maxlength='600' placeholder='Pain au levain cuit sur place, viennoiseries maison, ouvert 7 jours sur 7 à deux pas du marché.'>" + esc(V.description || "") + "</textarea></label>";
   h += "<label class='field'><span>Adresse</span><input id='vtAdr' maxlength='120' value='" + esc(V.adresse || "") + "' placeholder='12 rue du Marché'></label>";
   h += "<div style='display:grid;grid-template-columns:110px 1fr;gap:8px'><label class='field'><span>Code postal</span><input id='vtCp' maxlength='5' inputmode='numeric' value='" + esc(V.cp || "") + "'></label><label class='field'><span>Ville</span><input id='vtVille' maxlength='60' value='" + esc(V.ville || "") + "'></label></div>";
-  h += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Site (facultatif)</span><input id='vtSite' maxlength='300' value='" + esc(V.site || "") + "' placeholder='https://…'></label><label class='field'><span>Instagram (facultatif)</span><input id='vtInsta' maxlength='200' value='" + esc(V.instagram || "") + "' placeholder='https://www.instagram.com/…'></label></div>";
+  h += "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><label class='field'><span>Site (facultatif)</span><input id='vtSite' maxlength='300' value='" + esc(V.site || "") + "' placeholder='https://…'></label><label class='field'><span>Instagram (facultatif)</span><input id='vtInsta' maxlength='200' value='" + esc(V.instagram || "") + "' placeholder='https://www.instagram.com/votrecompte'></label></div>";
   h += "<div><span class='small muted'>Horaires (ex. « 7h-13h, 15h-19h » ou « Fermé »)</span><div class='hrs' style='display:grid;grid-template-columns:90px 1fr;gap:6px 8px;margin-top:6px;align-items:center'>" + JOURS.map((d, i) => "<span class='small'>" + d + "</span><input data-hr='" + i + "' maxlength='40' value='" + esc(H[i] || "") + "'>").join("") + "</div></div>";
+  h += "<div class='acts'><button class='btn sm' type='button' data-mk='orgSave'>Enregistrer</button></div>";
+  box.innerHTML = h; orgLogoShow();
+  $("orgLogo").onchange = e => { const f = e.target.files[0]; if(f) shrinkLogo(f, url => { box._logo = url; orgLogoShow(); }); };
+  $("orgLogoDel").onclick = () => { box._logo = ""; orgLogoShow(); };
+}
+function orgLogoShow(){ const u = $("mkOrg")._logo; $("orgLogoPrev").innerHTML = u ? "<img alt='Logo' src='" + esc(u) + "' style='max-width:100%;max-height:100%'>" : "<span class='small muted'>Aucun</span>"; $("orgLogoDel").hidden = !u; }
+function shrinkLogo(file, cb){
+  const r = new FileReader();
+  r.onload = () => { const img = new Image(); img.onload = () => {
+    const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    let u = c.toDataURL(file.type === "image/jpeg" ? "image/jpeg" : "image/png", .85);
+    if(u.length > 240000) u = c.toDataURL("image/jpeg", .7);
+    if(u.length > 240000) return toast("Logo trop lourd, essayez une image plus simple.");
+    cb(u);
+  }; img.onerror = () => toast("Image illisible."); img.src = r.result; };
+  r.readAsDataURL(file);
+}
+function mkPage(S){
+  const V = S.vitrine || {}, on = !!V.on, url = KAPI.site + "commerce.html?o=" + encodeURIComponent(MK.code);
+  let h = "<h3>🌐 Ma page publique</h3><p class='small muted'>Une page simple pour votre établissement : horaires, adresse, carte de fidélité, jeux en cours, questionnaire et avis Google, au même endroit. Google la comprend comme la fiche d'un commerce local. Mettez son lien sur votre fiche Google, votre bio Instagram et vos affiches.</p>";
+  h += "<label class='tog'><input type='checkbox' id='vtOn'" + (on ? " checked" : "") + "> Publier ma page</label>";
+  h += "<p class='small muted' style='margin:6px 0 0'>Elle affiche les informations de « Mon établissement » ci-dessus.</p>";
   h += "<div class='acts'><button class='btn sm' type='button' data-mk='vtSave'>Enregistrer</button>" + (on ? "<a class='btn sm ghost' href='" + esc(url) + "' target='_blank' rel='noopener'>👀 Voir ma page</a><button class='btn sm ghost' type='button' data-mk='vtLink'>🔗 Lien et QR code</button>" : "") + "</div>";
   $("mkPage").innerHTML = h; $("mkPage")._url = url;
 }
@@ -758,15 +797,24 @@ document.addEventListener("click", async e => {
   }
   if(k === "svLink") linkModal("Questionnaire de satisfaction", "Vos clients ouvrent ce lien ou scannent le QR code : deux questions, 10 secondes.", $("mkSurvey")._url);
   if(k === "svPoster") printPoster("📝", "Votre avis compte", "10 secondes pour nous dire comment s'est passée votre visite", $("mkSurvey")._url, "Questionnaire anonyme · merci !");
-  if(k === "vtSave"){
-    const v = {on: $("vtOn").checked, categorie: $("vtCat").value.trim(), tel: $("vtTel").value.trim(), description: $("vtDesc").value.trim(),
+  if(k === "orgSave"){
+    const name = $("orgN").value.trim(), V0 = (ORG.settings || {}).vitrine || {};
+    const v = {categorie: $("vtCat").value.trim(), tel: $("vtTel").value.trim(), description: $("vtDesc").value.trim(),
       adresse: $("vtAdr").value.trim(), cp: $("vtCp").value.trim(), ville: $("vtVille").value.trim(), site: $("vtSite").value.trim(), instagram: $("vtInsta").value.trim(),
       horaires: [0, 1, 2, 3, 4, 5, 6].map(i => document.querySelector("[data-hr='" + i + "']").value.trim())};
+    if(name.length < 2) return toast("Indiquez le nom de votre établissement.");
+    if(!$("orgU").value) return toast("Choisissez le type d'établissement.");
     if(v.cp && !/^\d{5}$/.test(v.cp)) return toast("Le code postal fait 5 chiffres.");
     if(v.site && !/^https?:\/\//i.test(v.site)) return toast("Le site doit commencer par https://");
     if(v.instagram && !/^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.]+\/?$/.test(v.instagram)) return toast("Le lien Instagram doit ressembler à https://www.instagram.com/votrecompte");
-    if(v.on && (!v.adresse || !v.ville)) return toast("Indiquez au moins l'adresse et la ville pour publier la page.");
-    if(await saveSettings({vitrine: v}, v.on ? "Page publiée ✓" : "Page enregistrée")){ mkPage(ORG.settings); mkGbp(ORG.settings); }
+    if(V0.on && (!v.adresse || !v.ville)) return toast("Votre page publique est en ligne : gardez au moins l'adresse et la ville.");
+    const brand = {univers: $("orgU").value, color: $("orgC1").value, color2: $("orgC2").value, font: $("orgF").value, tone: $("orgT").value, logo: $("mkOrg")._logo || ""};
+    if(await saveSettings({name, brand, vitrine: v}, "Établissement enregistré ✓")){ ORG.name = name; $("hello").textContent = name; mkOrg(ORG.settings); mkPage(ORG.settings); mkGbp(ORG.settings); home(); }
+  }
+  if(k === "vtSave"){
+    const V0 = (ORG.settings || {}).vitrine || {}, on = $("vtOn").checked;
+    if(on && (!V0.adresse || !V0.ville)){ $("vtOn").checked = false; toast("Indiquez d'abord l'adresse et la ville dans « Mon établissement », puis enregistrez."); $("vtAdr").focus(); return; }
+    if(await saveSettings({vitrine: {on}}, on ? "Page publiée ✓" : "Page retirée")){ mkPage(ORG.settings); mkGbp(ORG.settings); }
   }
   if(k === "vtLink") linkModal("Ma page publique", "Collez ce lien dans votre fiche Google (champ « Site web »), votre bio Instagram ou vos e-mails.", $("mkPage")._url);
   if(k === "napCopy"){ try { await navigator.clipboard.writeText($("nap").value); toast("Informations copiées ✓"); } catch(err){ $("nap").select(); document.execCommand("copy"); toast("Informations copiées ✓"); } }

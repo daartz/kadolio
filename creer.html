@@ -267,7 +267,7 @@ body.advanced .adv-grid{display:grid}
 
 <script src="theme.js"></script>
 <script src="config.js?v=16"></script>
-<script src="kapi.js?v=16"></script>
+<script src="kapi.js?v=17"></script>
 <script src="qr.js"></script>
 <script src="validite.js"></script>
 <script>
@@ -1285,21 +1285,25 @@ async function prefillOrg(){
       for(const [k, val] of Object.entries(x)) if(!String(last[k] ?? "").trim() || (Array.isArray(last[k]) && !last[k].length)) last[k] = val;
     }
   } catch(_){}
-  const st = (org && org.settings) || {}, b = st.brand || {}, v = st.vitrine || {};
+  const st = (org && org.settings) || {}, b = st.brand || {}, v = st.vitrine || {}, fiche = !!b.univers, def = freshState().org;
   const take = (k, val) => { if(empty(o[k]) && !empty(val)) o[k] = val; };
-  if(last) for(const k of ["name","univers","address","phone","website","hours","instagram","logo","color","color2","font","tone","googleRating"]){
-    if(!empty(last[k]) && (empty(o[k]) || o[k] === freshState().org[k])) o[k] = last[k];
-  }
-  if(last && Array.isArray(last.photos) && !o.photos.length) o.photos = last.photos.slice();
+  // 1. La fiche « Mon établissement » du compte fait foi
   if(org && !empty(org.name)) o.name = org.name;
-  take("univers", b.univers);
-  take("address", [v.adresse, [v.cp, v.ville].filter(Boolean).join(" ")].filter(x=>!empty(x)).join(", ") || b.address);
+  if(fiche){ for(const k of ["univers","logo","font","tone"]) take(k, b[k]); for(const k of ["color","color2"]) if(/^#[0-9a-f]{6}$/i.test(b[k] || "")) o[k] = b[k]; }
+  take("address", [v.adresse, [v.cp, v.ville].filter(Boolean).join(" ")].filter(x=>!empty(x)).join(", "));
   take("phone", v.tel); take("website", v.site); take("instagram", v.instagram);
   if(empty(o.hours) && Array.isArray(v.horaires) && v.horaires.some(x=>!empty(x))){
     const J = ["Lun.","Mar.","Mer.","Jeu.","Ven.","Sam.","Dim."];
     o.hours = v.horaires.map((x,i)=>empty(x) ? "" : J[i]+" "+x.trim()).filter(Boolean).join(" · ").slice(0,200);
   }
-  if(!last && b.color && o.color === freshState().org.color){ o.color = b.color; if(b.color2) o.color2 = b.color2; }
+  // 2. Les dernières animations complètent ce que la fiche ne dit pas (photos, champs vides)
+  if(last) for(const k of ["name","univers","address","phone","website","hours","instagram","logo","color","color2","font","tone","googleRating"]){
+    if(!empty(last[k]) && (empty(o[k]) || (!fiche && o[k] === def[k]))) o[k] = last[k];
+  }
+  if(last && Array.isArray(last.photos) && !o.photos.length) o.photos = last.photos.slice();
+  // 3. Ancien profil enregistré automatiquement à la première animation
+  take("univers", b.univers); take("address", b.address);
+  if(!last && !fiche && /^#[0-9a-f]{6}$/i.test(b.color || "") && o.color === def.color){ o.color = b.color; if(b.color2) o.color2 = b.color2; }
   if(!empty(o.name) || !empty(o.univers)){ o.source = o.source || "manuel"; S._fromAccount = true; }
 }
 (async function boot(){

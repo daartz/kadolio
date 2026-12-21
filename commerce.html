@@ -35,7 +35,7 @@
   <div class="narrow" style="padding-top:18px;max-width:720px" id="page"><p class="muted center"><span class="spin"></span> Chargement…</p></div>
 </main>
 <script src="config.js?v=16"></script>
-<script src="kapi.js?v=16"></script>
+<script src="kapi.js?v=17"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -71,7 +71,8 @@ async function boot(){
 
   const H = Array.isArray(V.horaires) ? V.horaires : [], today = (new Date().getDay() + 6) % 7;
   const card = G.loyalty ? KAPI.site + "fidelite.html?o=" + ORG_CODE : "";
-  let h = "<div class='hero'><small>" + esc(V.categorie || "Bienvenue") + "</small><h1>" + esc(name) + "</h1>" + (V.description ? "<p>" + esc(V.description) + "</p>" : "") + "</div>";
+  const logo = G.brand && /^data:image\/(png|jpeg|webp);base64,/.test(G.brand.logo || "") ? G.brand.logo : "";
+  let h = "<div class='hero'>" + (logo ? "<img src='" + logo + "' alt='Logo " + esc(name) + "' style='width:64px;height:64px;object-fit:contain;background:#fff;border-radius:14px;padding:6px;float:right;margin-left:12px'>" : "") + "<small>" + esc(V.categorie || "Bienvenue") + "</small><h1>" + esc(name) + "</h1>" + (V.description ? "<p>" + esc(V.description) + "</p>" : "") + "</div>";
   let acts = "";
   if(G.loyalty) acts += "<a class='act' href='" + esc(card) + "'><span class='e'>🎟️</span><span><b>Carte de fidélité</b><span class='small muted'>" +
     (G.loyalty.mode === "points" ? esc(G.loyalty.reward || "Un cadeau") + " dès " + G.loyalty.goal + " points" : G.loyalty.goal + " passages = " + esc(G.loyalty.reward || "un cadeau")) + "</span></span></a>";
