@@ -725,9 +725,13 @@ function mkOrg(S){
 }
 async function orgFromLast(){
   const last = LIST.slice().sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
-  for(const a of last.slice(0, 3)){
+  let done = false;
+  for(const a of last.slice(0, 5)){
     let o = null; try { o = ((await KAPI.rpc("get_my_animation", {p_id: a.id})).config || {}).org; } catch(_){}
-    if(!o || !o.univers) continue;
+    if(!o) continue;
+    // Les animations plus anciennes ne servent qu'à retrouver le logo
+    if(done){ if(!$("mkOrg")._logo && /^data:image\/(png|jpeg|webp);base64,/.test(o.logo || "")){ $("mkOrg")._logo = o.logo; orgLogoShow(); } continue; }
+    if(!o.univers) continue;
     if($("orgU")) $("orgU").value = UNIV.some(u => u[0] === o.univers) ? o.univers : $("orgU").value;
     if(/^#[0-9a-f]{6}$/i.test(o.color || "")) $("orgC1").value = o.color;
     if(/^#[0-9a-f]{6}$/i.test(o.color2 || "")) $("orgC2").value = o.color2;
@@ -738,7 +742,7 @@ async function orgFromLast(){
     const n = document.createElement("div"); n.className = "note"; n.style.margin = "0 0 12px";
     n.textContent = "Pré-rempli avec votre dernière animation : vérifiez puis cliquez sur « Enregistrer ».";
     const h3 = $("mkOrg").querySelector("p"); if(h3) h3.after(n);
-    return;
+    done = true;
   }
 }
 function orgLogoShow(){ const u = $("mkOrg")._logo; $("orgLogoPrev").innerHTML = u ? "<img alt='Logo' src='" + esc(u) + "' style='max-width:100%;max-height:100%'>" : "<span class='small muted'>Aucun</span>"; $("orgLogoDel").hidden = !u; }
