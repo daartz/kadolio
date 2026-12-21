@@ -558,7 +558,7 @@ function expressView(){
   if(o.univers) h += "<fieldset><legend>2. Pour quelle occasion ?</legend>" + occChips("data-xo") + "</fieldset>";
   if(o.univers && c.occasion){
     const rec = recoModel();
-    h += "<fieldset><legend>3. Le nom affiché à vos joueurs</legend><div class='f' style='max-width:460px;margin:0'><input type='text' id='xName' data-k='org.name' maxlength='60' placeholder='ex. "+esc(EX_NAMES[o.univers]||"")+"' aria-label='Nom affiché'></div><div class='help'>Logo, photos et fiche Google : vous pourrez les ajouter juste après.</div></fieldset>";
+    h += "<fieldset><legend>3. Le nom affiché à vos joueurs</legend><div class='f' style='max-width:460px;margin:0'><input type='text' id='xName' data-k='org.name' maxlength='60' placeholder='ex. "+esc(EX_NAMES[o.univers]||"")+"' aria-label='Nom affiché'></div><div class='help'>"+(S._fromAccount ? "✓ Repris de votre compte. Vous pouvez le changer pour cette animation seulement." : "Logo, photos et fiche Google : vous pourrez les ajouter juste après.")+"</div></fieldset>";
     h += "<fieldset><legend>Choisissez votre modèle</legend><div class='choices'>" + MODELES.slice().sort((a,b)=>(b.id===rec)-(a.id===rec)).map(m=>"<button type='button' class='choice' data-model='"+m.id+"'><span class='i' aria-hidden='true'>"+m.icon+"</span><span class='t'>"+m.name+(m.id===rec?" <span class='badge b-luck'>conseillé</span>":"")+"</span><span class='d'>"+m.desc+(occ() && occ().noLuck && m.luck ? " <em>(jeu de hasard)</em>" : "")+"</span></button>").join("") +
       "</div><p class='err' id='xErr' role='alert' style='color:var(--coral-d);font-weight:600;font-size:.9rem;margin:10px 0 0'></p></fieldset>";
   }
@@ -645,6 +645,7 @@ function onChoices(name, fn){ document.querySelectorAll("input[name='"+name+"']"
 function stepOrg(){
   const o = S.org;
   let h = "<h2>Votre établissement</h2><p class='lead'>Ces informations personnalisent automatiquement vos jeux, vos textes et l'apparence de la page joueur.</p>";
+  if(S._fromAccount) h += "<div class='tip'>✓ Informations reprises de votre compte et de votre dernière animation : rien à ressaisir. Les changements faits ici ne valent que pour cette animation.</div>";
   h += "<fieldset><legend>Comment voulez-vous commencer ?</legend><div class='choices'>" +
     choice("src","manuel",o.source,"✍️","Saisir mes informations","Je renseigne mes informations et j'ajoute mon logo et mes photos.") + "</div><div class='help'>L'import automatique de votre fiche Google arrive prochainement.</div></fieldset>";
   if(false){   // import de la fiche Google : pas encore branché (l'ancien exemple fictif n'est plus proposé)
@@ -1269,7 +1270,35 @@ document.getElementById("mClose").onclick = ()=>document.getElementById("modal")
 document.getElementById("modal").addEventListener("click", e=>{ if(e.target.closest("[data-mclose]")) document.getElementById("modal").classList.remove("open"); });
 document.getElementById("modal").addEventListener("click", e=>{ if(e.target.id==="modal") e.currentTarget.classList.remove("open"); });
 document.addEventListener("keydown", e=>{ if(e.key==="Escape") document.getElementById("modal").classList.remove("open"); });
+/* Nouvelle animation : les informations de l'établissement sont reprises du compte (une seule saisie) */
+async function prefillOrg(){
+  const o = S.org, empty = v => !String(v ?? "").trim();
+  let org = null, last = null;
+  try { org = await KAPI.rpc("ensure_org"); } catch(_){ return; }
+  try {
+    const list = (await KAPI.rpc("list_animations")) || [];
+    const recent = list.slice().sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")))[0];
+    if(recent) last = ((await KAPI.rpc("get_my_animation", {p_id: recent.id})).config || {}).org || null;
+  } catch(_){}
+  const st = (org && org.settings) || {}, b = st.brand || {}, v = st.vitrine || {};
+  const take = (k, val) => { if(empty(o[k]) && !empty(val)) o[k] = val; };
+  if(last) for(const k of ["name","univers","address","phone","website","hours","instagram","logo","color","color2","font","tone","googleRating"]){
+    if(!empty(last[k]) && (empty(o[k]) || o[k] === freshState().org[k])) o[k] = last[k];
+  }
+  if(last && Array.isArray(last.photos) && !o.photos.length) o.photos = last.photos.slice();
+  if(org && !empty(org.name)) o.name = org.name;
+  take("univers", b.univers);
+  take("address", [v.adresse, [v.cp, v.ville].filter(Boolean).join(" ")].filter(x=>!empty(x)).join(", ") || b.address);
+  take("phone", v.tel); take("website", v.site); take("instagram", v.instagram);
+  if(empty(o.hours) && Array.isArray(v.horaires) && v.horaires.some(x=>!empty(x))){
+    const J = ["Lun.","Mar.","Mer.","Jeu.","Ven.","Sam.","Dim."];
+    o.hours = v.horaires.map((x,i)=>empty(x) ? "" : J[i]+" "+x.trim()).filter(Boolean).join(" · ").slice(0,200);
+  }
+  if(!last && b.color && o.color === freshState().org.color){ o.color = b.color; if(b.color2) o.color2 = b.color2; }
+  if(!empty(o.name) || !empty(o.univers)){ o.source = o.source || "manuel"; S._fromAccount = true; }
+}
 (async function boot(){
+  if(LIVE && ME() && !SRV_ID && !S._srvId && !S.org.name) await prefillOrg();
   if(LIVE){
     document.getElementById("modeTag").textContent = ME() ? "Mon animation" : "Assistant";
     if(ME()) document.getElementById("spaceLink").hidden = false;
